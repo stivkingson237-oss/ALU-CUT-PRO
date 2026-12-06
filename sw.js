@@ -1,5 +1,5 @@
 // Alu Cut Pro — fonctionne hors ligne, se met à jour tout seul quand il y a du réseau
-const V = 'acp-v6';
+const V = 'acp-v7';
 const CORE = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 const LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
