@@ -1402,6 +1402,9 @@
     <button class="share-primary" data-only="devis" data-needpdf onclick="partagerVia('whatsapp')">💬 Envoyer l’image PNG sur WhatsApp</button>
     <button class="share-primary" data-only="devis" data-needdl data-lock="premium" style="background:var(--panel-light);border:2px solid var(--accent);color:var(--text);" onclick="partagerVia('pdf')">⬇️ Télécharger / voir le devis</button>
     <div class="kerf-note" id="shareSendHint" data-only="devis" style="margin:-4px 0 12px;text-align:center;">Le devis sera joint en image PNG dans WhatsApp.</div>
+    <!-- Éléments techniques conservés pour les fonctions internes de partage, sans affichage. -->
+    <span id="shareOtherLbl" hidden></span>
+    <div id="sharePdfStatus" hidden aria-hidden="true"></div>
   </div>
 </div>
 <div class="viewer-overlay" id="devisViewer">
