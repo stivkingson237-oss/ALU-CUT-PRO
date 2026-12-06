@@ -2889,8 +2889,10 @@
     window.buildAllPrix = buildAllPrix;
     currentBarresMap['PLATEAUX_VITRE_PORTE'] = doorGlassPlateaux();
     if (!prixState['vitrePorte_manual']) {
-      prixState['vitrePorte_prix'] = (window._vitreType === 'vip' ? prixState['vitreFen_vip_prix']
-        : window._vitreType === 'q' ? 10500 : prixState['vitreFen_prix']) || 0;
+      prixState['vitrePorte_prix'] = (window._vitreType === 'vip'
+        ? (prixState.plateauVIP_prix ?? 48000)
+        : window._vitreType === 'half' ? (prixState.plateauHalf_prix ?? 12000)
+        : (prixState.plateauD_prix ?? 24000)) || 0;
     }
     updatePetitChantier();
 
@@ -3426,6 +3428,7 @@
   } catch(e) {}
 
   function updatePdfPreview() {
+    if (typeof updateVitrePanelVisualisation === 'function') updateVitrePanelVisualisation();
     const preview = document.getElementById('pdfPreview');
     if (preview) preview.innerHTML = buildPdfHtml();
   }
@@ -3911,6 +3914,8 @@
       row.querySelector('input').addEventListener('input', e => {
         if (window._prixState) window._prixState[e.target.dataset.key] = parseFloat(e.target.value) || 0;
         if (typeof buildAllPrix === 'function') buildAllPrix();
+        if (['plateauD_prix','plateauVIP_prix','plateauHalf_prix'].includes(e.target.dataset.key)
+          && typeof updateVitrePanelVisualisation === 'function') updateVitrePanelVisualisation();
       });
       container.appendChild(row);
     }
@@ -4325,11 +4330,14 @@
       prixPorteAccessoires: cadreCountPorte === 0,
     };
 
+    const mixGlassOn = !!document.getElementById('optMixPlateaux')?.checked;
+    const mixedGlassTotal = Object.values(window._vitreSheetPriceSummary || {}).reduce((sum, group) => sum + group.total, 0);
     let subtotalBefore = 0;
     SECTIONS_PRIX.forEach(section => {
       if (SKIP_SECTIONS_PDF[section.id]) return;
       section.items.forEach(item => {
         if (item.autoPercent) return;
+        if (item.key === 'vitreFen' && mixGlassOn) { subtotalBefore += mixedGlassTotal; return; }
         const qty = item.noQty ? 1 : (prixState[item.key + '_qty'] !== undefined
           ? prixState[item.key + '_qty']
           : (item.autoKey ? (currentBarresMap[item.autoKey] || 0) : 0));
@@ -4350,6 +4358,8 @@
         // Les plateaux de vitre des portes sont ajoutés séparément plus bas,
         // afin qu'ils apparaissent même si aucune dimension de cadre de porte n'est saisie.
         if (item.key === 'vitrePorte') return;
+        const mixGlassOn = !!document.getElementById('optMixPlateaux')?.checked;
+        if (item.key === 'vitreFen' && mixGlassOn) return;
         let qty = '';
         if (!item.noQty && !item.autoPercent) {
           if (prixState[item.key + '_qty_manual']) {
@@ -4367,6 +4377,16 @@
         prixRows += `<tr><td style="padding:5px 8px;">${item.name}</td><td style="text-align:center;padding:5px 8px;">${qty}</td><td style="text-align:right;padding:5px 8px;">${moLabel}</td><td style="text-align:right;padding:5px 8px;font-weight:600;">${st > 0 ? st.toLocaleString('fr-FR') : '—'}</td></tr>`;
       });
     });
+    // En mode mixte, les feuilles optimisées (fenêtres + portes) sont facturées
+    // par format réel ; une seule ligne de synthèse par type évite le double comptage.
+    const mixGlassOn = !!document.getElementById('optMixPlateaux')?.checked;
+    if (mixGlassOn) {
+      Object.values(window._vitreSheetPriceSummary || {}).forEach(group => {
+        const total = group.qty * group.unitPrice;
+        grandTotal += total;
+        prixRows += `<tr><td style="padding:5px 8px;">Plateau de vitre — ${group.label}</td><td style="text-align:center;padding:5px 8px;">${fmt(group.qty)}</td><td style="text-align:right;padding:5px 8px;">${fmt(group.unitPrice)} FCFA</td><td style="text-align:right;padding:5px 8px;font-weight:600;">${fmt(total)} FCFA</td></tr>`;
+      });
+    }
     // Ligne de vitrage des portes indépendante des cadres : fonctionne aussi
     // lorsque l'utilisateur renseigne uniquement les dimensions des vitres.
     const doorGlassRows = document.querySelectorAll('#vitrePorteRows .dim-row');
@@ -4377,7 +4397,7 @@
       const qty = parseInt(row.querySelector('.vitre-porte-qty')?.value) || 1;
       if (w > 0 && h > 0) doorGlassArea += w * h * qty;
     });
-    if (doorGlassArea > 0) {
+    if (doorGlassArea > 0 && !mixGlassOn) {
       const glassPlateaux = doorGlassPlateaux();
       const vitreTypeSelect = document.getElementById('vitreType');
       const vitreTypeInfo = (typeof VITRE_TYPES !== 'undefined' && vitreTypeSelect)
