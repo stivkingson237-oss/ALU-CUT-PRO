@@ -4059,32 +4059,68 @@
     finally { host.remove(); }
   }
 
+  async function chargerHtml2Canvas() {
+    if (typeof window.html2canvas === 'function') return true;
+    const urls = [
+      'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
+      'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'
+    ];
+    for (const src of urls) {
+      try {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = src; script.async = true;
+          script.onload = resolve; script.onerror = reject;
+          document.head.appendChild(script);
+        });
+        if (typeof window.html2canvas === 'function') return true;
+      } catch (e) {}
+    }
+    return false;
+  }
+
   async function devisImageBlob() {
-    if (!window.html2canvas) return null;
+    if (!(await chargerHtml2Canvas())) throw new Error('La bibliothèque de génération PNG ne se charge pas. Connectez-vous à Internet puis réessayez.');
+    const html = buildPdfHtml();
+    if (!html || !html.trim()) throw new Error('Le contenu du devis est vide.');
     const host = document.createElement('div');
     host.className = 'imghost';
-    host.style.cssText = 'position:absolute;left:0;top:0;z-index:-1;pointer-events:none;width:794px;max-width:none;background:#fff;padding:30px 34px;box-sizing:border-box;color:#111;font-family:Arial,Helvetica,sans-serif;overflow:visible;';
-    host.innerHTML = '<style>.imghost,.imghost *{box-sizing:border-box}.imghost table{font-size:13.5px!important}.imghost h2{font-size:19px!important;margin:0 0 10px!important}.imghost h3{font-size:15px!important}.imghost div[style*="0.75rem"]{font-size:14px!important}.imghost div[style*="0.72rem"]{font-size:12px!important}.imghost td,.imghost th{line-height:1.35}</style>' + buildPdfHtml();
+    // Le conteneur doit rester dans un calque positif : html2canvas ignore parfois
+    // les éléments placés derrière la page (z-index négatif), surtout sur Android.
+    host.style.cssText = 'position:absolute;left:-10000px;top:0;z-index:2147483000;pointer-events:none;width:794px;min-width:794px;max-width:794px;background:#fff;padding:30px 34px;box-sizing:border-box;color:#111;font-family:Arial,Helvetica,sans-serif;overflow:visible;visibility:visible;display:block;';
+    host.innerHTML = '<style>.imghost,.imghost *{box-sizing:border-box}.imghost table{font-size:13.5px!important}.imghost h2{font-size:19px!important;margin:0 0 10px!important}.imghost h3{font-size:15px!important}.imghost div[style*="0.75rem"]{font-size:14px!important}.imghost div[style*="0.72rem"]{font-size:12px!important}.imghost td,.imghost th{line-height:1.35}</style>' + html;
     document.body.appendChild(host);
     try {
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
-      const canvas = await html2canvas(host, {
-        scale: 3, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0,
-        windowWidth: 794, width: 794, useCORS: true, logging: false
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const canvas = await window.html2canvas(host, {
+        scale: 2, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0,
+        windowWidth: Math.max(794, document.documentElement.clientWidth),
+        width: 794, useCORS: true, allowTaint: false, logging: false
       });
+      if (!canvas || canvas.width < 100 || canvas.height < 100) throw new Error('Le rendu du devis est vide.');
+      const blob = await new Promise((resolve, reject) => {
+        canvas.toBlob(value => value ? resolve(value) : reject(new Error('Création du fichier PNG impossible.')), 'image/png');
+      });
+      if (!blob || blob.size < 1000) throw new Error('Le fichier PNG généré est vide.');
       window._devisDataUrl = canvas.toDataURL('image/png');
-      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-      return blob || null;
+      return blob;
     } catch (e) {
       window._devisDataUrl = null;
-      return null;
+      throw e;
     } finally { host.remove(); }
   }
 
   async function obtenirDevisImageAJour() {
     const key = buildPdfHtml();
     if (_pdfCache.key === key && _pdfCache.blob) return _pdfCache.blob;
-    const blob = await devisImageBlob();
+    let blob;
+    try { blob = await devisImageBlob(); }
+    catch (e) {
+      const st = document.getElementById('sharePdfStatus');
+      if (st) st.textContent = '❌ ' + (e && e.message ? e.message : 'Impossible de générer le PNG.');
+      return null;
+    }
     if (!blob) return null;
     if (_pdfCache.url) { try { URL.revokeObjectURL(_pdfCache.url); } catch (e) {} }
     _pdfCache = { key, blob, url: URL.createObjectURL(blob), pdf: null, pdfUrl: null, done: false };
@@ -4159,14 +4195,22 @@
     setBusy(imgBtns, true); setBusy(pdfBtns, true);
     if (st) st.textContent = '⏳ Préparation du devis…';
     (async () => {
-      const img = await devisImageBlob();
-      if (_pdfCache.key !== key) return;
-      _pdfCache.blob = img; _pdfCache.url = img ? URL.createObjectURL(img) : null;
-      setBusy(imgBtns, false); renderPdfStatus();
-      const pdf = await devisPdfBlob();
-      if (_pdfCache.key !== key) return;
-      _pdfCache.pdf = pdf; _pdfCache.pdfUrl = pdf ? URL.createObjectURL(pdf) : null; _pdfCache.done = true;
-      setBusy(pdfBtns, false); renderPdfStatus();
+      try {
+        const img = await devisImageBlob();
+        if (_pdfCache.key !== key) return;
+        _pdfCache.blob = img; _pdfCache.url = img ? URL.createObjectURL(img) : null;
+        if (!img) throw new Error('Le PNG du devis n’a pas été créé.');
+        renderPdfStatus();
+        const pdf = await devisPdfBlob();
+        if (_pdfCache.key !== key) return;
+        _pdfCache.pdf = pdf; _pdfCache.pdfUrl = pdf ? URL.createObjectURL(pdf) : null; _pdfCache.done = true;
+        setBusy(imgBtns, false); setBusy(pdfBtns, false); renderPdfStatus();
+      } catch (e) {
+        if (_pdfCache.key !== key) return;
+        _pdfCache.done = true;
+        setBusy(imgBtns, false); setBusy(pdfBtns, false);
+        if (st) st.textContent = '❌ Image non générée : ' + (e && e.message ? e.message : 'erreur de rendu') + ' — appuyez sur WhatsApp pour réessayer.';
+      }
     })();
   }
 
