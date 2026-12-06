@@ -2142,6 +2142,7 @@
 
     const statIds = ['vpNbPanneaux','vpTaux','vpPerte','vpSurfaceUtilisee','vpSurfaceChutes','vpNbCoupes','vpLongueurCoupe','vpLargeurLame','vpTempsEstime','vpCoutMatiere','vpCoutPertes','totalPlateaux'];
     if (pieces.length === 0) {
+      window._vitreSheetPriceSummary = {};
       wrap.innerHTML = '<div style="color:var(--muted);font-size:0.82rem;">Renseignez des dimensions de fenêtre pour voir le plan de découpe.</div>';
       statIds.forEach(id => { const el = document.getElementById(id); if (el) el.textContent = (id === 'vpTaux' || id === 'vpPerte') ? '0%' : '0'; });
       return;
@@ -4337,7 +4338,7 @@
       if (SKIP_SECTIONS_PDF[section.id]) return;
       section.items.forEach(item => {
         if (item.autoPercent) return;
-        if (item.key === 'vitreFen' && mixGlassOn) { subtotalBefore += mixedGlassTotal; return; }
+        if (item.key === 'vitreFen' && mixGlassOn) return;
         const qty = item.noQty ? 1 : (prixState[item.key + '_qty'] !== undefined
           ? prixState[item.key + '_qty']
           : (item.autoKey ? (currentBarresMap[item.autoKey] || 0) : 0));
@@ -4345,6 +4346,7 @@
         subtotalBefore += item.noQty ? prix : qty * prix;
       });
     });
+    if (mixGlassOn) subtotalBefore += mixedGlassTotal;
     const moPercent = prixState['mainOeuvre_percent'] || 45;
     const moAuto = Math.round(subtotalBefore * moPercent / 100);
     const mainOeuvreVal = prixState['mainOeuvre_manual'] ? (prixState['mainOeuvre_prix'] || 0) : moAuto;
@@ -4379,7 +4381,6 @@
     });
     // En mode mixte, les feuilles optimisées (fenêtres + portes) sont facturées
     // par format réel ; une seule ligne de synthèse par type évite le double comptage.
-    const mixGlassOn = !!document.getElementById('optMixPlateaux')?.checked;
     if (mixGlassOn) {
       Object.values(window._vitreSheetPriceSummary || {}).forEach(group => {
         const total = group.qty * group.unitPrice;
