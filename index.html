@@ -4282,26 +4282,28 @@
     const clientNom = ((document.getElementById('pdfClient') || {}).value || '').trim();
     const intro = 'Devis aluminium' + (clientNom ? ' pour ' + clientNom : '') + ' — voir le devis ci-joint.';
     if (!app && kind === 'whatsapp') {
-      // Partage natif du véritable fichier PNG : sur Android, choisir WhatsApp dans la feuille de partage.
+      // Priorité au fichier image : certains Android/WhatsApp ignorent la pièce jointe
+      // lorsque le partage contient simultanément un fichier et un texte.
       const blob = await obtenirDevisImageAJour();
       if (!blob) { acpToast('Le visuel PNG du devis n’a pas pu être généré. Vérifiez la connexion puis réessayez.'); return; }
-      const file = new File([blob], devisNomImage(), { type: 'image/png' });
-      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      const file = new File([blob], devisNomImage(), { type: 'image/png', lastModified: Date.now() });
+      // canShare() n'est pas fiable sur certains navigateurs Android : on tente directement
+      // le partage natif du fichier, sans texte qui pourrait prendre la priorité sur l'image.
+      if (navigator.share) {
         try {
-          await navigator.share({ files: [file], title: objet, text: intro });
+          await navigator.share({ files: [file], title: objet });
           fermerPartage();
+          acpToast('Sélectionnez WhatsApp, puis vérifiez que l’image du devis est jointe avant l’envoi.');
           return;
         } catch (e) {
           if (e && e.name === 'AbortError') return;
         }
       }
-      // Repli pour les navigateurs qui ne savent pas transmettre de fichier : télécharger le PNG,
-      // puis ouvrir WhatsApp avec le message. L'utilisateur joint alors le PNG enregistré.
+      // Repli honnête : enregistrer l'image, sans ouvrir WhatsApp avec un message texte seul.
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a'); a.href = url; a.download = devisNomImage();
       document.body.appendChild(a); a.click(); a.remove();
-      ouvrirLien('https://wa.me/?text=' + enc(intro), intro);
-      acpToast('Image PNG enregistrée. Dans WhatsApp, joignez le fichier « ' + devisNomImage() + ' » avant l’envoi.');
+      acpToast('Image du devis téléchargée. Ouvrez WhatsApp, choisissez 📎 → Galerie et joignez « ' + devisNomImage() + ' ».');
       setTimeout(() => URL.revokeObjectURL(url), 60000);
       return;
     }
