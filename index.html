@@ -1399,19 +1399,9 @@
 <div class="share-overlay" id="shareOverlay" onclick="if(event.target===this)fermerPartage()">
   <div class="share-sheet">
     <div class="share-head"><span id="shareTitle">📤 Partager le devis</span><button type="button" onclick="fermerPartage()">✕</button></div>
-    <button class="share-primary" data-only="devis" data-needpdf onclick="partagerVia('whatsapp')">💬 Envoyer le devis sur WhatsApp (image PNG)</button>
+    <button class="share-primary" data-only="devis" data-needpdf onclick="partagerVia('whatsapp')">💬 Envoyer l’image PNG sur WhatsApp</button>
     <button class="share-primary" data-only="devis" data-needdl data-lock="premium" style="background:var(--panel-light);border:2px solid var(--accent);color:var(--text);" onclick="partagerVia('pdf')">⬇️ Télécharger / voir le devis</button>
-    <div class="kerf-note" id="sharePdfStatus" data-only="devis" style="margin:-4px 0 12px;text-align:center;"></div>
-    <div class="share-grid">
-      <button class="share-item" data-needpdf data-lock="premium" onclick="partagerVia('whatsapp')"><span class="ic">💬</span>WhatsApp</button>
-      <button class="share-item" data-needpdf onclick="partagerVia('facebook')"><span class="ic">📘</span>Facebook</button>
-      <button class="share-item" data-needpdf onclick="partagerVia('email')"><span class="ic">✉️</span>E-mail</button>
-      <button class="share-item" data-needpdf onclick="partagerVia('sms')"><span class="ic">📱</span>SMS</button>
-      <button class="share-item" data-needpdf onclick="partagerVia('telegram')"><span class="ic">✈️</span>Telegram</button>
-      <button class="share-item" data-needpdf onclick="partagerVia('systeme')"><span class="ic">📎</span><span id="shareOtherLbl">Autres (image)</span></button>
-      <button class="share-item" onclick="partagerVia('copier')"><span class="ic">📋</span>Copier</button>
-      <button class="share-item" data-only="devis" data-lock="premium" onclick="partagerVia('imprimer')"><span class="ic">🖨</span>Imprimer</button>
-    </div>
+    <div class="kerf-note" id="shareSendHint" data-only="devis" style="margin:-4px 0 12px;text-align:center;">Le devis sera joint en image PNG dans WhatsApp.</div>
   </div>
 </div>
 <div class="viewer-overlay" id="devisViewer">
@@ -4291,12 +4281,14 @@
       // le partage natif du fichier, sans texte qui pourrait prendre la priorité sur l'image.
       if (navigator.share) {
         try {
+          // Partage natif du fichier PNG seul : Android ouvre le sélecteur d'applications
+          // avec l'image jointe. L'utilisateur choisit WhatsApp puis le destinataire.
           await navigator.share({ files: [file], title: objet });
           fermerPartage();
-          acpToast('Sélectionnez WhatsApp, puis vérifiez que l’image du devis est jointe avant l’envoi.');
           return;
         } catch (e) {
           if (e && e.name === 'AbortError') return;
+          console.warn('Partage natif PNG indisponible :', e);
         }
       }
       // Repli honnête : enregistrer l'image, sans ouvrir WhatsApp avec un message texte seul.
