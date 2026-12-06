@@ -996,7 +996,7 @@
         <div class="plan-card active" id="planGold" onclick="choisirForfait('gold')">
           <div class="plan-name">Gold</div>
           <div class="plan-price">3 250 F<span>/mois</span></div>
-          <ul><li>Prix personnalisables</li><li>Ajustement petit chantier</li><li>Plan de découpe vitre</li></ul>
+          <ul><li>Prix personnalisables</li><li>Ajustement petit chantier</li><li>Plan de découpe vitre</li><li>Sauvegarde des projets</li></ul>
         </div>
         <div class="plan-card" id="planPremium" onclick="choisirForfait('premium')">
           <div class="plan-name">Premium</div>
@@ -3522,13 +3522,13 @@
     if (el) el.textContent = p ? '📁 Projet en cours : ' + p.nom : 'Projet non sauvegardé';
   }
   function sauvegarderProjet() {
-    if (!window.exigerPremium('Sauvegarde des projets')) return;
+    if (!window.exigerGold('Sauvegarde des projets')) return;
     const ex = projList().find(x => x.id === localStorage.getItem(CUR_KEY));
     const def = (ex && ex.nom) || document.getElementById('pdfClient').value || '';
     projModal('<div class="share-head"><span>💾 Sauvegarder le projet</span><button type="button" onclick="fermerProj()">✕</button></div><label class="abo-label">Nom du client</label><input type="text" id="projNom" value="' + projEsc(def) + '" placeholder="Ex : M. Dupont"><button class="share-primary" style="margin-top:14px" onclick="confirmerSauvegarde()">Enregistrer</button>');
   }
   function confirmerSauvegarde() {
-    if (!window.exigerPremium('Sauvegarde des projets')) return;
+    if (!window.exigerGold('Sauvegarde des projets')) return;
     const nom = document.getElementById('projNom').value.trim();
     if (!nom) { acpToast('Entrez le nom du client'); return; }
     const pc = document.getElementById('pdfClient'); pc.value = nom; pc.dispatchEvent(new Event('input', { bubbles: true }));
@@ -3542,13 +3542,13 @@
   }
   function viderProjet() { window._noSave = true; try { localStorage.removeItem('devisAlu_session'); localStorage.removeItem(CUR_KEY); } catch (e) {} location.reload(); }
   function ouvrirProjets() {
-    if (!window.exigerPremium('Liste des projets')) return;
+    if (!window.exigerGold('Liste des projets')) return;
     const l = projList().sort((a, b) => b.t - a.t), cur = localStorage.getItem(CUR_KEY);
     const rows = l.length ? l.map(p => '<div style="display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)"><div style="flex:1;min-width:0"><div style="font-weight:700">' + projEsc(p.nom) + (p.id === cur ? ' <span style="color:var(--accent);font-size:.7rem">• en cours</span>' : '') + '</div><div class="kerf-note" style="margin:2px 0 0">' + new Date(p.t).toLocaleDateString('fr-FR') + (p.total ? ' · ' + projEsc(p.total) + ' FCFA' : '') + '</div></div><button class="op-btn" style="width:auto;padding:9px 12px" onclick="ouvrirProjet(\'' + p.id + '\')">Ouvrir</button><button class="op-btn" style="width:auto;padding:9px 12px" onclick="supprimerProjet(\'' + p.id + '\')">🗑</button></div>').join('') : '<div class="kerf-note" style="text-align:center;padding:20px 0">Aucun projet sauvegardé.</div>';
     projModal('<div class="share-head"><span>📁 Projets (' + l.length + ')</span><button type="button" onclick="fermerProj()">✕</button></div>' + rows);
   }
   function ouvrirProjet(id) {
-    if (!window.exigerPremium('Liste des projets')) return;
+    if (!window.exigerGold('Liste des projets')) return;
     const p = projList().find(x => x.id === id); if (!p) return;
     window._noSave = true;
     try { localStorage.setItem('devisAlu_session', JSON.stringify(p.data)); localStorage.setItem(CUR_KEY, id); } catch (e) {}
@@ -3682,7 +3682,7 @@
 
   /* ===== PAGE DE PAIEMENT ALU CUT PRO ===== */
   const PAY_PLANS_UI = {
-    gold: { nom: 'Gold', feats: ['Prix personnalisables', 'Ajustement petit chantier', 'Plan de découpe vitre'] },
+    gold: { nom: 'Gold', feats: ['Prix personnalisables', 'Ajustement petit chantier', 'Plan de découpe vitre', 'Sauvegarde des projets'] },
     premium: { nom: 'Premium', feats: ['Tout Gold', 'Plateau le plus économique', 'Plusieurs plateaux combinés', 'Envoi WhatsApp et impression PDF', 'Sauvegarde des projets'] }
   };
   let _payPoll = null, _payTry = 0;
@@ -4189,7 +4189,14 @@
   function fermerViewer() { document.getElementById('devisViewer').classList.remove('open'); }
   function fermerPartage() { document.getElementById('shareOverlay').classList.remove('open'); }
 
-  // WhatsApp et impression PDF : réservés à l'offre Premium
+  // Sauvegarde des projets incluse dans Gold ; WhatsApp et impression restent Premium.
+  window.exigerGold = function (fonction) {
+    try { if (typeof hasTier === 'function' && !hasTier('gold')) {
+      acpToast('🔒 ' + fonction + ' : réservé à l’offre Gold (Paramètres → Abonnements)');
+      return false;
+    } } catch (e) {}
+    return true;
+  };
   window.exigerPremium = function (fonction) {
     try { if (typeof hasTier === 'function' && !hasTier('premium')) {
       acpToast('🔒 ' + fonction + ' : réservé à l\'offre Premium (Paramètres → Abonnements)');
@@ -4260,13 +4267,27 @@
       return;
     }
     else if (kind === 'systeme') {
-      const blob = _pdfCache.blob || (acpToast("Préparation de l'image…"), await devisImageBlob());
-      const file = blob ? new File([blob], devisNomImage(), { type: 'image/png' }) : null;
+      // L’image est rendue depuis le même HTML que l’aperçu PDF : même mise en page,
+      // mêmes lignes de calcul et même total. On partage le fichier PNG, pas un résumé texte.
+      const blob = _pdfCache.blob || await devisImageBlob();
+      if (!blob) { acpToast('Impossible de générer le visuel du devis. Réessayez.'); return; }
+      const file = new File([blob], devisNomImage(), { type: 'image/png' });
       try {
-        if (file && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: objet, text: intro }); return; }
-        if (navigator.share) { await navigator.share({ title: objet, text: txt }); return; }
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: objet, text: intro });
+          return;
+        }
       } catch (e) { if (e && e.name === 'AbortError') return; }
-      acpToast('Partage système indisponible — texte copié'); await copierTexte(txt); return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = devisNomImage();
+      document.body.appendChild(a); a.click(); a.remove();
+      window._devisDataUrl = await new Promise(resolve => {
+        const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => resolve(null); reader.readAsDataURL(blob);
+      });
+      if (window._devisDataUrl) ouvrirViewer();
+      acpToast('Visuel du devis enregistré. Vous pouvez maintenant le joindre dans votre partage.');
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      return;
     }
     if (kind !== 'copier' && kind !== 'pdf' && kind !== 'systeme') fermerPartage();
   }
@@ -4346,7 +4367,7 @@
       if (SKIP_SECTIONS_PDF[section.id]) return;
       section.items.forEach(item => {
         if (item.autoPercent) return;
-        if (item.key === 'vitreFen' && mixGlassOn) return;
+        if ((item.key === 'vitreFen' || item.key === 'vitrePorte') && mixGlassOn) return;
         const qty = item.noQty ? 1 : (prixState[item.key + '_qty'] !== undefined
           ? prixState[item.key + '_qty']
           : (item.autoKey ? (currentBarresMap[item.autoKey] || 0) : 0));
@@ -4355,9 +4376,11 @@
       });
     });
     if (mixGlassOn) subtotalBefore += mixedGlassTotal;
-    const moPercent = prixState['mainOeuvre_percent'] || 45;
-    const moAuto = Math.round(subtotalBefore * moPercent / 100);
-    const mainOeuvreVal = prixState['mainOeuvre_manual'] ? (prixState['mainOeuvre_prix'] || 0) : moAuto;
+    // Le pourcentage de main d’œuvre est appliqué sur le coût réel des postes,
+    // transport compris, mais jamais sur une autre ligne de main d’œuvre.
+    const moPercent = Number.isFinite(Number(prixState['mainOeuvre_percent']))
+      ? Number(prixState['mainOeuvre_percent']) : 45;
+    let mainOeuvreVal = 0;
     let prixRows = '';
     let grandTotal = 0;
     SECTIONS_PRIX.forEach(section => {
@@ -4406,16 +4429,27 @@
       const qty = parseInt(row.querySelector('.vitre-porte-qty')?.value) || 1;
       if (w > 0 && h > 0) doorGlassArea += w * h * qty;
     });
+    const doorGlassPlateauCount = doorGlassArea > 0 ? doorGlassPlateaux() : 0;
+    const doorGlassUnitPrice = Number(prixState['vitrePorte_prix']
+      || (window._vitreType === 'vip' ? (prixState.plateauVIP_prix ?? 48000)
+        : window._vitreType === 'half' ? (prixState.plateauHalf_prix ?? 12000)
+        : (prixState.plateauD_prix ?? 24000)) || 0);
+    // Si seules les vitres de porte sont saisies, leur coût doit aussi entrer
+    // dans la base du pourcentage, même si la section accessoires est masquée.
+    if (!mixGlassOn && cadreCountPorte === 0 && doorGlassPlateauCount > 0) {
+      subtotalBefore += doorGlassPlateauCount * doorGlassUnitPrice;
+    }
+    if (mixGlassOn) subtotalBefore += mixedGlassTotal;
+    mainOeuvreVal = prixState['mainOeuvre_manual']
+      ? Number(prixState['mainOeuvre_prix'] || 0)
+      : Math.round(subtotalBefore * moPercent / 100);
     if (doorGlassArea > 0 && !mixGlassOn) {
-      const glassPlateaux = doorGlassPlateaux();
+      const glassPlateaux = doorGlassPlateauCount;
       const vitreTypeSelect = document.getElementById('vitreType');
       const vitreTypeInfo = (typeof VITRE_TYPES !== 'undefined' && vitreTypeSelect)
         ? VITRE_TYPES[vitreTypeSelect.value] : null;
       const glassQuality = vitreTypeInfo ? vitreTypeInfo.label : 'Qualité standard';
-      const glassUnitPrice = Number(prixState['vitrePorte_prix']
-        || (window._vitreType === 'vip' ? (prixState.plateauVIP_prix ?? 48000)
-          : window._vitreType === 'half' ? (prixState.plateauHalf_prix ?? 12000)
-          : (prixState.plateauD_prix ?? 24000)) || 0);
+      const glassUnitPrice = doorGlassUnitPrice;
       const glassTotal = glassPlateaux * glassUnitPrice;
       grandTotal += glassTotal;
       prixRows += `<tr><td style="padding:5px 8px;">Vitre de porte — ${glassQuality}</td><td style="text-align:center;padding:5px 8px;">${fmt(glassPlateaux)}</td><td style="text-align:right;padding:5px 8px;">${glassUnitPrice > 0 ? fmt(glassUnitPrice) + ' FCFA' : '—'}</td><td style="text-align:right;padding:5px 8px;font-weight:600;">${glassTotal > 0 ? fmt(glassTotal) + ' FCFA' : '—'}</td></tr>`;
