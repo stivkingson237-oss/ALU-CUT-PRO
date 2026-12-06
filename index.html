@@ -3913,7 +3913,13 @@
       row.innerHTML = `<label>${label}</label>
         <input type="number" min="0" value="${(window._prixState || {})[key] || ''}" data-key="${key}" style="text-align:right;">`;
       row.querySelector('input').addEventListener('input', e => {
-        if (window._prixState) window._prixState[e.target.dataset.key] = parseFloat(e.target.value) || 0;
+        if (window._prixState) {
+          window._prixState[e.target.dataset.key] = parseFloat(e.target.value) || 0;
+          const selectedGlassKey = document.getElementById('vitreType')?.value;
+          if (e.target.dataset.key === 'plateauD_prix' && selectedGlassKey === '36000_d') window._prixState.vitreFen_prix = window._prixState.plateauD_prix;
+          if (e.target.dataset.key === 'plateauVIP_prix' && selectedGlassKey === '72000_vip') window._prixState.vitreFen_prix = window._prixState.plateauVIP_prix;
+          if (e.target.dataset.key === 'plateauHalf_prix' && selectedGlassKey === '18562_half') window._prixState.vitreFen_prix = window._prixState.plateauHalf_prix;
+        }
         if (typeof buildAllPrix === 'function') buildAllPrix();
         if (['plateauD_prix','plateauVIP_prix','plateauHalf_prix'].includes(e.target.dataset.key)
           && typeof updateVitrePanelVisualisation === 'function') updateVitrePanelVisualisation();
