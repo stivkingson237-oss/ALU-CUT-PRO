@@ -907,6 +907,9 @@
   .clo-board.chants-on .clo-piece::after{content:'';position:absolute;inset:3px;border:1px dashed #333;pointer-events:none}
   .toolbar-btn:disabled{opacity:.35;cursor:default}
   .lock-badge{font-size:.8em;margin-left:6px;line-height:1}
+  .proj-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+  .proj-bar button{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:11px 4px;font-size:.78rem;font-weight:700;cursor:pointer;font-family:inherit}
+  .proj-bar button:active{border-color:var(--accent)}
   .share-item{position:relative}
   .share-item .lock-badge{position:absolute;top:6px;right:8px;margin:0}
   .stabs{display:flex;gap:2px;border-bottom:1px solid var(--line);padding:0 8px;overflow-x:auto;background:var(--panel);position:sticky;top:0;z-index:2}
@@ -925,6 +928,9 @@
     </div>
     <button class="gear-btn" id="gearBtn" title="Paramètres">⚙</button>
   </header>
+
+  <div class="proj-bar"><button type="button" onclick="nouveauProjet()">➕ Nouveau</button><button type="button" data-lock="premium" onclick="sauvegarderProjet()">💾 Sauvegarder</button><button type="button" data-lock="premium" onclick="ouvrirProjets()">📁 Projets</button></div>
+  <div class="kerf-note" id="projCur" style="margin:-8px 0 12px"></div>
 
   <!-- Paramètres panel -->
   <div class="settings-overlay" id="settingsOverlay" onclick="closeSettings()"></div>
@@ -949,7 +955,7 @@
       <div class="plan-grid">
         <div class="plan-card active" id="planGold" onclick="choisirForfait('gold')">
           <div class="plan-name">Gold</div>
-          <div class="plan-price">3 100 F<span>/mois</span></div>
+          <div class="plan-price">3 250 F<span>/mois</span></div>
           <ul><li>Prix personnalisables</li><li>Ajustement petit chantier</li><li>Plan de découpe vitre</li></ul>
         </div>
         <div class="plan-card" id="planPremium" onclick="choisirForfait('premium')">
@@ -967,7 +973,7 @@
       <input type="text" id="aboNom" placeholder="Ex: Jean Dupont" autocomplete="name">
       <label class="abo-label">Numéro WhatsApp (pour recevoir le code)</label>
       <input type="tel" id="aboWhatsapp" placeholder="Ex: 237 6XX XX XX XX" autocomplete="tel">
-      <button class="settings-btn accent" id="aboPayBtn" style="margin-top:14px;" onclick="payerAbonnement()">💳 PAYER 3 100 FCFA</button>
+      <button class="settings-btn accent" id="aboPayBtn" style="margin-top:14px;" onclick="payerAbonnement()">💳 PAYER 3 250 FCFA</button>
       <div class="kerf-note" id="aboResult" style="display:none;margin-top:12px;"></div>
 
       <div class="settings-title" style="margin-top:22px;">Code de déblocage</div>
@@ -1880,7 +1886,7 @@
     return (B.length < A.length || (B.length === A.length && big(B) > big(A))) ? B : A;
   }
 
-  function packMixedSheets(pieces, kerf, allowRotate, priorite, vitreTypesList) {
+  function packMixedSheetsOld(pieces, kerf, allowRotate, priorite, vitreTypesList) {
     const sorted = pieces.slice().sort((a, b) => {
       if (priorite === 'coupes') {
         if (b.h !== a.h) return b.h - a.h;
@@ -1918,8 +1924,8 @@
     return { sheets, unplaced: remaining.length };
   }
 
-  function packPieces(pieces, sheetW, sheetH, kerf, allowRotate, priorite, maxSheets) {
-    const sorted = pieces.slice().sort((a, b) => {
+  function packPiecesOnce(pieces, sheetW, sheetH, kerf, allowRotate, priorite, maxSheets, noSort) {
+    const sorted = noSort ? pieces.slice() : pieces.slice().sort((a, b) => {
       if (priorite === 'coupes') {
         if (b.h !== a.h) return b.h - a.h;
         return b.w - a.w;
@@ -1939,6 +1945,102 @@
       guard++;
     }
     return { sheets, unplaced: remaining.length };
+  }
+
+  // ---- Optimisation globale du plan de découpe (logique type Cutlist Optimizer) ----
+  // Vérifie qu'aucune pièce ne sort du panneau ni ne en chevauche une autre
+  function planValide(sheets, W, H) {
+    const e = 1e-6;
+    return sheets.every(sh => sh.items.every((a, i) =>
+      a.x >= -e && a.y >= -e && a.x + a.w <= W + e && a.y + a.h <= H + e &&
+      sh.items.every((b, j) => j <= i || a.x + a.w <= b.x + e || b.x + b.w <= a.x + e || a.y + a.h <= b.y + e || b.y + b.h <= a.y + e)));
+  }
+  // Clé de comparaison : moins de pièces non placées, moins de panneaux, dernière chute la plus grande, moins de traits de coupe
+  function planCle(sheets, unplaced) {
+    const area = sh => sh.items.reduce((t, it) => t + it.w * it.h, 0);
+    const last = sheets.length ? area(sheets[sheets.length - 1]) : 0;
+    const cuts = sheets.reduce((t, sh) => { const ex = new Set(), ey = new Set(); sh.items.forEach(it => { ex.add(Math.round(it.x + it.w)); ey.add(Math.round(it.y + it.h)); }); return t + ex.size + ey.size; }, 0);
+    return [-unplaced, -sheets.length, -last, -cuts];
+  }
+  let _packCache = { k: '', r: null };
+  function packPieces(pieces, sheetW, sheetH, kerf, allowRotate, priorite, maxSheets) {
+    const ck = JSON.stringify([pieces.map(p => [p.w, p.h, p.label]), sheetW, sheetH, kerf, allowRotate, priorite, maxSheets]);
+    if (_packCache.k === ck) return _packCache.r;
+    const t0 = Date.now(); let seed = 12345;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    const byArea = (a, b) => (b.w * b.h) - (a.w * a.h);
+    const orders = [byArea, (a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h), (a, b) => b.h - a.h || b.w - a.w, (a, b) => b.w - a.w || b.h - a.h];
+    let best = null, bestKey = null;
+    const essai = list => {
+      const r = packPiecesOnce(list, sheetW, sheetH, kerf, allowRotate, priorite, maxSheets, true);
+      if (!planValide(r.sheets, sheetW, sheetH)) return;
+      const key = planCle(r.sheets, r.unplaced);
+      let mieux = !bestKey;
+      if (bestKey) for (let i = 0; i < key.length; i++) if (Math.abs(key[i] - bestKey[i]) > 1e-6) { mieux = key[i] > bestKey[i]; break; }
+      if (mieux) { best = r; bestKey = key; }
+    };
+    orders.forEach((o, i) => { if (i === 0 || Date.now() - t0 < 250) essai(pieces.slice().sort(o)); });
+    for (let n = 0; n < 30 && Date.now() - t0 < 300; n++) {
+      const l = pieces.slice().sort(byArea);
+      for (let i = l.length - 1; i > 0; i--) if (rnd() < 0.35) { const j = Math.floor(rnd() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+      essai(l);
+    }
+    const res = best || packPiecesOnce(pieces, sheetW, sheetH, kerf, allowRotate, priorite, maxSheets);
+    _packCache = { k: ck, r: res };
+    return res;
+  }
+
+  // ---- Mode « plusieurs plateaux » : choix du format le plus économique + optimisation globale ----
+  let _mixCache = { k: '', r: null };
+  function packMixedSheets(pieces, kerf, allowRotate, priorite, vitreTypesList) {
+    const ck = JSON.stringify([pieces.map(p => [p.w, p.h, p.label]), kerf, allowRotate, vitreTypesList.map(t => [t.w, t.h, t.prix])]);
+    if (_mixCache.k === ck) return _mixCache.r;
+    const t0 = Date.now(), cost = t => t.prix || 0;
+    const parPrix = vitreTypesList.slice().sort((a, b) => cost(a) - cost(b) || (a.w * a.h) - (b.w * b.h));
+    const construire = list => {
+      const sheets = []; let rest = list, guard = 0;
+      while (rest.length && guard++ < 200) {
+        let choix = null;
+        // 1) le format le moins cher qui contient tout le reste
+        parPrix.some(t => { const r = maxRectsPackOne(rest, t.w, t.h, kerf, allowRotate); if (r.placed.length === rest.length) { choix = { t, r }; return true; } return false; });
+        // 2) sinon : meilleur rapport prix / surface utilisée
+        if (!choix) {
+          let bs = Infinity;
+          parPrix.forEach(t => {
+            const r = maxRectsPackOne(rest, t.w, t.h, kerf, allowRotate);
+            if (!r.placed.length) return;
+            const sc = cost(t) / r.placed.reduce((s, p) => s + p.w * p.h, 0);
+            if (sc < bs - 1e-12) { bs = sc; choix = { t, r }; }
+          });
+        }
+        if (!choix) break;
+        const { t, r } = choix;
+        sheets.push({ items: r.placed, chutes: computeChutesFromPlaced(r.placed, t.w, t.h, t.w * t.h * 0.002), sheetW: t.w, sheetH: t.h, typeLabel: t.label, typePrix: t.prix });
+        rest = r.notPlaced;
+      }
+      return { sheets, unplaced: rest.length };
+    };
+    const cle = r => [-r.unplaced, -r.sheets.reduce((s, sh) => s + cost({ prix: sh.typePrix }), 0), -r.sheets.length,
+      -r.sheets.reduce((t, sh) => { const ex = new Set(), ey = new Set(); sh.items.forEach(it => { ex.add(Math.round(it.x + it.w)); ey.add(Math.round(it.y + it.h)); }); return t + ex.size + ey.size; }, 0)];
+    let best = null, bestKey = null, seed = 777;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    const byArea = (a, b) => (b.w * b.h) - (a.w * a.h);
+    const essai = list => {
+      const r = construire(list);
+      if (!r.sheets.every(sh => planValide([sh], sh.sheetW, sh.sheetH))) return;
+      const key = cle(r); let mieux = !bestKey;
+      if (bestKey) for (let i = 0; i < key.length; i++) if (Math.abs(key[i] - bestKey[i]) > 1e-6) { mieux = key[i] > bestKey[i]; break; }
+      if (mieux) { best = r; bestKey = key; }
+    };
+    [byArea, (a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h), (a, b) => b.h - a.h || b.w - a.w].forEach((o, i) => { if (i === 0 || Date.now() - t0 < 250) essai(pieces.slice().sort(o)); });
+    for (let n = 0; n < 20 && Date.now() - t0 < 300; n++) {
+      const l = pieces.slice().sort(byArea);
+      for (let i = l.length - 1; i > 0; i--) if (rnd() < 0.35) { const j = Math.floor(rnd() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+      essai(l);
+    }
+    const res = best || packMixedSheetsOld(pieces, kerf, allowRotate, priorite, vitreTypesList);
+    _mixCache = { k: ck, r: res };
+    return res;
   }
 
   let vpZoom = 1, vpPanX = 0, vpPanY = 0;
@@ -3297,6 +3399,7 @@
     try { localStorage.setItem(SESSION_KEY, JSON.stringify(collectSession())); } catch (e) {}
   }
   window.saveSessionNow = saveSession;
+  window.collectSessionNow = collectSession;
 
   function restoreSession() {
     let d; try { d = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { return false; }
@@ -3335,6 +3438,64 @@
   saveSession();
 
   });
+
+  /* ===== PROJETS (nouveau / sauvegarde / liste) ===== */
+  const PROJ_KEY = 'devisAlu_projets', CUR_KEY = 'devisAlu_curproj';
+  const projEsc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function projList() { try { return JSON.parse(localStorage.getItem(PROJ_KEY) || '[]'); } catch (e) { return []; } }
+  function projStore(l) { try { localStorage.setItem(PROJ_KEY, JSON.stringify(l)); return true; } catch (e) { acpToast('Stockage plein : projet non sauvegardé'); return false; } }
+  function projModal(html) {
+    let ov = document.getElementById('projOv');
+    if (!ov) { ov = document.createElement('div'); ov.id = 'projOv'; ov.className = 'share-overlay'; ov.onclick = e => { if (e.target === ov) fermerProj(); }; document.body.appendChild(ov); }
+    ov.innerHTML = '<div class="share-sheet" style="max-height:80vh;overflow:auto">' + html + '</div>';
+    ov.classList.add('open');
+  }
+  function fermerProj() { const o = document.getElementById('projOv'); if (o) o.classList.remove('open'); }
+  function majBarreProjet() {
+    const p = projList().find(x => x.id === localStorage.getItem(CUR_KEY));
+    const el = document.getElementById('projCur');
+    if (el) el.textContent = p ? '📁 Projet en cours : ' + p.nom : 'Projet non sauvegardé';
+  }
+  function sauvegarderProjet() {
+    if (!window.exigerPremium('Sauvegarde des projets')) return;
+    const ex = projList().find(x => x.id === localStorage.getItem(CUR_KEY));
+    const def = (ex && ex.nom) || document.getElementById('pdfClient').value || '';
+    projModal('<div class="share-head"><span>💾 Sauvegarder le projet</span><button type="button" onclick="fermerProj()">✕</button></div><label class="abo-label">Nom du client</label><input type="text" id="projNom" value="' + projEsc(def) + '" placeholder="Ex : M. Dupont"><button class="share-primary" style="margin-top:14px" onclick="confirmerSauvegarde()">Enregistrer</button>');
+  }
+  function confirmerSauvegarde() {
+    if (!window.exigerPremium('Sauvegarde des projets')) return;
+    const nom = document.getElementById('projNom').value.trim();
+    if (!nom) { acpToast('Entrez le nom du client'); return; }
+    const pc = document.getElementById('pdfClient'); pc.value = nom; pc.dispatchEvent(new Event('input', { bubbles: true }));
+    const l = projList(); let id = localStorage.getItem(CUR_KEY) || '', p = l.find(x => x.id === id);
+    if (!p) { id = 'p' + Date.now(); p = { id }; l.unshift(p); }
+    p.nom = nom; p.t = Date.now(); p.total = (document.getElementById('prixTotal') || {}).textContent || ''; p.data = window.collectSessionNow();
+    if (projStore(l)) { try { localStorage.setItem(CUR_KEY, id); } catch (e) {} fermerProj(); majBarreProjet(); acpToast('Projet « ' + nom + ' » sauvegardé ✓'); }
+  }
+  function nouveauProjet() {
+    projModal('<div class="share-head"><span>➕ Nouveau projet</span><button type="button" onclick="fermerProj()">✕</button></div><div class="kerf-note" style="margin-bottom:12px">Le devis en cours sera vidé (vos prix sont conservés).</div><button class="share-primary" onclick="sauvegarderProjet()">💾 Sauvegarder d\'abord</button><button class="share-primary" style="background:var(--panel-light);border:2px solid var(--accent);color:var(--text)" onclick="viderProjet()">Nouveau projet vide</button>');
+  }
+  function viderProjet() { window._noSave = true; try { localStorage.removeItem('devisAlu_session'); localStorage.removeItem(CUR_KEY); } catch (e) {} location.reload(); }
+  function ouvrirProjets() {
+    if (!window.exigerPremium('Liste des projets')) return;
+    const l = projList().sort((a, b) => b.t - a.t), cur = localStorage.getItem(CUR_KEY);
+    const rows = l.length ? l.map(p => '<div style="display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)"><div style="flex:1;min-width:0"><div style="font-weight:700">' + projEsc(p.nom) + (p.id === cur ? ' <span style="color:var(--accent);font-size:.7rem">• en cours</span>' : '') + '</div><div class="kerf-note" style="margin:2px 0 0">' + new Date(p.t).toLocaleDateString('fr-FR') + (p.total ? ' · ' + projEsc(p.total) + ' FCFA' : '') + '</div></div><button class="op-btn" style="width:auto;padding:9px 12px" onclick="ouvrirProjet(\'' + p.id + '\')">Ouvrir</button><button class="op-btn" style="width:auto;padding:9px 12px" onclick="supprimerProjet(\'' + p.id + '\')">🗑</button></div>').join('') : '<div class="kerf-note" style="text-align:center;padding:20px 0">Aucun projet sauvegardé.</div>';
+    projModal('<div class="share-head"><span>📁 Projets (' + l.length + ')</span><button type="button" onclick="fermerProj()">✕</button></div>' + rows);
+  }
+  function ouvrirProjet(id) {
+    if (!window.exigerPremium('Liste des projets')) return;
+    const p = projList().find(x => x.id === id); if (!p) return;
+    window._noSave = true;
+    try { localStorage.setItem('devisAlu_session', JSON.stringify(p.data)); localStorage.setItem(CUR_KEY, id); } catch (e) {}
+    location.reload();
+  }
+  function supprimerProjet(id) {
+    if (!confirm('Supprimer ce projet ?')) return;
+    projStore(projList().filter(x => x.id !== id));
+    if (localStorage.getItem(CUR_KEY) === id) { try { localStorage.removeItem(CUR_KEY); } catch (e) {} majBarreProjet(); }
+    ouvrirProjets();
+  }
+  setTimeout(majBarreProjet, 0);
 
   function openSettings() {
     buildSettingsPrix();
@@ -3410,7 +3571,7 @@
   }
   setTimeout(() => { try { applyFeatureGates(); } catch (e) {} }, 0);
 
-  const PLANS = { gold: { label: 'Gold', prix: 3100 }, premium: { label: 'Premium', prix: 5600 } };
+  const PLANS = { gold: { label: 'Gold', prix: 3250 }, premium: { label: 'Premium', prix: 5600 } };
   const PAY_STATE = { plan: 'gold', op: 'mtn' };
   const fmtF = n => n.toLocaleString('fr-FR').replace(/\s/g, ' ');
   const PAY_API = 'https://alu-cut-pro-pay-alpha.vercel.app';
