@@ -4186,18 +4186,22 @@
     if (_pdfCache.key === key && _pdfCache.done) { setBusy(imgBtns, false); setBusy(pdfBtns, false); renderPdfStatus(); return; }
     _pdfCache = { key, blob: null, url: null, pdf: null, pdfUrl: null, done: false };
     setBusy(imgBtns, true); setBusy(pdfBtns, true);
-    if (st) st.textContent = '⏳ Préparation du devis…';
+    if (st) st.textContent = '⏳ Préparation de l’image du devis…';
     (async () => {
       try {
         const img = await devisImageBlob();
         if (_pdfCache.key !== key) return;
         _pdfCache.blob = img; _pdfCache.url = img ? URL.createObjectURL(img) : null;
         if (!img) throw new Error('Le PNG du devis n’a pas été créé.');
+        // Le bouton WhatsApp devient disponible dès que le PNG est prêt.
+        // Le partage natif doit être lancé directement depuis le clic utilisateur,
+        // sans attendre la génération du PDF.
+        setBusy(imgBtns, false);
         renderPdfStatus();
         const pdf = await devisPdfBlob();
         if (_pdfCache.key !== key) return;
         _pdfCache.pdf = pdf; _pdfCache.pdfUrl = pdf ? URL.createObjectURL(pdf) : null; _pdfCache.done = true;
-        setBusy(imgBtns, false); setBusy(pdfBtns, false); renderPdfStatus();
+        setBusy(pdfBtns, false); renderPdfStatus();
       } catch (e) {
         if (_pdfCache.key !== key) return;
         _pdfCache.done = true;
@@ -4275,18 +4279,19 @@
     const clientNom = ((document.getElementById('pdfClient') || {}).value || '').trim();
     const intro = 'Devis aluminium' + (clientNom ? ' pour ' + clientNom : '') + ' — voir le devis ci-joint.';
     if (!app && kind === 'whatsapp') {
-      // Priorité au fichier image : certains Android/WhatsApp ignorent la pièce jointe
-      // lorsque le partage contient simultanément un fichier et un texte.
-      const blob = await obtenirDevisImageAJour();
+      // Utiliser en priorité le PNG déjà préparé : navigator.share() doit être
+      // appelé pendant le geste du clic Android, avant tout nouvel await.
+      const cacheKey = buildPdfHtml();
+      let blob = (_pdfCache.key === cacheKey && _pdfCache.blob) ? _pdfCache.blob : null;
+      if (!blob) blob = await obtenirDevisImageAJour();
       if (!blob) { acpToast('Le visuel PNG du devis n’a pas pu être généré. Vérifiez la connexion puis réessayez.'); return; }
       const file = new File([blob], devisNomImage(), { type: 'image/png', lastModified: Date.now() });
-      // canShare() n'est pas fiable sur certains navigateurs Android : on tente directement
-      // le partage natif du fichier, sans texte qui pourrait prendre la priorité sur l'image.
+      // Android affiche le sélecteur de partage avec le PNG déjà joint.
+      // Le client et l’envoi final restent à confirmer dans WhatsApp.
       if (navigator.share) {
         try {
-          // Partage natif du fichier PNG seul : Android ouvre le sélecteur d'applications
-          // avec l'image jointe. L'utilisateur choisit WhatsApp puis le destinataire.
-          await navigator.share({ files: [file], title: objet });
+          const partage = navigator.share({ files: [file], title: objet });
+          await partage;
           fermerPartage();
           return;
         } catch (e) {
