@@ -1399,7 +1399,7 @@
 <div class="share-overlay" id="shareOverlay" onclick="if(event.target===this)fermerPartage()">
   <div class="share-sheet">
     <div class="share-head"><span id="shareTitle">📤 Partager le devis</span><button type="button" onclick="fermerPartage()">✕</button></div>
-    <button class="share-primary" data-only="devis" data-needpdf onclick="partagerVia('systeme')">🖼 Envoyer le devis (image)</button>
+    <button class="share-primary" data-only="devis" data-needpdf onclick="partagerVia('whatsapp')">💬 Envoyer le devis sur WhatsApp (image PNG)</button>
     <button class="share-primary" data-only="devis" data-needdl data-lock="premium" style="background:var(--panel-light);border:2px solid var(--accent);color:var(--text);" onclick="partagerVia('pdf')">⬇️ Télécharger / voir le devis</button>
     <div class="kerf-note" id="sharePdfStatus" data-only="devis" style="margin:-4px 0 12px;text-align:center;"></div>
     <div class="share-grid">
@@ -4062,16 +4062,33 @@
   async function devisImageBlob() {
     if (!window.html2canvas) return null;
     const host = document.createElement('div');
-    host.style.cssText = 'position:absolute;left:0;top:0;z-index:-1;pointer-events:none;width:794px;background:#fff;padding:30px 34px;box-sizing:border-box;color:#111;font-family:Arial,Helvetica,sans-serif;';
-    host.innerHTML = '<style>.imghost table{font-size:13.5px!important}.imghost h2{font-size:19px!important;margin:0 0 10px!important}.imghost h3{font-size:15px!important}.imghost div[style*="0.75rem"]{font-size:14px!important}.imghost div[style*="0.72rem"]{font-size:12px!important}.imghost td,.imghost th{line-height:1.35}</style>' + buildPdfHtml();
     host.className = 'imghost';
+    host.style.cssText = 'position:absolute;left:0;top:0;z-index:-1;pointer-events:none;width:794px;max-width:none;background:#fff;padding:30px 34px;box-sizing:border-box;color:#111;font-family:Arial,Helvetica,sans-serif;overflow:visible;';
+    host.innerHTML = '<style>.imghost,.imghost *{box-sizing:border-box}.imghost table{font-size:13.5px!important}.imghost h2{font-size:19px!important;margin:0 0 10px!important}.imghost h3{font-size:15px!important}.imghost div[style*="0.75rem"]{font-size:14px!important}.imghost div[style*="0.72rem"]{font-size:12px!important}.imghost td,.imghost th{line-height:1.35}</style>' + buildPdfHtml();
     document.body.appendChild(host);
     try {
-      const canvas = await html2canvas(host, { scale: 3, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0, windowWidth: 600 });
-      try { window._devisDataUrl = canvas.toDataURL('image/png'); } catch (e) { window._devisDataUrl = null; }
-      return await new Promise(res => canvas.toBlob(res, 'image/png'));
-    } catch (e) { return null; }
-    finally { host.remove(); }
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      const canvas = await html2canvas(host, {
+        scale: 3, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0,
+        windowWidth: 794, width: 794, useCORS: true, logging: false
+      });
+      window._devisDataUrl = canvas.toDataURL('image/png');
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      return blob || null;
+    } catch (e) {
+      window._devisDataUrl = null;
+      return null;
+    } finally { host.remove(); }
+  }
+
+  async function obtenirDevisImageAJour() {
+    const key = buildPdfHtml();
+    if (_pdfCache.key === key && _pdfCache.blob) return _pdfCache.blob;
+    const blob = await devisImageBlob();
+    if (!blob) return null;
+    if (_pdfCache.url) { try { URL.revokeObjectURL(_pdfCache.url); } catch (e) {} }
+    _pdfCache = { key, blob, url: URL.createObjectURL(blob), pdf: null, pdfUrl: null, done: false };
+    return blob;
   }
   function devisNomImage() { return devisNomFichier().replace(/\.pdf$/, '.png'); }
 
@@ -4154,20 +4171,13 @@
   }
 
   async function envoyerPdf(objet, intro) {
-    const blob = _pdfCache.blob;
+    const blob = await obtenirDevisImageAJour();
     if (!blob) return false;
     const file = new File([blob], devisNomImage(), { type: 'image/png' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], title: objet, text: intro }); return true; }
       catch (e) { if (e && e.name === 'AbortError') return true; }
     }
-    try {
-      if (navigator.clipboard && window.ClipboardItem) {
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        acpToast('Image du devis copiée — collez-la dans la conversation');
-        return 'copied';
-      }
-    } catch (e) {}
     return false;
   }
 
@@ -4227,15 +4237,33 @@
     const objet = app ? 'Alu Cut Pro' : 'Devis aluminium' + (((document.getElementById('pdfClient') || {}).value) ? ' — ' + document.getElementById('pdfClient').value : '');
     const clientNom = ((document.getElementById('pdfClient') || {}).value || '').trim();
     const intro = 'Devis aluminium' + (clientNom ? ' pour ' + clientNom : '') + ' — voir le devis ci-joint.';
-    if (!app && ['whatsapp', 'facebook', 'email', 'sms', 'telegram'].includes(kind)) {
+    if (!app && kind === 'whatsapp') {
+      // Partage natif du véritable fichier PNG : sur Android, choisir WhatsApp dans la feuille de partage.
+      const blob = await obtenirDevisImageAJour();
+      if (!blob) { acpToast('Le visuel PNG du devis n’a pas pu être généré. Vérifiez la connexion puis réessayez.'); return; }
+      const file = new File([blob], devisNomImage(), { type: 'image/png' });
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: objet, text: intro });
+          fermerPartage();
+          return;
+        } catch (e) {
+          if (e && e.name === 'AbortError') return;
+        }
+      }
+      // Repli pour les navigateurs qui ne savent pas transmettre de fichier : télécharger le PNG,
+      // puis ouvrir WhatsApp avec le message. L'utilisateur joint alors le PNG enregistré.
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = devisNomImage();
+      document.body.appendChild(a); a.click(); a.remove();
+      ouvrirLien('https://wa.me/?text=' + enc(intro), intro);
+      acpToast('Image PNG enregistrée. Dans WhatsApp, joignez le fichier « ' + devisNomImage() + ' » avant l’envoi.');
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      return;
+    }
+    if (!app && ['facebook', 'email', 'sms', 'telegram'].includes(kind)) {
       const r = await envoyerPdf(objet, intro);
       if (r === true) { fermerPartage(); return; }
-    }
-    if (kind === 'whatsapp') {
-      // wa.me refuse les liens trop longs : on envoie un résumé court et on copie le devis complet
-      const court = txt.length > 1500 ? txt.slice(0, 1500).replace(/\n[^\n]*$/, '') + '\n…' : txt;
-      if (txt.length > 1500) copierTexte(txt);
-      ouvrirLien('https://wa.me/?text=' + enc(court), txt);
     }
     else if (kind === 'facebook') {
       const ok = await copierTexte(txt);
