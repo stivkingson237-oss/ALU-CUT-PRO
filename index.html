@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ALU CUT PRO">
-<meta name="theme-color" content="#1c1d20">
+<meta name="theme-color" content="#080808">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -18,14 +18,14 @@
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
 
   :root {
-    --bg: #1c1d20;
-    --panel: #2b2d31;
-    --panel-light: #34363b;
-    --line: #44474d;
-    --text: #e8e9ec;
-    --muted: #9a9da3;
-    --accent: #ff6b35;
-    --accent-dim: #5a3324;
+    --bg: #080808;
+    --panel: #171717;
+    --panel-light: #252525;
+    --line: #454545;
+    --text: #ffffff;
+    --muted: #c2c2c2;
+    --accent: #ff7900;
+    --accent-dim: #663000;
     --ok: #4ade80;
     --warn: #fbbf24;
   }
@@ -2838,7 +2838,7 @@
       id: 'prixAutres',
       items: [
         { key: 'transport',  name: 'Transport',     autoKey: null, noQty: true, manualOnly: true },
-        { key: 'mainOeuvre', name: "Main d'oeuvre", autoKey: null, noQty: true, autoPercent: true },
+        { key: 'mainOeuvre', name: "Main d'œuvre", autoKey: null, noQty: true, autoPercent: true },
       ]
     }
   ];
@@ -3466,7 +3466,7 @@
 
   function restoreSession() {
     let d; try { d = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { return false; }
-    if (!d || !((d.fen || []).length || (d.porte || []).length || (d.pdf && (d.pdf.c || d.pdf.o)))) return false;
+    if (!d || !((d.fen || []).length || (d.porte || []).length || (d.vp || []).length || (d.pdf && (d.pdf.c || d.pdf.o)))) return false;
     const ev = el => el.dispatchEvent(new Event('input', { bubbles: true }));
     const setV = (id, val) => { const el = document.getElementById(id); if (el && val != null) el.value = val; };
     if (d.vt && VITRE_TYPES[d.vt]) { setV('vitreType', d.vt); onVitreTypeChange(); }
@@ -3498,6 +3498,8 @@
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.tab, .dim-row-del')) planSave(); }, true);
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveSession(); });
   window.addEventListener('pagehide', saveSession);
+  window.addEventListener('beforeunload', saveSession);
+  document.addEventListener('freeze', saveSession);
   saveSession();
 
   });
