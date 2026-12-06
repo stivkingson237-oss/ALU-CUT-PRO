@@ -4361,8 +4361,8 @@
     let prixRows = '';
     let grandTotal = 0;
     SECTIONS_PRIX.forEach(section => {
-      if (SKIP_SECTIONS_PDF[section.id]) return;
-      const sectionName = {prixList:'Matériels — Fenêtres', prixPorte:'Matériels — Portes', prixPorteAccessoires:'Accessoires — Portes', prixAccessoires:'Accessoires', prixAutres:'Autres'}[section.id] || '';
+      if (SKIP_SECTIONS_PDF[section.id] || section.id === 'prixAutres') return;
+      const sectionName = {prixList:'Matériels — Fenêtres', prixPorte:'Matériels — Portes', prixPorteAccessoires:'Accessoires — Portes', prixAccessoires:'Accessoires'}[section.id] || '';
       prixRows += `<tr><td colspan="4" style="background:#f0f0f0;font-weight:700;padding:6px 8px;">${sectionName}</td></tr>`;
       section.items.forEach(item => {
         // Les plateaux de vitre des portes sont ajoutés séparément plus bas,
@@ -4420,6 +4420,16 @@
       grandTotal += glassTotal;
       prixRows += `<tr><td style="padding:5px 8px;">Vitre de porte — ${glassQuality}</td><td style="text-align:center;padding:5px 8px;">${fmt(glassPlateaux)}</td><td style="text-align:right;padding:5px 8px;">${glassUnitPrice > 0 ? fmt(glassUnitPrice) + ' FCFA' : '—'}</td><td style="text-align:right;padding:5px 8px;font-weight:600;">${glassTotal > 0 ? fmt(glassTotal) + ' FCFA' : '—'}</td></tr>`;
     }
+
+    // Le bloc AUTRES doit toujours clôturer les lignes du devis :
+    // Transport, puis Main d’œuvre. Le total général reste dans le tfoot.
+    const transportVal = Number(prixState['transport_prix'] || 0);
+    prixRows += `<tr><td colspan="4" style="background:#f0f0f0;font-weight:700;padding:6px 8px;text-transform:uppercase;">AUTRES</td></tr>`;
+    const transportTotal = transportVal;
+    grandTotal += transportTotal;
+    prixRows += `<tr><td style="padding:5px 8px;">Transport</td><td style="text-align:center;padding:5px 8px;">—</td><td style="text-align:right;padding:5px 8px;">${transportTotal > 0 ? fmt(transportTotal) + ' FCFA' : '—'}</td><td style="text-align:right;padding:5px 8px;font-weight:600;">${transportTotal > 0 ? fmt(transportTotal) + ' FCFA' : '—'}</td></tr>`;
+    grandTotal += mainOeuvreVal;
+    prixRows += `<tr><td style="padding:5px 8px;">Main d’œuvre</td><td style="text-align:center;padding:5px 8px;">—</td><td style="text-align:right;padding:5px 8px;">${fmt(mainOeuvreVal)} FCFA</td><td style="text-align:right;padding:5px 8px;font-weight:600;">${fmt(mainOeuvreVal)} FCFA</td></tr>`;
 
     const profilsRows = profilsData.map(p =>
       `<tr><td style="padding:5px 8px;">${p.name}</td><td style="text-align:center;padding:5px 8px;">${p.barres}</td></tr>`
