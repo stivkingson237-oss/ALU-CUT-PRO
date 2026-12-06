@@ -4332,6 +4332,9 @@
       const sectionName = {prixList:'Matériels — Fenêtres', prixPorte:'Matériels — Portes', prixPorteAccessoires:'Accessoires — Portes', prixAccessoires:'Accessoires', prixAutres:'Autres'}[section.id] || '';
       prixRows += `<tr><td colspan="4" style="background:#f0f0f0;font-weight:700;padding:6px 8px;">${sectionName}</td></tr>`;
       section.items.forEach(item => {
+        // Les plateaux de vitre des portes sont ajoutés séparément plus bas,
+        // afin qu'ils apparaissent même si aucune dimension de cadre de porte n'est saisie.
+        if (item.key === 'vitrePorte') return;
         let qty = '';
         if (!item.noQty && !item.autoPercent) {
           if (prixState[item.key + '_qty_manual']) {
@@ -4349,6 +4352,30 @@
         prixRows += `<tr><td style="padding:5px 8px;">${item.name}</td><td style="text-align:center;padding:5px 8px;">${qty}</td><td style="text-align:right;padding:5px 8px;">${moLabel}</td><td style="text-align:right;padding:5px 8px;font-weight:600;">${st > 0 ? st.toLocaleString('fr-FR') : '—'}</td></tr>`;
       });
     });
+    // Ligne de vitrage des portes indépendante des cadres : fonctionne aussi
+    // lorsque l'utilisateur renseigne uniquement les dimensions des vitres.
+    const doorGlassRows = document.querySelectorAll('#vitrePorteRows .dim-row');
+    let doorGlassArea = 0;
+    doorGlassRows.forEach(row => {
+      const w = parseFloat(row.querySelector('.vitre-porte-w')?.value) || 0;
+      const h = parseFloat(row.querySelector('.vitre-porte-h')?.value) || 0;
+      const qty = parseInt(row.querySelector('.vitre-porte-qty')?.value) || 1;
+      if (w > 0 && h > 0) doorGlassArea += w * h * qty;
+    });
+    if (doorGlassArea > 0) {
+      const glassPlateaux = doorGlassPlateaux();
+      const vitreTypeSelect = document.getElementById('vitreType');
+      const vitreTypeInfo = (typeof VITRE_TYPES !== 'undefined' && vitreTypeSelect)
+        ? VITRE_TYPES[vitreTypeSelect.value] : null;
+      const glassQuality = vitreTypeInfo ? vitreTypeInfo.label : 'Qualité standard';
+      const glassUnitPrice = Number(prixState['vitrePorte_prix']
+        || (window._vitreType === 'vip' ? prixState['vitreFen_vip_prix']
+          : window._vitreType === 'q' ? 10500 : prixState['vitreFen_prix']) || 0);
+      const glassTotal = glassPlateaux * glassUnitPrice;
+      grandTotal += glassTotal;
+      prixRows += `<tr><td style="padding:5px 8px;">Vitre de porte — ${glassQuality}</td><td style="text-align:center;padding:5px 8px;">${fmt(glassPlateaux)}</td><td style="text-align:right;padding:5px 8px;">${glassUnitPrice > 0 ? fmt(glassUnitPrice) + ' FCFA' : '—'}</td><td style="text-align:right;padding:5px 8px;font-weight:600;">${glassTotal > 0 ? fmt(glassTotal) + ' FCFA' : '—'}</td></tr>`;
+    }
+
     const profilsRows = profilsData.map(p =>
       `<tr><td style="padding:5px 8px;">${p.name}</td><td style="text-align:center;padding:5px 8px;">${p.barres}</td></tr>`
     ).join('');
