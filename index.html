@@ -917,6 +917,54 @@
   .stab.active{color:var(--accent);border-bottom-color:var(--accent)}
   .spane{display:none}.spane.active{display:block}
 </style>
+<script>
+/* ALU CUT PRO — privacy-minimal visit telemetry for CONTROL CENTER */
+(function () {
+  'use strict';
+  var endpoint = 'https://tldccnusxzmtltutzlhe.supabase.co/functions/v1/alu-public-telemetry';
+  function getId(key, storage) {
+    try {
+      var value = storage.getItem(key);
+      if (!value) {
+        value = (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '') : Math.random().toString(36).slice(2) + Date.now().toString(36));
+        storage.setItem(key, value);
+      }
+      return value;
+    } catch (_) {
+      return Math.random().toString(36).slice(2) + Date.now().toString(36) + Math.random().toString(36).slice(2);
+    }
+  }
+  var deviceId = getId('acp_cc_device_v1', localStorage);
+  var sessionId = getId('acp_cc_session_v1', sessionStorage);
+  var params = new URLSearchParams(location.search);
+  var ref = document.referrer || '';
+  var source = params.get('utm_source') || ref || 'Direct';
+  if (/facebook|fb\\.com/i.test(source)) source = 'Facebook';
+  else if (/instagram/i.test(source)) source = 'Instagram';
+  else if (/whatsapp/i.test(source)) source = 'WhatsApp';
+  else if (/tiktok/i.test(source)) source = 'TikTok';
+  else if (/google/i.test(source)) source = 'Google';
+  var campaign = params.get('utm_campaign') || params.get('utm_medium') || '';
+  function send(type, extra) {
+    var payload = {
+      event_type: type,
+      device_id: deviceId,
+      session_id: sessionId,
+      metadata: Object.assign({ source: source, campaign: campaign, page: location.pathname + location.hash }, extra || {})
+    };
+    try {
+      fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), keepalive: true, mode: 'cors' }).catch(function () {});
+    } catch (_) {}
+  }
+  send('page_view');
+  send('app_open');
+  document.addEventListener('click', function (event) {
+    var target = event.target && event.target.closest ? event.target.closest('.tab, [data-tab], .tab-more-toggle') : null;
+    if (target) send('navigation', { page: (target.textContent || target.getAttribute('data-tab') || '').trim().slice(0, 100) });
+  }, true);
+  window.addEventListener('hashchange', function () { send('navigation'); });
+})();
+</script>
 </head>
 <body>
 <div class="wrap">
