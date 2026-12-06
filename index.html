@@ -958,6 +958,12 @@
   }
   send('page_view');
   send('app_open');
+  window.setInterval(function () {
+    if (document.visibilityState === 'visible' && navigator.onLine) send('app_heartbeat', { activity: 'active_session' });
+  }, 5 * 60 * 1000);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && navigator.onLine) send('app_heartbeat', { activity: 'session_resumed' });
+  });
   document.addEventListener('click', function (event) {
     var target = event.target && event.target.closest ? event.target.closest('.tab, [data-tab], .tab-more-toggle') : null;
     if (target) send('navigation', { page: (target.textContent || target.getAttribute('data-tab') || '').trim().slice(0, 100) });
