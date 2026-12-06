@@ -4464,7 +4464,9 @@
     grandTotal += transportTotal;
     prixRows += `<tr><td style="padding:5px 8px;">Transport</td><td style="text-align:center;padding:5px 8px;">—</td><td style="text-align:right;padding:5px 8px;">${transportTotal > 0 ? fmt(transportTotal) + ' FCFA' : '—'}</td><td style="text-align:right;padding:5px 8px;font-weight:600;">${transportTotal > 0 ? fmt(transportTotal) + ' FCFA' : '—'}</td></tr>`;
     grandTotal += mainOeuvreVal;
-    prixRows += `<tr><td style="padding:5px 8px;">Main d’œuvre</td><td style="text-align:center;padding:5px 8px;">—</td><td style="text-align:right;padding:5px 8px;">${fmt(mainOeuvreVal)} FCFA</td><td style="text-align:right;padding:5px 8px;font-weight:600;">${fmt(mainOeuvreVal)} FCFA</td></tr>`;
+    const moDesignation = prixState['mainOeuvre_manual'] ? 'Main d’œuvre (forfait)' : `Main d’œuvre (${fmt(moPercent)} %)`;
+    const moUnitLabel = prixState['mainOeuvre_manual'] ? 'Forfait' : `${fmt(moPercent)} %`;
+    prixRows += `<tr><td style="padding:5px 8px;">${moDesignation}</td><td style="text-align:center;padding:5px 8px;">—</td><td style="text-align:right;padding:5px 8px;">${moUnitLabel}</td><td style="text-align:right;padding:5px 8px;font-weight:600;">${fmt(mainOeuvreVal)} FCFA</td></tr>`;
 
     const profilsRows = profilsData.map(p =>
       `<tr><td style="padding:5px 8px;">${p.name}</td><td style="text-align:center;padding:5px 8px;">${p.barres}</td></tr>`
