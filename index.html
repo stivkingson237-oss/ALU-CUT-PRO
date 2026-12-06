@@ -972,9 +972,6 @@
     <button class="gear-btn" id="gearBtn" title="Paramètres">⚙</button>
   </header>
 
-  <div class="proj-bar"><button type="button" onclick="nouveauProjet()">➕ Nouveau</button><button type="button" data-lock="premium" onclick="sauvegarderProjet()">💾 Sauvegarder</button><button type="button" data-lock="premium" onclick="ouvrirProjets()">📁 Projets</button></div>
-  <div class="kerf-note" id="projCur" style="margin:-8px 0 12px"></div>
-
   <!-- Paramètres panel -->
   <div class="settings-overlay" id="settingsOverlay" onclick="closeSettings()"></div>
   <div class="settings-panel" id="settingsPanel">
@@ -1054,9 +1051,8 @@
             <label style="font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;display:block;margin-bottom:6px;">Type de plateau</label>
             <select id="vitreType" style="background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:10px 12px;font-size:0.9rem;width:100%;font-family:'Inter',sans-serif;">
               <option value="36000_d">D — 160×225 cm</option>
-              <option value="36000">VIP — 320×225 cm</option>
-              <option value="36000_qa">1/4 A — 112,5×160 cm</option>
-              <option value="36000_qb">1/4 B — 107×160 cm</option>
+              <option value="72000_vip">VIP — 320×225 cm</option>
+              <option value="18562_half">1/2 — 112,5×165 cm</option>
             </select>
             <div class="kerf-note" id="vitreTypeNote">Plateau : VIP — 320×225 cm</div>
             <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:0.85rem;color:var(--text);cursor:pointer;text-transform:none;letter-spacing:normal;">
@@ -1080,6 +1076,13 @@
     </div>
 
     <div class="spane" id="spane-gen">
+      <div class="settings-section">
+        <div class="settings-title">Gestion des projets</div>
+        <div class="kerf-note" id="projCur" style="margin:0 0 12px">Projet non sauvegardé</div>
+        <button class="settings-btn accent" onclick="nouveauProjet()">➕ NOUVEAU PROJET</button>
+        <button class="settings-btn" data-lock="premium" onclick="sauvegarderProjet()">💾 SAUVEGARDER LE PROJET</button>
+        <button class="settings-btn" data-lock="premium" onclick="ouvrirProjets()">📁 MES PROJETS</button>
+      </div>
       <div class="settings-section">
         <div class="settings-title">Partager l'application</div>
         <div class="kerf-note" style="margin-bottom:10px;">Envoyez Alu Cut Pro à vos collègues et clients (WhatsApp, Facebook, e-mail, SMS…).</div>
@@ -2145,10 +2148,13 @@
     }
 
     function prixPourType(bestKeyOrType) {
-      const t = typeof bestKeyOrType === 'string' ? bestKeyOrType : (bestKeyOrType.w === 320 ? 'vip' : (bestKeyOrType.w === 112.5 || bestKeyOrType.w === 107) ? 'q' : 'd');
-      if (t === 'vip') return 48000;
-      if (t === 'q') return 10500;
-      return 24000;
+      const typeKey = typeof bestKeyOrType === 'string'
+        ? bestKeyOrType
+        : (bestKeyOrType.key || (bestKeyOrType.w === 320 ? 'vip' : (bestKeyOrType.w === 112.5 ? 'half' : 'd')));
+      const ps = window._prixState || {};
+      if (typeKey === 'vip') return Number(ps.plateauVIP_prix ?? ps.vitreFen_vip_prix ?? 48000);
+      if (typeKey === 'half') return Number(ps.plateauHalf_prix ?? 12000);
+      return Number(ps.plateauD_prix ?? ps.vitreFen_prix ?? 24000);
     }
 
     const optMixPlateauxEl = document.getElementById('optMixPlateaux');
@@ -2193,7 +2199,7 @@
           const type = VITRE_TYPES[bestKey];
           window._plateauSurface = type.surface;
           window._plateauDims = { w: type.w, h: type.h };
-          window._vitreType = bestKey === '36000' ? 'vip' : (bestKey === '36000_qa' || bestKey === '36000_qb') ? 'q' : 'd';
+          window._vitreType = type.key;
           if (window._prixState) window._prixState['vitreFen_prix'] = prixPourType(window._vitreType);
           const noteEl = document.getElementById('vitreTypeNote');
           if (noteEl) noteEl.textContent = `Plateau (auto) : ${type.label}`;
@@ -2230,6 +2236,13 @@
 
     const prixPlateauDefaut = (window._prixState && window._prixState['vitreFen_prix']) || 0;
     const coutMatiere = sheets.reduce((s, sh) => s + (sh.typePrix != null ? sh.typePrix : prixPlateauDefaut), 0);
+    window._vitreSheetPriceSummary = sheets.reduce((acc, sh) => {
+      const label = sh.typeLabel || (sh.sheetW === 320 ? 'VIP — 320×225 cm' : sh.sheetW === 112.5 ? '1/2 — 112,5×165 cm' : 'D — 160×225 cm');
+      if (!acc[label]) acc[label] = { label, qty: 0, unitPrice: Number(sh.typePrix ?? prixPlateauDefaut) || 0, total: 0 };
+      acc[label].qty++;
+      acc[label].total += Number(sh.typePrix ?? prixPlateauDefaut) || 0;
+      return acc;
+    }, {});
     const coutPertes = sheetArea > 0 ? coutMatiere * ((sheetArea - piecesArea) / sheetArea) : 0;
 
     const PALETTES = [
@@ -2838,6 +2851,9 @@
     'couvreJoint_prix': 4500,
     'vitreFen_prix': 24000,
     'vitreFen_vip_prix': 48000,
+    'plateauD_prix': 24000,
+    'plateauVIP_prix': 48000,
+    'plateauHalf_prix': 12000,
     'serrures_prix': 1500,
     'joinsVitrage_prix': 300,
     'jointBrousse_prix': 10000,
@@ -2950,9 +2966,9 @@
           : (autoQty !== null ? autoQty : 0));
         const prix = item.autoPercent ? moVal
           : item.key === 'vitreFen'
-            ? (window._vitreType === 'vip' ? prixState['vitreFen_vip_prix']
-               : window._vitreType === 'q' ? 10500
-               : prixState['vitreFen_prix']) || 0
+            ? (window._vitreType === 'vip' ? (prixState.plateauVIP_prix ?? prixState.vitreFen_vip_prix ?? 48000)
+              : window._vitreType === 'half' ? (prixState.plateauHalf_prix ?? 12000)
+              : (prixState.plateauD_prix ?? prixState.vitreFen_prix ?? 24000))
             : (prixState[item.key + '_prix'] || 0);
         const subtotal = item.noQty ? prix : qty * prix;
         if (!skipSection[section.id]) grandTotal += subtotal;
@@ -3129,10 +3145,9 @@
   document.getElementById('pdfObjet').addEventListener('input', updatePdfPreview);
 
   const VITRE_TYPES = {
-    '36000':    { label: 'VIP — 320×225 cm',    surface: 72000, w: 320,   h: 225 },
-    '36000_d':  { label: 'D — 160×225 cm',      surface: 36000, w: 160,   h: 225 },
-    '36000_qa': { label: '1/4 A — 112,5×160 cm', surface: 18000, w: 112.5, h: 160 },
-    '36000_qb': { label: '1/4 B — 107×160 cm',   surface: 17120, w: 107,   h: 160 },
+    '36000_d': { key: 'd', label: 'D — 160×225 cm', surface: 36000, w: 160, h: 225 },
+    '72000_vip': { key: 'vip', label: 'VIP — 320×225 cm', surface: 72000, w: 320, h: 225 },
+    '18562_half': { key: 'half', label: '1/2 — 112,5×165 cm', surface: 18562.5, w: 112.5, h: 165 },
   };
   window._plateauSurface = 36000;
   window._plateauDims = { w: 160, h: 225 };
@@ -3144,12 +3159,10 @@
     const type = VITRE_TYPES[vitreTypeEl.value];
     window._plateauSurface = type.surface;
     window._plateauDims = { w: type.w, h: type.h };
-    window._vitreType = vitreTypeEl.value === '36000' ? 'vip'
-      : (vitreTypeEl.value === '36000_qa' || vitreTypeEl.value === '36000_qb') ? 'q' : 'd';
+    window._vitreType = type.key;
     if (window._prixState) {
-      if (window._vitreType === 'vip') window._prixState['vitreFen_prix'] = 48000;
-      else if (window._vitreType === 'q') window._prixState['vitreFen_prix'] = 10500;
-      else window._prixState['vitreFen_prix'] = 24000;
+      const priceKey = type.key === 'vip' ? 'plateauVIP_prix' : type.key === 'half' ? 'plateauHalf_prix' : 'plateauD_prix';
+      window._prixState['vitreFen_prix'] = Number(window._prixState[priceKey] ?? (type.key === 'vip' ? 48000 : type.key === 'half' ? 12000 : 24000));
     }
     vitreTypeNote.textContent = `Plateau : ${type.label}`;
     const plateauLabel = document.getElementById('plateauLabel');
@@ -3885,7 +3898,9 @@
       visPorte_prix:'Vis (porte, unité)'
     };
     const PRIX_VITRE = {
-      vitreFen_prix:'Plateaux de vitre'
+      plateauD_prix:'Plateau D — 160×225 cm',
+      plateauVIP_prix:'Plateau VIP — 320×225 cm',
+      plateauHalf_prix:'Plateau 1/2 — 112,5×165 cm'
     };
 
     function addRow(container, key, label) {
@@ -4369,8 +4384,9 @@
         ? VITRE_TYPES[vitreTypeSelect.value] : null;
       const glassQuality = vitreTypeInfo ? vitreTypeInfo.label : 'Qualité standard';
       const glassUnitPrice = Number(prixState['vitrePorte_prix']
-        || (window._vitreType === 'vip' ? prixState['vitreFen_vip_prix']
-          : window._vitreType === 'q' ? 10500 : prixState['vitreFen_prix']) || 0);
+        || (window._vitreType === 'vip' ? (prixState.plateauVIP_prix ?? 48000)
+          : window._vitreType === 'half' ? (prixState.plateauHalf_prix ?? 12000)
+          : (prixState.plateauD_prix ?? 24000)) || 0);
       const glassTotal = glassPlateaux * glassUnitPrice;
       grandTotal += glassTotal;
       prixRows += `<tr><td style="padding:5px 8px;">Vitre de porte — ${glassQuality}</td><td style="text-align:center;padding:5px 8px;">${fmt(glassPlateaux)}</td><td style="text-align:right;padding:5px 8px;">${glassUnitPrice > 0 ? fmt(glassUnitPrice) + ' FCFA' : '—'}</td><td style="text-align:right;padding:5px 8px;font-weight:600;">${glassTotal > 0 ? fmt(glassTotal) + ' FCFA' : '—'}</td></tr>`;
