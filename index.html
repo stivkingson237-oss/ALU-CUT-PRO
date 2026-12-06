@@ -4367,7 +4367,7 @@
       if (SKIP_SECTIONS_PDF[section.id]) return;
       section.items.forEach(item => {
         if (item.autoPercent) return;
-        if ((item.key === 'vitreFen' || item.key === 'vitrePorte') && mixGlassOn) return;
+        if (item.key === 'vitrePorte' || (item.key === 'vitreFen' && mixGlassOn)) return;
         const qty = item.noQty ? 1 : (prixState[item.key + '_qty'] !== undefined
           ? prixState[item.key + '_qty']
           : (item.autoKey ? (currentBarresMap[item.autoKey] || 0) : 0));
@@ -4436,10 +4436,9 @@
         : (prixState.plateauD_prix ?? 24000)) || 0);
     // Si seules les vitres de porte sont saisies, leur coût doit aussi entrer
     // dans la base du pourcentage, même si la section accessoires est masquée.
-    if (!mixGlassOn && cadreCountPorte === 0 && doorGlassPlateauCount > 0) {
+    if (!mixGlassOn && doorGlassPlateauCount > 0) {
       subtotalBefore += doorGlassPlateauCount * doorGlassUnitPrice;
     }
-    if (mixGlassOn) subtotalBefore += mixedGlassTotal;
     mainOeuvreVal = prixState['mainOeuvre_manual']
       ? Number(prixState['mainOeuvre_prix'] || 0)
       : Math.round(subtotalBefore * moPercent / 100);
