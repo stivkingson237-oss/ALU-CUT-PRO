@@ -3683,7 +3683,7 @@
   /* ===== PAGE DE PAIEMENT ALU CUT PRO ===== */
   const PAY_PLANS_UI = {
     gold: { nom: 'Gold', feats: ['Prix personnalisables', 'Ajustement petit chantier', 'Plan de découpe vitre', 'Sauvegarde des projets'] },
-    premium: { nom: 'Premium', feats: ['Tout Gold', 'Plateau le plus économique', 'Plusieurs plateaux combinés', 'Envoi WhatsApp et impression PDF', 'Sauvegarde des projets'] }
+    premium: { nom: 'Premium', feats: ['Tout Gold', 'Plateau le plus économique', 'Plusieurs plateaux combinés', 'Envoi WhatsApp et impression PDF'] }
   };
   let _payPoll = null, _payTry = 0;
   const payEl = id => document.getElementById(id);
@@ -4368,10 +4368,12 @@
       section.items.forEach(item => {
         if (item.autoPercent) return;
         if (item.key === 'vitrePorte' || (item.key === 'vitreFen' && mixGlassOn)) return;
-        const qty = item.noQty ? 1 : (prixState[item.key + '_qty'] !== undefined
-          ? prixState[item.key + '_qty']
-          : (item.autoKey ? (currentBarresMap[item.autoKey] || 0) : 0));
-        const prix = prixState[item.key + '_prix'] || 0;
+        let qty = 0;
+        if (item.noQty) qty = 1;
+        else if (prixState[item.key + '_qty_manual']) qty = Number(prixState[item.key + '_qty'] || 0);
+        else if (item.autoKey && currentBarresMap[item.autoKey] != null) qty = Number(currentBarresMap[item.autoKey] || 0);
+        else qty = Number(prixState[item.key + '_qty'] || 0);
+        const prix = Number(prixState[item.key + '_prix'] || 0);
         subtotalBefore += item.noQty ? prix : qty * prix;
       });
     });
