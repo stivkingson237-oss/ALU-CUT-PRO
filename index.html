@@ -4743,6 +4743,12 @@
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "visible") send("app_heartbeat", { action: "session_resumed" });
   });
+  window.addEventListener("error", function () {
+    send("technical_error", { error_code: "CLIENT_JS_ERROR", action: "client_error" });
+  });
+  window.addEventListener("unhandledrejection", function () {
+    send("technical_error", { error_code: "UNHANDLED_PROMISE", action: "promise_rejection" });
+  });
 })();
 </script>
 
