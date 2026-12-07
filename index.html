@@ -4655,5 +4655,96 @@
     win.document.close();
   }
 </script>
+
+<script id="ALU_CUT_PRO_SECURITY_TELEMETRY">
+(function () {
+  "use strict";
+  var endpoint = "https://tldccnusxzmtltutzlhe.supabase.co/functions/v1/alu-public-telemetry";
+  var deviceKey = "alu_security_device_v1";
+  var sessionKey = "alu_security_session_v1";
+  var deviceId, sessionId;
+  function makeId(prefix) {
+    var raw = window.crypto && crypto.randomUUID
+      ? crypto.randomUUID().replace(/-/g, "")
+      : Math.random().toString(36).slice(2) + Date.now().toString(36) + Math.random().toString(36).slice(2);
+    return prefix + raw;
+  }
+  try {
+    deviceId = localStorage.getItem(deviceKey);
+    if (!deviceId || !/^[a-zA-Z0-9_-]{16,120}$/.test(deviceId)) {
+      deviceId = makeId("aludevice_");
+      localStorage.setItem(deviceKey, deviceId);
+    }
+    sessionId = sessionStorage.getItem(sessionKey);
+    if (!sessionId || !/^[a-zA-Z0-9_-]{12,120}$/.test(sessionId)) {
+      sessionId = makeId("alusession_");
+      sessionStorage.setItem(sessionKey, sessionId);
+    }
+  } catch (_) {
+    deviceId = makeId("aludevice_");
+    sessionId = makeId("alusession_");
+  }
+  var lastSent = Object.create(null);
+  function send(type, meta) {
+    if (!navigator.onLine) return;
+    var now = Date.now();
+    if (lastSent[type] && now - lastSent[type] < 2500) return;
+    lastSent[type] = now;
+    var payload = {
+      event_type: type,
+      device_id: deviceId,
+      session_id: sessionId,
+      metadata: Object.assign({
+        page: location.pathname.slice(0, 120),
+        source: document.referrer || "Direct",
+        app_version: "1.0.1"
+      }, meta || {})
+    };
+    try {
+      fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        keepalive: true,
+        credentials: "omit"
+      }).catch(function () {});
+    } catch (_) {}
+  }
+  function pageView() { send("page_view", { action: "page_load" }); }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () {
+      pageView();
+      send("app_open", { action: "app_started" });
+    }, { once: true });
+  } else {
+    pageView();
+    send("app_open", { action: "app_started" });
+  }
+  window.addEventListener("hashchange", function () {
+    pageView();
+    send("navigation", { action: "hash_navigation" });
+  });
+  window.addEventListener("popstate", function () {
+    pageView();
+    send("navigation", { action: "history_navigation" });
+  });
+  document.addEventListener("click", function (event) {
+    var target = event.target && event.target.closest
+      ? event.target.closest("button, a, [role='button'], [data-tab]")
+      : null;
+    if (!target) return;
+    var label = String(target.innerText || target.getAttribute("aria-label") || target.getAttribute("data-tab") || "")
+      .trim().replace(/\\s+/g, " ").slice(0, 80);
+    if (label) send("navigation", { action: "interface_interaction", feature: label });
+  }, true);
+  window.setInterval(function () {
+    if (document.visibilityState === "visible") send("app_heartbeat", { action: "active_session" });
+  }, 5 * 60 * 1000);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") send("app_heartbeat", { action: "session_resumed" });
+  });
+})();
+</script>
+
 </body>
 </html>
