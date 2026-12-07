@@ -997,6 +997,7 @@
       <button class="stab" data-st="gen" onclick="settingsTab('gen')">Général</button>
       <button class="stab" data-st="abo" onclick="settingsTab('abo')">Abonnements</button>
     </div>
+
     <div class="spane" id="spane-abo">
     <div class="settings-section" id="sectionAbonnements" style="border-top:none;">
       <div class="settings-title">Abonnement</div>
@@ -1996,7 +1997,8 @@
         items: bestPlaced,
         chutes: computeChutesFromPlaced(bestPlaced, bestType.w, bestType.h, minChuteArea),
         sheetW: bestType.w, sheetH: bestType.h, typeLabel: bestType.label, typePrix: bestType.prix
-      });      if (bestNotPlaced.length === remaining.length) { remaining = bestNotPlaced; break; }
+      });
+      if (bestNotPlaced.length === remaining.length) { remaining = bestNotPlaced; break; }
       remaining = bestNotPlaced;
       guard++;
     }
@@ -2995,7 +2997,8 @@
         if (item.autoPercent) {
           tr.innerHTML = `
             <td class="prix-name">${item.name}</td>
-            <td colspan="2">              <div style="display:flex;gap:6px;align-items:center;">
+            <td colspan="2">
+              <div style="display:flex;gap:6px;align-items:center;">
                 <select data-key="mainOeuvre_percent" style="background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:3px;padding:6px 4px;flex:1;">
                   ${[30,35,40,45,50].map(p => `<option value="${p}" ${moPercent==p?'selected':''}>${p}%</option>`).join('')}
                 </select>
@@ -3995,6 +3998,7 @@
     applyFeatureGates();
     renderTrialBanner();
   }
+
   let _licFails = 0, _licLockUntil = 0;
   async function debloquerLicence() {
     const input = document.getElementById('licenceCodeInput');
