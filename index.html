@@ -4685,6 +4685,10 @@
     sessionId = makeId("alusession_");
   }
   var lastSent = Object.create(null);
+  function getSourceHost() {
+    try { return document.referrer ? new URL(document.referrer).hostname.slice(0, 120) : "Direct"; }
+    catch (_) { return "Direct"; }
+  }
   function send(type, meta) {
     if (!navigator.onLine) return;
     var now = Date.now();
@@ -4696,7 +4700,7 @@
       session_id: sessionId,
       metadata: Object.assign({
         page: location.pathname.slice(0, 120),
-        source: document.referrer || "Direct",
+        source: getSourceHost(),
         app_version: "1.0.1"
       }, meta || {})
     };
@@ -4733,8 +4737,8 @@
       ? event.target.closest("button, a, [role='button'], [data-tab]")
       : null;
     if (!target) return;
-    var label = String(target.innerText || target.getAttribute("aria-label") || target.getAttribute("data-tab") || "")
-      .trim().replace(/\\s+/g, " ").slice(0, 80);
+    var label = String(target.getAttribute("data-tab") || target.getAttribute("aria-label") || target.getAttribute("title") || "")
+      .trim().slice(0, 80);
     if (label) send("navigation", { action: "interface_interaction", feature: label });
   }, true);
   window.setInterval(function () {
