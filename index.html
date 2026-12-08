@@ -4433,17 +4433,33 @@
   }
 
   async function envoyerPdf(objet, intro) {
+    // Le partage porte sur le visuel PNG complet du devis, pas sur un lien ou un PDF.
     const blob = _pdfCache.blob;
-    if (!blob) return false;
-    const file = new File([blob], devisNomImage(), { type: 'image/png' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: objet, text: intro }); return true; }
-      catch (e) { if (e && e.name === 'AbortError') return true; }
+    if (!blob) { acpToast('Le visuel PNG du devis est encore en préparation.'); return false; }
+    const file = new File([blob], devisNomImage(), { type: 'image/png', lastModified: Date.now() });
+    if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: objet, text: intro });
+        return true;
+      } catch (e) {
+        // Si l'utilisateur ferme le sélecteur de partage, ne pas ouvrir WhatsApp par surprise.
+        if (e && e.name === 'AbortError') return 'cancelled';
+      }
     }
+    // Repli : enregistrer l'image PNG pour que l'utilisateur puisse la joindre dans WhatsApp.
+    try {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = devisNomImage(); a.style.display = 'none';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      acpToast('Image PNG enregistrée. Joignez-la dans WhatsApp pour envoyer le devis.');
+      return 'downloaded';
+    } catch (e) {}
     try {
       if (navigator.clipboard && window.ClipboardItem) {
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        acpToast('Image du devis copiée — collez-la dans la conversation');
+        acpToast('Image PNG copiée — collez-la dans WhatsApp.');
         return 'copied';
       }
     } catch (e) {}
@@ -4501,7 +4517,7 @@
     const intro = 'Devis aluminium' + (clientNom ? ' pour ' + clientNom : '') + ' — voir le devis ci-joint.';
     if (!app && ['whatsapp', 'facebook', 'email', 'sms', 'telegram'].includes(kind)) {
       const r = await envoyerPdf(objet, intro);
-      if (r === true) { fermerPartage(); return; }
+      if (r === true || r === 'cancelled' || r === 'downloaded' || r === 'copied') { fermerPartage(); return; }
     }
     if (kind === 'whatsapp') {
       // wa.me refuse les liens trop longs : on envoie un résumé court et on copie le devis complet
