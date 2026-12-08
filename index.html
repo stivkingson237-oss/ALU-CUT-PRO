@@ -2523,6 +2523,8 @@
       if (!last || last.querySelector('.vitre-porte-w').value !== '' || last.querySelector('.vitre-porte-h').value !== '') addVitrePorteRow();
       renumberVitrePorteRows();
       if (typeof updateVitrePanelVisualisation === 'function') updateVitrePanelVisualisation();
+      if (typeof buildAllPrix === 'function') buildAllPrix();
+      if (typeof updatePdfPreview === 'function') updatePdfPreview();
     });
   }
 
@@ -3025,6 +3027,8 @@
       });
     });
 
+    const extraSubtotalForLabor = (window._customProducts || []).reduce((sum,p)=>{const d=PROFILS_SUPPLEMENTAIRES.find(x=>x.key===p.profileKey);const q=p.type==='profilé'?(currentBarresMap[(d||{}).key]||0):(Number(p.qty)||0);return sum+q*(Number(p.price)||0);},0);
+    subtotalBeforeMainOeuvre += extraSubtotalForLabor;
     const moPercent = prixState['mainOeuvre_percent'] || 45;
     const moAuto = Math.round(subtotalBeforeMainOeuvre * moPercent / 100);
     const moVal = prixState['mainOeuvre_manual'] ? (prixState['mainOeuvre_prix'] || 0) : moAuto;
@@ -4585,6 +4589,8 @@
         subtotalBefore += item.noQty ? prix : qty * prix;
       });
     });
+    const extraSubtotalForLabor = (window._customProducts || []).reduce((sum,p)=>{const d=PROFILS_SUPPLEMENTAIRES.find(x=>x.key===p.profileKey);const q=p.type==='profilé'?(currentBarresMap[(d||{}).key]||0):(Number(p.qty)||0);return sum+q*(Number(p.price)||0);},0);
+    subtotalBefore += extraSubtotalForLabor;
     const moPercent = prixState['mainOeuvre_percent'] || 45;
     const moAuto = Math.round(subtotalBefore * moPercent / 100);
     const mainOeuvreVal = prixState['mainOeuvre_manual'] ? (prixState['mainOeuvre_prix'] || 0) : moAuto;
