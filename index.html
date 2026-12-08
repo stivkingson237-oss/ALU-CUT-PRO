@@ -1391,7 +1391,7 @@
     <div class="panel">
       <div class="panel-title">Exporter en PDF</div>
       <div style="color:var(--muted);font-size:0.85rem;margin-bottom:18px;">
-        Le PDF contiendra le devis complet et le résumé des profils.
+        Le PDF contiendra le devis complet.
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
         <div>
@@ -4763,12 +4763,6 @@
         <tbody>${petitRows}</tbody>
         <tfoot><tr style="background:#222;color:#fff;"><td colspan="3" style="text-align:right;padding:8px;font-weight:700;">TOTAL PETIT CHANTIER</td><td style="text-align:right;padding:8px;font-weight:700;color:#ff6b35;">${fmt(petitTotal)} FCFA</td></tr></tfoot>
       </table>` : ''}
-      <h3 style="font-size:0.85rem;text-transform:uppercase;border-bottom:1px solid #ccc;padding-bottom:4px;">Résumé des profils</h3>
-      <table style="width:100%;border-collapse:collapse;font-size:0.78rem;">
-        <thead><tr style="background:#f0f0f0;"><th style="text-align:left;padding:6px 8px;">Profil</th><th style="text-align:center;padding:6px 8px;">Nb barres</th></tr></thead>
-        <tbody>${profilsRows}</tbody>
-      </table>
-      <div style="margin-top:8px;font-size:0.72rem;color:#777;">Barre : ${BAR_LEN} mm · Cadres : ${cadreCount}</div>
     </div>`;
   }
 
