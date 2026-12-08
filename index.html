@@ -2975,6 +2975,15 @@
         p.type=type.value;
         sum.textContent=fmt(p.qty*p.price)+' FCFA';
         prixState.customProducts=window._customProducts;
+        const extraTotal=window._customProducts.reduce((s,x)=>s+Math.max(0,Number(x.qty)||0)*Math.max(0,Number(x.price)||0),0);
+        const laborBase=Number(window._customProductsLaborBase)||0;
+        const laborValue=prixState.mainOeuvre_manual ? (Number(prixState.mainOeuvre_prix)||0) : Math.round((laborBase+extraTotal)*(Number(prixState.mainOeuvre_percent)||45)/100);
+        window._customProductsLaborValue=laborValue;
+        const totalEl=document.getElementById('prixTotal');
+        if(totalEl) totalEl.textContent=fmt(laborBase+extraTotal+laborValue);
+        const laborSelect=document.querySelector('#prixAutres select[data-key="mainOeuvre_percent"]');
+        const laborCell=laborSelect&&laborSelect.closest('tr')&&laborSelect.closest('tr').lastElementChild;
+        if(laborCell) laborCell.textContent=laborValue>0?fmt(laborValue):'—';
         updatePdfPreview();
       };
       designation.addEventListener('input',updateLine);
@@ -3048,6 +3057,8 @@
     const moPercent = prixState['mainOeuvre_percent'] || 45;
     const moAuto = Math.round(subtotalBeforeMainOeuvre * moPercent / 100);
     const moVal = prixState['mainOeuvre_manual'] ? (prixState['mainOeuvre_prix'] || 0) : moAuto;
+    window._customProductsLaborBase = subtotalBeforeMainOeuvre - extraSubtotalForLabor;
+    window._customProductsLaborValue = moVal;
 
     SECTIONS_PRIX.forEach(section => {
       const container = document.getElementById(section.id);
