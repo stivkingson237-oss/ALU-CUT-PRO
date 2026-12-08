@@ -4550,6 +4550,8 @@
     if (!app && ['whatsapp', 'facebook', 'email', 'sms', 'telegram'].includes(kind)) {
       const r = await envoyerPdf(objet, intro);
       if (r === true || r === 'cancelled' || r === 'downloaded' || r === 'copied') { fermerPartage(); return; }
+      // Ne jamais basculer vers un partage WhatsApp texte si la création PNG a échoué.
+      if (r === false) { acpToast('Le devis n’a pas pu être converti en PNG. Réessayez.'); return; }
     }
     if (kind === 'whatsapp') {
       // wa.me refuse les liens trop longs : on envoie un résumé court et on copie le devis complet
