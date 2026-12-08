@@ -1330,9 +1330,9 @@
 
     <div class="panel" id="panelProduitsSupplementaires">
       <div class="panel-title">Produits supplémentaires</div>
-      <div class="kerf-note" style="margin-bottom:10px;">Ajoutez des profilés calculés automatiquement ou des accessoires avec quantité et prix libres.</div>
+      <div class="kerf-note" style="margin-bottom:10px;">Choisissez le type, saisissez le nom du produit, sa quantité et son prix unitaire. Le total est calculé automatiquement.</div>
       <div id="produitsSupplementaires"></div>
-      <button type="button" class="add-btn" id="addProduitSupplementaireBtn">＋ Ajouter un produit</button>
+      <button type="button" class="add-btn" id="addProduitSupplementaireBtn" title="Ajouter un produit" aria-label="Ajouter un produit" style="width:44px;height:44px;padding:0;border-radius:50%;font-size:1.55rem;display:flex;align-items:center;justify-content:center;">＋</button>
     </div>
 
     <div class="panel" id="panelPrixFenetres">
@@ -2924,53 +2924,52 @@
     {name:'Traverse 75',key:'Traverse 75'},{name:'Paclose',key:'Paclose'},
     {name:'Couvre joint porte',key:'Couvre joint Porte'}
   ];
-  window._customProducts = Array.isArray(prixState.customProducts) ? prixState.customProducts : [];
+  window._customProducts = Array.isArray(prixState.customProducts) ? prixState.customProducts.map(p=>({...p, name:p.name||'', qty:Math.max(0,Number(p.qty)||0), price:Math.max(0,Number(p.price)||0)})) : [];
   function renderProduitsSupplementaires() {
     const host=document.getElementById('produitsSupplementaires');
     if(!host) return 0;
     host.innerHTML='';
     let total=0;
     window._customProducts.forEach((p,index)=>{
-      const isProfile=p.type==='profilé';
-      const def=PROFILS_SUPPLEMENTAIRES.find(x=>x.key===p.profileKey)||PROFILS_SUPPLEMENTAIRES[0];
-      const qty=isProfile?(currentBarresMap[def.key]||0):Math.max(0,Number(p.qty)||0);
+      const qty=Math.max(0,Number(p.qty)||0);
       const unit=Math.max(0,Number(p.price)||0);
       const subtotal=qty*unit;
       total+=subtotal;
-      p.qty=qty;
       const row=document.createElement('div');
-      row.style.cssText='display:grid;grid-template-columns:100px minmax(0,1fr) 65px 90px 34px;gap:6px;align-items:center;margin:8px 0;';
+      row.style.cssText='display:grid;grid-template-columns:94px minmax(0,1fr) 62px 86px 32px;gap:6px;align-items:center;margin:10px 0;padding:9px;background:var(--bg);border:1px solid var(--line);border-radius:8px;';
       const type=document.createElement('select');
       type.className='extra-type';
-      type.style.cssText='min-width:0;width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:9px 4px;font-size:.75rem;';
+      type.setAttribute('aria-label','Type de produit');
+      type.style.cssText='min-width:0;width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:10px 4px;font-size:.75rem;';
       type.innerHTML='<option value="profilé">Profilé</option><option value="accessoire">Accessoire</option>';
       type.value=p.type||'profilé';
-      const designation=document.createElement(isProfile?'select':'input');
-      designation.style.cssText='min-width:0;width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:9px 4px;font-size:.75rem;';
-      if(isProfile){
-        designation.className='extra-profile';
-        PROFILS_SUPPLEMENTAIRES.forEach(x=>{const o=document.createElement('option');o.value=x.key;o.textContent=x.name;designation.appendChild(o);});
-        designation.value=def.key;
-      } else {
-        designation.className='extra-name';designation.placeholder='Nom accessoire';designation.value=p.name||'';
-      }
-      const q=document.createElement('input');q.className='extra-qty';q.type='number';q.min='0';q.value=qty||'';q.placeholder='Qté';q.readOnly=isProfile;q.style.cssText='min-width:0;width:100%;padding:9px 4px;text-align:center;font-size:.75rem;';
-      const price=document.createElement('input');price.className='extra-price';price.type='number';price.min='0';price.value=unit||'';price.placeholder='Prix';price.style.cssText='min-width:0;width:100%;padding:9px 4px;text-align:right;font-size:.75rem;';
-      const del=document.createElement('button');del.type='button';del.className='dim-row-del';del.textContent='×';
-      const sum=document.createElement('div');sum.style.cssText='grid-column:2/5;text-align:right;color:var(--accent);font:600 .78rem "JetBrains Mono",monospace;';sum.textContent=fmt(subtotal)+' FCFA';
+      const designation=document.createElement('input');
+      designation.type='text';
+      designation.className='extra-name';
+      designation.placeholder='Nom du produit';
+      designation.setAttribute('aria-label','Nom du produit');
+      designation.value=p.name||'';
+      designation.style.cssText='min-width:0;width:100%;box-sizing:border-box;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:10px 7px;font-size:.78rem;';
+      const q=document.createElement('input');q.className='extra-qty';q.type='number';q.min='0';q.step='any';q.value=qty||'';q.placeholder='Qté';q.setAttribute('aria-label','Quantité');q.style.cssText='min-width:0;width:100%;box-sizing:border-box;padding:10px 3px;text-align:center;font-size:.75rem;';
+      const price=document.createElement('input');price.className='extra-price';price.type='number';price.min='0';price.step='any';price.value=unit||'';price.placeholder='Prix U.';price.setAttribute('aria-label','Prix unitaire en FCFA');price.style.cssText='min-width:0;width:100%;box-sizing:border-box;padding:10px 3px;text-align:right;font-size:.75rem;';
+      const del=document.createElement('button');del.type='button';del.className='dim-row-del';del.textContent='×';del.title='Supprimer ce produit';del.setAttribute('aria-label','Supprimer ce produit');
+      const sum=document.createElement('div');sum.className='extra-subtotal';sum.style.cssText='grid-column:1/6;text-align:right;color:var(--accent);font:600 .82rem "JetBrains Mono",monospace;padding-top:2px;';sum.textContent=fmt(subtotal)+' FCFA';
       row.append(type,designation,q,price,del,sum);
-      type.addEventListener('change',e=>{p.type=e.target.value;if(p.type==='profilé'){p.profileKey=p.profileKey||'Rail';p.name='';}else{p.name=p.name||'';p.qty=1;}buildAllPrix();});
-      if(isProfile) designation.addEventListener('change',e=>{p.profileKey=e.target.value;buildAllPrix();});
-      else designation.addEventListener('input',e=>{p.name=e.target.value;});
-      if(!isProfile) q.addEventListener('change',e=>{p.qty=Math.max(0,Number(e.target.value)||0);buildAllPrix();});
-      price.addEventListener('change',e=>{p.price=Math.max(0,Number(e.target.value)||0);buildAllPrix();});
+      const updateLine=()=>{const n=Math.max(0,Number(q.value)||0),u=Math.max(0,Number(price.value)||0);sum.textContent=fmt(n*u)+' FCFA';};
+      type.addEventListener('change',e=>{p.type=e.target.value;buildAllPrix();});
+      designation.addEventListener('input',e=>{p.name=e.target.value;});
+      q.addEventListener('input',e=>{p.qty=Math.max(0,Number(e.target.value)||0);updateLine();});
+      price.addEventListener('input',e=>{p.price=Math.max(0,Number(e.target.value)||0);updateLine();});
+      q.addEventListener('change',()=>buildAllPrix());
+      price.addEventListener('change',()=>buildAllPrix());
+      designation.addEventListener('change',()=>buildAllPrix());
       del.addEventListener('click',()=>{window._customProducts.splice(index,1);buildAllPrix();});
       host.appendChild(row);
     });
     return total;
   }
   const addCustomProductBtn=document.getElementById('addProduitSupplementaireBtn');
-  if(addCustomProductBtn) addCustomProductBtn.addEventListener('click',()=>{window._customProducts.push({type:'profilé',profileKey:'Rail',qty:0,price:0});buildAllPrix();});
+  if(addCustomProductBtn) addCustomProductBtn.addEventListener('click',()=>{window._customProducts.push({type:'profilé',name:'',qty:1,price:0});buildAllPrix();});
   const addDoorGlassBtn=document.getElementById('addVitrePorteBtn');
   if(addDoorGlassBtn) addDoorGlassBtn.addEventListener('click',()=>{const last=vitrePorteRows.lastElementChild;const w=last&&last.querySelector('.vitre-porte-w');const h=last&&last.querySelector('.vitre-porte-h');if(last&&w&&h&&w.value===''&&h.value===''){w.focus();}else{addVitrePorteRow();const next=vitrePorteRows.lastElementChild;if(next)next.querySelector('.vitre-porte-w').focus();}});
 
@@ -4621,10 +4620,8 @@
     if (Array.isArray(window._customProducts) && window._customProducts.length) {
       prixRows += '<tr><td colspan="4" style="background:#f0f0f0;font-weight:700;padding:6px 8px;">Produits supplémentaires</td></tr>';
       window._customProducts.forEach(p => {
-        const isProfile=p.type==='profilé';
-        const def=PROFILS_SUPPLEMENTAIRES.find(x=>x.key===p.profileKey);
-        const name=isProfile?(def?def.name:'Profilé'):(p.name||'Accessoire');
-        const qty=isProfile?(currentBarresMap[(def||{}).key]||0):Math.max(0,Number(p.qty)||0);
+        const name=(p.name||'Produit sans nom');
+        const qty=Math.max(0,Number(p.qty)||0);
         const unit=Math.max(0,Number(p.price)||0);
         const st=qty*unit; grandTotal+=st;
         if(qty||unit) prixRows += '<tr><td style="padding:5px 8px;">'+escHtml(name)+'</td><td style="text-align:center;padding:5px 8px;">'+qty+'</td><td style="text-align:right;padding:5px 8px;">'+(unit?fmt(unit):'—')+'</td><td style="text-align:right;padding:5px 8px;font-weight:600;">'+(st?fmt(st):'—')+'</td></tr>';
