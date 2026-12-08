@@ -2511,6 +2511,8 @@
     function onChange() {
       if (row === vitrePorteRows.lastElementChild && hasVal()) addVitrePorteRow();
       if (typeof updateVitrePanelVisualisation === 'function') updateVitrePanelVisualisation();
+      if (typeof buildAllPrix === 'function') buildAllPrix();
+      if (typeof updatePdfPreview === 'function') updatePdfPreview();
     }
     widthEl.addEventListener('input', onChange);
     heightEl.addEventListener('input', onChange);
@@ -3139,6 +3141,8 @@
       container.appendChild(table);
     });
 
+    grandTotal += renderProduitsSupplementaires();
+    prixState.customProducts = window._customProducts;
     document.getElementById('prixTotal').textContent = fmt(grandTotal);
   }
 
@@ -3538,6 +3542,7 @@
       fen: trim(Array.from(dimRows.children).map(r => ({ w: v(r, '.frame-width'), h: v(r, '.frame-height'), q: v(r, '.frame-qty') }))),
       porte,
       vp: trim(Array.from(vitrePorteRows.children).map(r => ({ w: v(r, '.vitre-porte-w'), h: v(r, '.vitre-porte-h'), q: v(r, '.vitre-porte-qty') }))),
+      customProducts: window._customProducts || [],
       carreaux: document.getElementById('porteCarreauxGlobal').value,
       battant: document.getElementById('porteBattantGlobal').value,
       vt: document.getElementById('vitreType').value,
@@ -3570,6 +3575,7 @@
     fill(dimRowsPorte, ['.frame-width-porte', '.frame-height-porte', '.frame-qty-porte'], d.porte);
     fill(vitrePorteRows, ['.vitre-porte-w', '.vitre-porte-h', '.vitre-porte-qty'], d.vp);
     if (d.prix) safeMerge(window._prixState, d.prix);
+    if (Array.isArray(d.customProducts)) { window._customProducts=d.customProducts; window._prixState.customProducts=window._customProducts; }
     if (d.pdf) { setV('pdfClient', d.pdf.c); if (d.pdf.d) setV('pdfDate', d.pdf.d); setV('pdfObjet', d.pdf.o); }
     buildAllPrix(); updateVitrePanelVisualisation(); updatePdfPreview();
     const tb = Array.from(tabs).find(t => t.dataset.tab === d.tab);
@@ -4602,6 +4608,18 @@
         prixRows += `<tr><td style="padding:5px 8px;">${item.name}</td><td style="text-align:center;padding:5px 8px;">${qty}</td><td style="text-align:right;padding:5px 8px;">${moLabel}</td><td style="text-align:right;padding:5px 8px;font-weight:600;">${st > 0 ? st.toLocaleString('fr-FR') : '—'}</td></tr>`;
       });
     });
+    if (Array.isArray(window._customProducts) && window._customProducts.length) {
+      prixRows += '<tr><td colspan="4" style="background:#f0f0f0;font-weight:700;padding:6px 8px;">Produits supplémentaires</td></tr>';
+      window._customProducts.forEach(p => {
+        const isProfile=p.type==='profilé';
+        const def=PROFILS_SUPPLEMENTAIRES.find(x=>x.key===p.profileKey);
+        const name=isProfile?(def?def.name:'Profilé'):(p.name||'Accessoire');
+        const qty=isProfile?(currentBarresMap[(def||{}).key]||0):Math.max(0,Number(p.qty)||0);
+        const unit=Math.max(0,Number(p.price)||0);
+        const st=qty*unit; grandTotal+=st;
+        if(qty||unit) prixRows += '<tr><td style="padding:5px 8px;">'+escHtml(name)+'</td><td style="text-align:center;padding:5px 8px;">'+qty+'</td><td style="text-align:right;padding:5px 8px;">'+(unit?fmt(unit):'—')+'</td><td style="text-align:right;padding:5px 8px;font-weight:600;">'+(st?fmt(st):'—')+'</td></tr>';
+      });
+    }
     const profilsRows = profilsData.map(p =>
       `<tr><td style="padding:5px 8px;">${p.name}</td><td style="text-align:center;padding:5px 8px;">${p.barres}</td></tr>`
     ).join('');
