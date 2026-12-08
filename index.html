@@ -4807,49 +4807,26 @@
     }
 
     const watermark = (typeof hasTier === 'function' && !hasTier('gold'))
-      ? '<div style="text-align:center;color:#999;font-size:10px;letter-spacing:2px;text-transform:uppercase;margin:0 0 12px;">Généré avec ALU CUT PRO — Version Standard</div>'
+      ? '<div style="text-align:center;color:#ccc;font-size:0.7rem;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:4px;">Généré avec ALU CUT PRO — Version Standard</div>'
       : '';
 
-    return `<div class="acp-quote" style="font-family:Arial,Helvetica,sans-serif;color:#17202a;max-width:700px;margin:0 auto;background:#fff;">
+    return `<div style="font-family:sans-serif;color:#111;max-width:700px;margin:0 auto;">
       ${watermark}
-      <div style="border-bottom:3px solid #ff6b35;padding:0 0 12px;margin-bottom:14px;">
-        <div style="font-size:12px;font-weight:800;letter-spacing:3px;color:#ff6b35;">ALU CUT PRO</div>
-        <h2 style="font-size:21px;line-height:1.25;text-align:left;text-transform:uppercase;margin:5px 0 0;color:#17202a;">DEVIS — FENÊTRES COULISSANTES</h2>
-      </div>
-      <div style="display:flex;gap:12px;justify-content:space-between;align-items:stretch;margin:0 0 12px;">
-        <div style="flex:1;border:1px solid #e3e7eb;border-left:4px solid #ff6b35;border-radius:5px;padding:10px 12px;">
-          <div style="font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:#77808a;font-weight:700;">Client</div>
-          <div style="font-size:16px;font-weight:700;margin-top:4px;">${client}</div>
-        </div>
-        <div style="min-width:115px;border:1px solid #e3e7eb;border-radius:5px;padding:10px 12px;">
-          <div style="font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:#77808a;font-weight:700;">Date</div>
-          <div style="font-size:13px;font-weight:700;margin-top:5px;">${date}</div>
-        </div>
-      </div>
-      <div style="background:#f5f7f9;border:1px solid #e3e7eb;border-radius:5px;padding:9px 12px;margin-bottom:18px;font-size:12px;">
-        <span style="color:#77808a;font-weight:700;text-transform:uppercase;font-size:9px;letter-spacing:1px;">Objet du devis</span>
-        <div style="font-weight:600;margin-top:4px;">${objet}</div>
-      </div>
-      <h3 style="font-size:13px;text-transform:uppercase;letter-spacing:1px;margin:0 0 8px;color:#17202a;">Détail du devis</h3>
-      <table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:20px;">
-        <thead><tr style="background:#20252b;color:#fff;"><th style="text-align:left;padding:9px 8px;">Désignation</th><th style="text-align:center;padding:9px 6px;">Qté</th><th style="text-align:right;padding:9px 8px;">Prix unit.</th><th style="text-align:right;padding:9px 8px;">Total</th></tr></thead>
+      <h2 style="text-align:center;font-size:1rem;text-transform:uppercase;border-bottom:2px solid #ff6b35;padding-bottom:6px;">DEVIS — FENÊTRES COULISSANTES</h2>
+      <div style="display:flex;justify-content:space-between;font-size:0.75rem;margin:10px 0 4px;"><span><b>Client :</b> ${client}</span><span><b>Date :</b> ${date}</span></div>
+      <div style="font-size:0.75rem;margin-bottom:14px;"><b>Objet :</b> ${objet}</div>
+      <table style="width:100%;border-collapse:collapse;font-size:0.78rem;margin-bottom:16px;">
+        <thead><tr style="background:#1a1a1a;color:#ffffff;"><th style="text-align:left;padding:8px;">Désignation</th><th style="text-align:center;padding:8px;">Qté</th><th style="text-align:right;padding:8px;">Prix unit.</th><th style="text-align:right;padding:8px;">Total</th></tr></thead>
         <tbody>${prixRows}</tbody>
-        <tfoot><tr style="background:#20252b;color:#fff;"><td colspan="3" style="text-align:right;padding:11px 8px;font-weight:700;">TOTAL GÉNÉRAL</td><td style="text-align:right;padding:11px 8px;font-weight:800;color:#ff8a5b;font-size:13px;">${grandTotal.toLocaleString('fr-FR')} FCFA</td></tr></tfoot>
+        <tfoot><tr style="background:#222;color:#fff;"><td colspan="3" style="text-align:right;padding:8px;font-weight:700;">TOTAL GÉNÉRAL</td><td style="text-align:right;padding:8px;font-weight:700;color:#ff6b35;">${grandTotal.toLocaleString('fr-FR')} FCFA</td></tr></tfoot>
       </table>
       ${isPetit ? `
-      <div style="border:1px solid #e0e5e9;border-radius:6px;overflow:hidden;margin-top:18px;page-break-inside:avoid;">
-        <div style="background:#fff3ed;border-bottom:2px solid #ff6b35;padding:11px 12px;">
-          <div style="font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:#b94b20;font-weight:800;">Calcul complémentaire</div>
-          <h3 style="font-size:15px;text-transform:uppercase;margin:4px 0 0;color:#20252b;">Ajustement petit chantier</h3>
-          <div style="font-size:10px;color:#6b7280;margin-top:4px;">Détail regroupé des profils, accessoires, vitrages et main-d’œuvre</div>
-        </div>
-        <table style="width:100%;border-collapse:collapse;font-size:11px;margin:0;">
-          <thead><tr style="background:#303943;color:#fff;"><th style="text-align:left;padding:9px 8px;">Désignation</th><th style="text-align:center;padding:9px 6px;">Qté / mesure</th><th style="text-align:right;padding:9px 6px;">Prix unit.</th><th style="text-align:right;padding:9px 8px;">Montant</th></tr></thead>
-          <tbody>${petitRows}</tbody>
-          <tfoot><tr style="background:#20252b;color:#fff;"><td colspan="3" style="text-align:right;padding:11px 8px;font-weight:700;">TOTAL PETIT CHANTIER</td><td style="text-align:right;padding:11px 8px;font-weight:800;color:#ff8a5b;font-size:13px;">${fmt(petitTotal)} FCFA</td></tr></tfoot>
-        </table>
-      </div>` : ''}
-      <div style="border-top:1px solid #e3e7eb;margin-top:20px;padding-top:10px;text-align:center;color:#7b8490;font-size:9px;letter-spacing:.4px;">Merci pour votre confiance · ALU CUT PRO</div>
+      <h3 style="font-size:0.85rem;text-transform:uppercase;border-bottom:1px solid #ccc;padding-bottom:4px;margin-top:16px;">Ajustement petit chantier</h3>
+      <table style="width:100%;border-collapse:collapse;font-size:0.78rem;margin-bottom:16px;">
+        <thead><tr style="background:#1a1a1a;color:#fff;"><th style="text-align:left;padding:8px;">Désignation</th><th style="text-align:center;padding:8px;">Qté</th><th style="text-align:right;padding:8px;">Prix unit.</th><th style="text-align:right;padding:8px;">Total</th></tr></thead>
+        <tbody>${petitRows}</tbody>
+        <tfoot><tr style="background:#222;color:#fff;"><td colspan="3" style="text-align:right;padding:8px;font-weight:700;">TOTAL PETIT CHANTIER</td><td style="text-align:right;padding:8px;font-weight:700;color:#ff6b35;">${fmt(petitTotal)} FCFA</td></tr></tfoot>
+      </table>` : ''}
     </div>`;
   }
 
