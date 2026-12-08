@@ -2974,7 +2974,7 @@
   const addCustomProductBtn=document.getElementById('addProduitSupplementaireBtn');
   if(addCustomProductBtn) addCustomProductBtn.addEventListener('click',()=>{window._customProducts.push({type:'profilé',profileKey:'Rail',qty:0,price:0});buildAllPrix();});
   const addDoorGlassBtn=document.getElementById('addVitrePorteBtn');
-  if(addDoorGlassBtn) addDoorGlassBtn.addEventListener('click',()=>addVitrePorteRow());
+  if(addDoorGlassBtn) addDoorGlassBtn.addEventListener('click',()=>{const last=vitrePorteRows.lastElementChild;const w=last&&last.querySelector('.vitre-porte-w');const h=last&&last.querySelector('.vitre-porte-h');if(last&&w&&h&&w.value===''&&h.value===''){w.focus();}else{addVitrePorteRow();const next=vitrePorteRows.lastElementChild;if(next)next.querySelector('.vitre-porte-w').focus();}});
 
   function buildAllPrix() {
     window.buildAllPrix = buildAllPrix;
@@ -3152,6 +3152,7 @@
     grandTotal += renderProduitsSupplementaires();
     prixState.customProducts = window._customProducts;
     document.getElementById('prixTotal').textContent = fmt(grandTotal);
+    if (typeof updatePdfPreview === 'function') updatePdfPreview();
   }
 
   function buildPrixList(barresMap) {
@@ -3266,6 +3267,7 @@
       else if (window._vitreType === 'q') window._prixState['vitreFen_prix'] = 10500;
       else window._prixState['vitreFen_prix'] = 24000;
     }
+    if (window._prixState) window._prixState['vitrePorte_manual'] = false;
     vitreTypeNote.textContent = `Plateau : ${type.label}`;
     const plateauLabel = document.getElementById('plateauLabel');
     if (plateauLabel) plateauLabel.textContent = `plateau(x) ${type.label}`;
