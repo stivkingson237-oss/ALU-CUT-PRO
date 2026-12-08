@@ -3007,9 +3007,9 @@
     // accessories, custom products, other costs (transport/labour), small-job adjustment, grand total.
     const prixTab = document.getElementById('tab-prix');
     if (prixTab) {
-      const orderedPanels = ['panelPrixAccessoires','panelProduitsSupplementaires','panelPrixAutres','panelPetitChantier','panelPrixTotal'];
-      const nodes = orderedPanels.map(id => document.getElementById(id)).filter(Boolean);
-      const anchor = document.getElementById('panelPrixPorteAccessoires') || document.getElementById('panelPrixPorte') || document.getElementById('panelPrixFenetres');
+      const nodes = ['panelProduitsSupplementaires','panelPrixAutres','panelPetitChantier','panelPrixTotal']
+        .map(id => document.getElementById(id)).filter(Boolean);
+      const anchor = document.getElementById('panelPrixAccessoires');
       if (anchor && anchor.parentNode === prixTab) {
         let cursor = anchor;
         nodes.forEach(node => { if (node.parentNode === prixTab) { cursor.after(node); cursor = node; } });
