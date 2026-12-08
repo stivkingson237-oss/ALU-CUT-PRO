@@ -2962,8 +2962,8 @@
       type.addEventListener('change',e=>{p.type=e.target.value;if(p.type==='profilé'){p.profileKey=p.profileKey||'Rail';p.name='';}else{p.name=p.name||'';p.qty=1;}buildAllPrix();});
       if(isProfile) designation.addEventListener('change',e=>{p.profileKey=e.target.value;buildAllPrix();});
       else designation.addEventListener('input',e=>{p.name=e.target.value;});
-      if(!isProfile) q.addEventListener('input',e=>{p.qty=Math.max(0,Number(e.target.value)||0);buildAllPrix();});
-      price.addEventListener('input',e=>{p.price=Math.max(0,Number(e.target.value)||0);buildAllPrix();});
+      if(!isProfile) q.addEventListener('change',e=>{p.qty=Math.max(0,Number(e.target.value)||0);buildAllPrix();});
+      price.addEventListener('change',e=>{p.price=Math.max(0,Number(e.target.value)||0);buildAllPrix();});
       del.addEventListener('click',()=>{window._customProducts.splice(index,1);buildAllPrix();});
       host.appendChild(row);
     });
@@ -2981,6 +2981,10 @@
       prixState['vitrePorte_prix'] = (window._vitreType === 'vip' ? prixState['vitreFen_vip_prix']
         : window._vitreType === 'q' ? 10500 : prixState['vitreFen_prix']) || 0;
     }
+    const portePlateaux = currentBarresMap['PLATEAUX_VITRE_PORTE'] || 0;
+    const portePlateauPrice = prixState['vitrePorte_prix'] || 0;
+    const porteNote = document.getElementById('porteVitreNote');
+    if (porteNote) porteNote.textContent = portePlateaux ? portePlateaux + ' plateau(x) · ' + fmt(portePlateauPrice) + ' FCFA / plateau · Total vitre portes : ' + fmt(portePlateaux * portePlateauPrice) + ' FCFA' : 'Ajoutez les dimensions des vitres ; le prix suivra le plateau sélectionné.';
     updatePetitChantier();
 
     const cadresFenetres = currentBarresMap['CADRES'] || 0;
