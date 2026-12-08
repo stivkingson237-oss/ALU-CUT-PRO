@@ -4339,18 +4339,36 @@
   }
 
   async function devisImageBlob() {
-    if (!window.html2canvas) return null;
+    if (typeof window.html2canvas !== 'function') {
+      acpToast('Générateur PNG indisponible. Vérifiez la connexion puis réessayez.');
+      return null;
+    }
     const host = document.createElement('div');
-    host.style.cssText = 'position:absolute;left:0;top:0;z-index:-1;pointer-events:none;width:600px;background:#fff;padding:20px;box-sizing:border-box;color:#111;font-family:Arial,Helvetica,sans-serif;';
-    host.innerHTML = '<style>.imghost table{font-size:14px!important}.imghost td,.imghost th{line-height:1.35}</style>' + buildPdfHtml();
+    // Le nœud reste dans le viewport de rendu : html2canvas ne capture pas toujours
+    // correctement un élément placé derrière la page avec z-index négatif.
+    host.style.cssText = 'position:fixed;left:-10000px;top:0;z-index:99999;pointer-events:none;width:600px;min-height:100px;background:#fff;padding:20px;box-sizing:border-box;color:#111;font-family:Arial,Helvetica,sans-serif;overflow:visible;';
     host.className = 'imghost';
+    host.innerHTML = '<style>.imghost table{font-size:14px!important;border-collapse:collapse!important;width:100%!important}.imghost td,.imghost th{line-height:1.35;box-sizing:border-box}.imghost *{max-width:100%;}</style>' + buildPdfHtml();
     document.body.appendChild(host);
     try {
-      const canvas = await html2canvas(host, { scale: 3, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0, windowWidth: 600 });
-      try { window._devisDataUrl = canvas.toDataURL('image/png'); } catch (e) { window._devisDataUrl = null; }
-      return await new Promise(res => canvas.toBlob(res, 'image/png'));
-    } catch (e) { return null; }
-    finally { host.remove(); }
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const canvas = await window.html2canvas(host, {
+        scale: Math.min(2, Math.max(1, window.devicePixelRatio || 1)),
+        backgroundColor: '#ffffff', scrollX: 0, scrollY: 0,
+        windowWidth: 600, width: 600, useCORS: true, logging: false
+      });
+      if (!canvas || !canvas.width || !canvas.height) throw new Error('Canvas PNG vide');
+      const blob = await new Promise((resolve, reject) => {
+        canvas.toBlob(result => result ? resolve(result) : reject(new Error('Conversion PNG impossible')), 'image/png');
+      });
+      window._devisDataUrl = canvas.toDataURL('image/png');
+      return blob;
+    } catch (e) {
+      console.error('ALU CUT PRO - génération PNG du devis:', e);
+      acpToast('Impossible de créer le PNG. Réessayez après quelques secondes.');
+      return null;
+    } finally { host.remove(); }
   }
   function devisNomImage() { return devisNomFichier().replace(/\.pdf$/, '.png'); }
 
@@ -4421,48 +4439,62 @@
     setBusy(imgBtns, true); setBusy(pdfBtns, true);
     if (st) st.textContent = '⏳ Préparation du devis…';
     (async () => {
-      const img = await devisImageBlob();
-      if (_pdfCache.key !== key) return;
-      _pdfCache.blob = img; _pdfCache.url = img ? URL.createObjectURL(img) : null;
-      setBusy(imgBtns, false); renderPdfStatus();
-      const pdf = await devisPdfBlob();
-      if (_pdfCache.key !== key) return;
-      _pdfCache.pdf = pdf; _pdfCache.pdfUrl = pdf ? URL.createObjectURL(pdf) : null; _pdfCache.done = true;
-      setBusy(pdfBtns, false); renderPdfStatus();
+      try {
+        const img = await devisImageBlob();
+        if (_pdfCache.key !== key) return;
+        _pdfCache.blob = img; _pdfCache.url = img ? URL.createObjectURL(img) : null;
+        setBusy(imgBtns, false); renderPdfStatus();
+        const pdf = await devisPdfBlob();
+        if (_pdfCache.key !== key) return;
+        _pdfCache.pdf = pdf; _pdfCache.pdfUrl = pdf ? URL.createObjectURL(pdf) : null;
+      } catch (e) {
+        console.error('Préparation du devis impossible:', e);
+      } finally {
+        if (_pdfCache.key === key) {
+          _pdfCache.done = true;
+          setBusy(imgBtns, false); setBusy(pdfBtns, false); renderPdfStatus();
+        }
+      }
     })();
   }
 
   async function envoyerPdf(objet, intro) {
-    // Le partage porte sur le visuel PNG complet du devis, pas sur un lien ou un PDF.
-    const blob = _pdfCache.blob;
-    if (!blob) { acpToast('Le visuel PNG du devis est encore en préparation.'); return false; }
+    // Toujours utiliser une image correspondant exactement au devis affiché.
+    const key = buildPdfHtml();
+    let blob = (_pdfCache.key === key && _pdfCache.blob) ? _pdfCache.blob : null;
+    if (!blob) {
+      acpToast('Création du visuel PNG du devis…');
+      blob = await devisImageBlob();
+      if (!blob) return false;
+      _pdfCache.blob = blob;
+      _pdfCache.key = key;
+      _pdfCache.url = URL.createObjectURL(blob);
+    }
     const file = new File([blob], devisNomImage(), { type: 'image/png', lastModified: Date.now() });
-    if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+    if (navigator.share && navigator.canShare) {
       try {
-        await navigator.share({ files: [file], title: objet, text: intro });
-        return true;
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: objet, text: intro });
+          return true;
+        }
       } catch (e) {
-        // Si l'utilisateur ferme le sélecteur de partage, ne pas ouvrir WhatsApp par surprise.
         if (e && e.name === 'AbortError') return 'cancelled';
+        console.warn('Partage natif du PNG indisponible:', e);
       }
     }
-    // Repli : enregistrer l'image PNG pour que l'utilisateur puisse la joindre dans WhatsApp.
+    // Repli fiable sur Android : enregistrer le PNG, puis l'utilisateur peut le joindre.
     try {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url; a.download = devisNomImage(); a.style.display = 'none';
-      document.body.appendChild(a); a.click(); a.remove();
+      a.href = url; a.download = devisNomImage(); a.type = 'image/png';
+      a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
-      acpToast('Image PNG enregistrée. Joignez-la dans WhatsApp pour envoyer le devis.');
+      acpToast('Visuel PNG généré et téléchargé. Ouvrez WhatsApp puis joignez cette image.');
       return 'downloaded';
-    } catch (e) {}
-    try {
-      if (navigator.clipboard && window.ClipboardItem) {
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        acpToast('Image PNG copiée — collez-la dans WhatsApp.');
-        return 'copied';
-      }
-    } catch (e) {}
+    } catch (e) {
+      console.error('Téléchargement PNG impossible:', e);
+    }
+    acpToast('Le PNG est prêt, mais le partage direct n’est pas pris en charge par ce navigateur.');
     return false;
   }
 
