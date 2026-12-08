@@ -1326,6 +1326,15 @@
     </div>
   </div>
 
+  <style>
+    #panelProduitsSupplementaires .extra-product-card input,
+    #panelProduitsSupplementaires .extra-product-card select { min-height:44px; }
+    @media (max-width:420px) {
+      #panelProduitsSupplementaires .extra-product-card > div:first-child { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+      #panelProduitsSupplementaires .extra-product-card > div:first-child label:first-child { grid-column:1/-1 !important; }
+    }
+  </style>
+
   <div class="tab-panel" id="tab-prix">
 
     <div class="panel" id="panelPrixFenetres">
@@ -2936,36 +2945,45 @@
       const unit=Math.max(0,Number(p.price)||0);
       const subtotal=qty*unit;
       total+=subtotal;
-      const row=document.createElement('div');
-      row.style.cssText='display:grid;grid-template-columns:94px minmax(0,1fr) 62px 86px 32px;gap:6px;align-items:center;margin:10px 0;padding:9px;background:var(--bg);border:1px solid var(--line);border-radius:8px;';
-      const type=document.createElement('select');
-      type.className='extra-type';
-      type.setAttribute('aria-label','Type de produit');
-      type.style.cssText='min-width:0;width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:10px 4px;font-size:.75rem;';
-      type.innerHTML='<option value="profilé">Profilé</option><option value="accessoire">Accessoire</option>';
-      type.value=p.type||'profilé';
+      const card=document.createElement('div');
+      card.className='extra-product-card';
+      card.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) 42px;gap:10px;align-items:start;margin:12px 0;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;min-width:0;';
+      const fields=document.createElement('div');
+      fields.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;min-width:0;';
+      const field=(label,control,wide=false)=>{
+        const wrap=document.createElement('label');
+        wrap.style.cssText='display:flex;flex-direction:column;gap:5px;min-width:0;font-size:.76rem;color:var(--muted);'+(wide?'grid-column:1/-1;':'');
+        const caption=document.createElement('span');caption.textContent=label;caption.style.cssText='font-weight:700;color:var(--text);';
+        wrap.append(caption,control);return wrap;
+      };
+      const style='width:100%;min-width:0;box-sizing:border-box;padding:11px 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);font:inherit;font-size:.88rem;';
       const designation=document.createElement('input');
-      designation.type='text';
-      designation.className='extra-name';
-      designation.placeholder='Nom du produit';
-      designation.setAttribute('aria-label','Nom du produit');
-      designation.value=p.name||'';
-      designation.style.cssText='min-width:0;width:100%;box-sizing:border-box;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:10px 7px;font-size:.78rem;';
-      const q=document.createElement('input');q.className='extra-qty';q.type='number';q.min='0';q.step='any';q.value=qty||'';q.placeholder='Qté';q.setAttribute('aria-label','Quantité');q.style.cssText='min-width:0;width:100%;box-sizing:border-box;padding:10px 3px;text-align:center;font-size:.75rem;';
-      const price=document.createElement('input');price.className='extra-price';price.type='number';price.min='0';price.step='any';price.value=unit||'';price.placeholder='Prix U.';price.setAttribute('aria-label','Prix unitaire en FCFA');price.style.cssText='min-width:0;width:100%;box-sizing:border-box;padding:10px 3px;text-align:right;font-size:.75rem;';
-      const del=document.createElement('button');del.type='button';del.className='dim-row-del';del.textContent='×';del.title='Supprimer ce produit';del.setAttribute('aria-label','Supprimer ce produit');
-      const sum=document.createElement('div');sum.className='extra-subtotal';sum.style.cssText='grid-column:1/6;text-align:right;color:var(--accent);font:600 .82rem "JetBrains Mono",monospace;padding-top:2px;';sum.textContent=fmt(subtotal)+' FCFA';
-      row.append(type,designation,q,price,del,sum);
-      const updateLine=()=>{const n=Math.max(0,Number(q.value)||0),u=Math.max(0,Number(price.value)||0);sum.textContent=fmt(n*u)+' FCFA';};
-      type.addEventListener('change',e=>{p.type=e.target.value;buildAllPrix();});
-      designation.addEventListener('input',e=>{p.name=e.target.value;});
-      q.addEventListener('input',e=>{p.qty=Math.max(0,Number(e.target.value)||0);updateLine();});
-      price.addEventListener('input',e=>{p.price=Math.max(0,Number(e.target.value)||0);updateLine();});
-      q.addEventListener('change',()=>buildAllPrix());
-      price.addEventListener('change',()=>buildAllPrix());
-      designation.addEventListener('change',()=>buildAllPrix());
+      designation.type='text';designation.className='extra-name';designation.placeholder='Ex. Poignée, rail, serrure…';designation.value=p.name||'';designation.setAttribute('aria-label','Nom du produit');designation.style.cssText=style;
+      const type=document.createElement('select');type.className='extra-type';type.innerHTML='<option value="profilé">Profilé</option><option value="accessoire">Accessoire</option>';type.value=p.type||'profilé';type.style.cssText=style;
+      const q=document.createElement('input');q.className='extra-qty';q.type='number';q.min='0';q.step='any';q.inputMode='decimal';q.value=qty||'';q.placeholder='Quantité';q.setAttribute('aria-label','Quantité');q.style.cssText=style;
+      const price=document.createElement('input');price.className='extra-price';price.type='number';price.min='0';price.step='1';price.inputMode='numeric';price.value=unit||'';price.placeholder='FCFA';price.setAttribute('aria-label','Prix unitaire en FCFA');price.style.cssText=style;
+      fields.append(field('Nom du produit',designation,true),field('Type',type),field('Quantité',q),field('Prix unitaire (FCFA)',price));
+      const del=document.createElement('button');del.type='button';del.className='dim-row-del';del.textContent='×';del.title='Supprimer ce produit';del.setAttribute('aria-label','Supprimer ce produit');del.style.cssText='width:40px;height:40px;border-radius:10px;font-size:1.35rem;display:flex;align-items:center;justify-content:center;';
+      const footer=document.createElement('div');footer.style.cssText='grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:9px;border-top:1px solid var(--line);';
+      const totalLabel=document.createElement('span');totalLabel.textContent='Total du produit';totalLabel.style.cssText='font-size:.78rem;color:var(--muted);font-weight:600;';
+      const sum=document.createElement('strong');sum.className='extra-subtotal';sum.style.cssText='color:var(--accent);font:700 .95rem "JetBrains Mono",monospace;';sum.textContent=fmt(subtotal)+' FCFA';
+      footer.append(totalLabel,sum);
+      const updateLine=()=>{
+        p.qty=Math.max(0,Number(q.value)||0);
+        p.price=Math.max(0,Number(price.value)||0);
+        p.name=designation.value;
+        p.type=type.value;
+        sum.textContent=fmt(p.qty*p.price)+' FCFA';
+        prixState.customProducts=window._customProducts;
+        updatePdfPreview();
+      };
+      designation.addEventListener('input',updateLine);
+      q.addEventListener('input',updateLine);
+      price.addEventListener('input',updateLine);
+      [designation,q,price].forEach(el=>el.addEventListener('change',()=>buildAllPrix()));
+      type.addEventListener('change',()=>{p.type=type.value;buildAllPrix();});
       del.addEventListener('click',()=>{window._customProducts.splice(index,1);buildAllPrix();});
-      host.appendChild(row);
+      card.append(fields,del,footer);host.appendChild(card);
     });
     return total;
   }
@@ -3025,7 +3043,7 @@
       });
     });
 
-    const extraSubtotalForLabor = (window._customProducts || []).reduce((sum,p)=>{const d=PROFILS_SUPPLEMENTAIRES.find(x=>x.key===p.profileKey);const q=p.type==='profilé'?(currentBarresMap[(d||{}).key]||0):(Number(p.qty)||0);return sum+q*(Number(p.price)||0);},0);
+    const extraSubtotalForLabor = (window._customProducts || []).reduce((sum,p)=>sum+(Math.max(0,Number(p.qty)||0)*Math.max(0,Number(p.price)||0)),0);
     subtotalBeforeMainOeuvre += extraSubtotalForLabor;
     const moPercent = prixState['mainOeuvre_percent'] || 45;
     const moAuto = Math.round(subtotalBeforeMainOeuvre * moPercent / 100);
@@ -4589,7 +4607,7 @@
         subtotalBefore += item.noQty ? prix : qty * prix;
       });
     });
-    const extraSubtotalForLabor = (window._customProducts || []).reduce((sum,p)=>{const d=PROFILS_SUPPLEMENTAIRES.find(x=>x.key===p.profileKey);const q=p.type==='profilé'?(currentBarresMap[(d||{}).key]||0):(Number(p.qty)||0);return sum+q*(Number(p.price)||0);},0);
+    const extraSubtotalForLabor = (window._customProducts || []).reduce((sum,p)=>sum+(Math.max(0,Number(p.qty)||0)*Math.max(0,Number(p.price)||0)),0);
     subtotalBefore += extraSubtotalForLabor;
     const moPercent = prixState['mainOeuvre_percent'] || 45;
     const moAuto = Math.round(subtotalBefore * moPercent / 100);
@@ -4622,10 +4640,11 @@
       prixRows += '<tr><td colspan="4" style="background:#f0f0f0;font-weight:700;padding:6px 8px;">Produits supplémentaires</td></tr>';
       window._customProducts.forEach(p => {
         const name=(p.name||'Produit sans nom');
+        const type=p.type==='accessoire'?'Accessoire':'Profilé';
         const qty=Math.max(0,Number(p.qty)||0);
         const unit=Math.max(0,Number(p.price)||0);
         const st=qty*unit; grandTotal+=st;
-        if(qty||unit) prixRows += '<tr><td style="padding:5px 8px;">'+escHtml(name)+'</td><td style="text-align:center;padding:5px 8px;">'+qty+'</td><td style="text-align:right;padding:5px 8px;">'+(unit?fmt(unit):'—')+'</td><td style="text-align:right;padding:5px 8px;font-weight:600;">'+(st?fmt(st):'—')+'</td></tr>';
+        if(qty||unit||name) prixRows += '<tr><td style="padding:5px 8px;">'+escHtml(name)+'<div style="font-size:.68rem;color:#777;">'+type+'</div></td><td style="text-align:center;padding:5px 8px;">'+qty+'</td><td style="text-align:right;padding:5px 8px;">'+(unit?fmt(unit):'—')+'</td><td style="text-align:right;padding:5px 8px;font-weight:600;">'+(st?fmt(st):'—')+'</td></tr>';
       });
     }
     const profilsRows = profilsData.map(p =>
