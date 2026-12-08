@@ -4637,9 +4637,10 @@
     const mainOeuvreVal = prixState['mainOeuvre_manual'] ? (prixState['mainOeuvre_prix'] || 0) : moAuto;
     let prixRows = '';
     let grandTotal = 0;
-    SECTIONS_PRIX.forEach(section => {
+    // Le bloc « Autres » (transport et main-d'œuvre) est rendu après les produits supplémentaires.
+    SECTIONS_PRIX.filter(section => section.id !== 'prixAutres').forEach(section => {
       if (SKIP_SECTIONS_PDF[section.id]) return;
-      const sectionName = {prixList:'Matériels — Fenêtres', prixPorte:'Matériels — Portes', prixPorteAccessoires:'Accessoires — Portes', prixAccessoires:'Accessoires', prixAutres:'Autres'}[section.id] || '';
+      const sectionName = {prixList:'Matériels — Fenêtres', prixPorte:'Matériels — Portes', prixPorteAccessoires:'Accessoires — Portes', prixAccessoires:'Accessoires'}[section.id] || '';
       prixRows += `<tr><td colspan="4" style="background:#f0f0f0;font-weight:700;padding:6px 8px;">${sectionName}</td></tr>`;
       section.items.forEach(item => {
         let qty = '';
@@ -4668,6 +4669,19 @@
         const unit=Math.max(0,Number(p.price)||0);
         const st=qty*unit; grandTotal+=st;
         if(qty||unit||name) prixRows += '<tr><td style="padding:5px 8px;">'+escHtml(name)+'<div style="font-size:.68rem;color:#777;">'+type+'</div></td><td style="text-align:center;padding:5px 8px;">'+qty+'</td><td style="text-align:right;padding:5px 8px;">'+(unit?fmt(unit):'—')+'</td><td style="text-align:right;padding:5px 8px;font-weight:600;">'+(st?fmt(st):'—')+'</td></tr>';
+      });
+    }
+    // Toujours placer Transport et Main d'œuvre tout en bas, après les produits supplémentaires.
+    const autresSection = SECTIONS_PRIX.find(section => section.id === 'prixAutres');
+    if (autresSection && !SKIP_SECTIONS_PDF[autresSection.id]) {
+      prixRows += '<tr><td colspan="4" style="background:#f0f0f0;font-weight:700;padding:6px 8px;">Autres</td></tr>';
+      autresSection.items.forEach(item => {
+        const prix = item.autoPercent ? mainOeuvreVal : (prixState[item.key + '_prix'] || 0);
+        const qty = '';
+        const st = item.autoPercent ? mainOeuvreVal : prix;
+        grandTotal += st;
+        const label = item.autoPercent ? `${moPercent}%` : (prix > 0 ? prix.toLocaleString('fr-FR') : '—');
+        prixRows += `<tr><td style="padding:5px 8px;">${item.name}</td><td style="text-align:center;padding:5px 8px;">${qty}</td><td style="text-align:right;padding:5px 8px;">${label}</td><td style="text-align:right;padding:5px 8px;font-weight:600;">${st > 0 ? st.toLocaleString('fr-FR') : '—'}</td></tr>`;
       });
     }
     const profilsRows = profilsData.map(p =>
