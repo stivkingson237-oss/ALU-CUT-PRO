@@ -1062,7 +1062,7 @@
             <select id="vitreType" style="background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:10px 12px;font-size:0.9rem;width:100%;font-family:'Inter',sans-serif;">
               <option value="36000_d">160×225 cm — 48 000 FCFA</option>
               <option value="36000">320×225 cm — 24 000 FCFA</option>
-              <option value="36000_qa">112,6×160 cm — 12 000 FCFA</option>
+              <option value="36000_qa">112,5×160 cm — 12 000 FCFA</option>
             </select>
             <div class="kerf-note" id="vitreTypeNote">Plateau : VIP — 320×225 cm</div>
             <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:0.85rem;color:var(--text);cursor:pointer;text-transform:none;letter-spacing:normal;">
@@ -3318,7 +3318,7 @@
   const VITRE_TYPES = {
     '36000':    { label: 'Panneau — 320×225 cm',    surface: 72000, w: 320,   h: 225 },
     '36000_d':  { label: 'Panneau — 160×225 cm',    surface: 36000, w: 160,   h: 225 },
-    '36000_qa': { label: 'Panneau — 112,6×160 cm',  surface: 18016, w: 112.6, h: 160 },
+    '36000_qa': { label: 'Panneau — 112,5×160 cm',  surface: 18000, w: 112.5, h: 160 },
   };
   window._plateauSurface = 36000;
   window._plateauDims = { w: 160, h: 225 };
@@ -4239,7 +4239,7 @@
     const PRIX_VITRE = {
       vitreFen_160_prix:'Panneau 160×225 cm',
       vitreFen_320_prix:'Panneau 320×225 cm',
-      vitreFen_112_prix:'Panneau 112,6×160 cm'
+      vitreFen_112_prix:'Panneau 112,5×160 cm'
     };
 
     function addRow(container, key, label) {
