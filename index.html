@@ -1709,34 +1709,18 @@
       </tr>`;
     });
 
-    const plateauSurface = window._plateauSurface || 36000;
-    let vitresPetit = [];
-    Array.from(dimRows.children).forEach((row, idx) => {
-      const w = parseFloat(row.querySelector('.frame-width').value) || 0;
-      const h = parseFloat(row.querySelector('.frame-height').value) || 0;
-      if (w > 0 && h > 0) {
-        const vW = w - 15;
-        const vH = h - 15;
-        const surfMm2 = vW * vH;
-        const nbPlateaux = calcBarsVitre(surfMm2 / plateauSurface);
-        if (nbPlateaux <= 0.5) {
-          const panneauPrix = window._vitreType === 'vip' ? Number(prixState['vitreFen_320_prix'] ?? 24000)
-            : window._vitreType === 'q' ? Number(prixState['vitreFen_112_prix'] ?? 12000)
-            : Number(prixState['vitreFen_160_prix'] ?? 48000);
-          const prix = Math.round((surfMm2 / plateauSurface) * panneauPrix);
-          vitresPetit.push({ idx: idx + 1, vW, vH, prix });
-        }
-      }
-    });
-
-    if (vitresPetit.length > 0) {
-      rows += `<tr><td colspan="3" style="background:var(--panel-light);color:var(--accent);font-weight:700;padding:6px 8px;font-size:0.8rem;">Vitres</td></tr>`;
-      vitresPetit.forEach(v => {
-        grandTotal += v.prix;
+    const groupesPetit = Array.isArray(window._glassPlateGroups) ? window._glassPlateGroups : [];
+    if (groupesPetit.length > 0) {
+      rows += `<tr><td colspan="3" style="background:var(--panel-light);color:var(--accent);font-weight:700;padding:6px 8px;font-size:0.8rem;">Plateaux de verre optimisés</td></tr>`;
+      groupesPetit.forEach(g => {
+        const qte = Number(g.qty) || 0;
+        const prix = Number(g.price) || 0;
+        const total = qte * prix;
+        grandTotal += total;
         rows += `<tr>
-          <td style="padding:5px 8px;color:var(--text);">Vitre (${fmt(v.vW)}×${fmt(v.vH)} mm)</td>
-          <td style="text-align:center;padding:5px 8px;color:var(--muted);">1</td>
-          <td style="text-align:right;padding:5px 8px;font-weight:600;color:var(--accent);">${fmt(v.prix)}</td>
+          <td style="padding:5px 8px;color:var(--text);">${escHtml(g.label || (g.w + ' × ' + g.h + ' cm'))}</td>
+          <td style="text-align:center;padding:5px 8px;color:var(--muted);">${qte}</td>
+          <td style="text-align:right;padding:5px 8px;font-weight:600;color:var(--accent);">${fmt(total)}</td>
         </tr>`;
       });
     }
@@ -4912,24 +4896,14 @@
         petitRows += `<tr><td style="padding:5px 8px;">${a.name}</td><td style="text-align:center;padding:5px 8px;">${a.qty}</td><td></td><td style="text-align:right;padding:5px 8px;font-weight:600;">${st>0?fmt(st):'—'}</td></tr>`;
       });
 
-      const dr = document.getElementById('dimRows');
-      if (dr) {
-        petitRows += `<tr><td colspan="4" style="background:#f0f0f0;font-weight:700;padding:6px 8px;">Vitres</td></tr>`;
-        Array.from(dr.children).forEach(row => {
-          const w = parseFloat(row.querySelector('.frame-width').value)||0;
-          const h = parseFloat(row.querySelector('.frame-height').value)||0;
-          if (w>0 && h>0) {
-            const vW=w-15, vH=h-15;
-            const surf=vW*vH;
-            if (calcBarsVitre(surf/plateauSurface)<=0.5) {
-              const panneauPrix = window._vitreType === 'vip' ? Number(prixState['vitreFen_320_prix'] ?? 24000)
-                : window._vitreType === 'q' ? Number(prixState['vitreFen_112_prix'] ?? 12000)
-                : Number(prixState['vitreFen_160_prix'] ?? 48000);
-              const vp = Math.round((surf / plateauSurface) * panneauPrix);
-              petitTotal += vp;
-              petitRows += `<tr><td style="padding:5px 8px;">Vitre (${fmt(vW)}×${fmt(vH)} mm)</td><td style="text-align:center;padding:5px 8px;">1</td><td></td><td style="text-align:right;padding:5px 8px;font-weight:600;">${fmt(vp)}</td></tr>`;
-            }
-          }
+      if (glassGroupsForPdf.length) {
+        petitRows += `<tr><td colspan="4" style="background:#f0f0f0;font-weight:700;padding:6px 8px;">Plateaux de verre optimisés</td></tr>`;
+        glassGroupsForPdf.forEach(g => {
+          const qte = Number(g.qty) || 0;
+          const pu = Number(g.price) || 0;
+          const total = qte * pu;
+          petitTotal += total;
+          petitRows += `<tr><td style="padding:5px 8px;">${escHtml(g.label || (g.w + ' × ' + g.h + ' cm'))}</td><td style="text-align:center;padding:5px 8px;">${qte}</td><td style="text-align:right;padding:5px 8px;">${fmt(pu)}</td><td style="text-align:right;padding:5px 8px;font-weight:600;">${fmt(total)}</td></tr>`;
         });
       }
 
