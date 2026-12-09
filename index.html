@@ -3023,8 +3023,10 @@
     }
     currentBarresMap['PLATEAUX_VITRE_PORTE'] = doorGlassPlateaux();
     if (!prixState['vitrePorte_manual']) {
-      prixState['vitrePorte_prix'] = (window._vitreType === 'vip' ? prixState['vitreFen_vip_prix']
-        : window._vitreType === 'q' ? 10500 : prixState['vitreFen_prix']) || 0;
+      prixState['vitrePorte_prix'] = window._vitreType === 'vip'
+        ? Number(prixState['vitreFen_320_prix'] ?? prixState['vitreFen_vip_prix'] ?? 24000)
+        : window._vitreType === 'q' ? Number(prixState['vitreFen_112_prix'] ?? 12000)
+        : Number(prixState['vitreFen_160_prix'] ?? prixState['vitreFen_prix'] ?? 48000);
     }
     const portePlateaux = currentBarresMap['PLATEAUX_VITRE_PORTE'] || 0;
     const portePlateauPrice = prixState['vitrePorte_prix'] || 0;
