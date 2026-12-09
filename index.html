@@ -2200,8 +2200,13 @@
 
     const statIds = ['vpNbPanneaux','vpTaux','vpPerte','vpSurfaceUtilisee','vpSurfaceChutes','vpNbCoupes','vpLongueurCoupe','vpLargeurLame','vpTempsEstime','vpCoutMatiere','vpCoutPertes','totalPlateaux'];
     if (pieces.length === 0) {
+      window._glassPlateGroups = [];
+      window._glassPlateTotal = 0;
+      currentBarresMap["PLATEAUX_VITRE"] = 0;
+      currentBarresMap["PLATEAUX_VITRE_PORTE"] = 0;
       wrap.innerHTML = '<div style="color:var(--muted);font-size:0.82rem;">Renseignez des dimensions de fenêtre pour voir le plan de découpe.</div>';
       statIds.forEach(id => { const el = document.getElementById(id); if (el) el.textContent = (id === 'vpTaux' || id === 'vpPerte') ? '0%' : '0'; });
+      if (typeof buildAllPrix === "function") buildAllPrix();
       return;
     }
 
@@ -3063,7 +3068,7 @@
         nodes.forEach(node => { if (node.parentNode === prixTab) { cursor.after(node); cursor = node; } });
       }
     }
-    currentBarresMap['PLATEAUX_VITRE_PORTE'] = doorGlassPlateaux();
+    currentBarresMap['PLATEAUX_VITRE_PORTE'] = Array.isArray(window._glassPlateGroups) ? 0 : doorGlassPlateaux();
     if (!prixState['vitrePorte_manual']) {
       prixState['vitrePorte_prix'] = window._vitreType === 'vip'
         ? Number(prixState['vitreFen_320_prix'] ?? prixState['vitreFen_vip_prix'] ?? 24000)
