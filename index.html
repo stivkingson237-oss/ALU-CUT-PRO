@@ -3818,19 +3818,21 @@
   }
   (function trialInit() {
     try { localStorage.setItem('acp_probe', '1'); localStorage.removeItem('acp_probe'); } catch (e) { return; } // sans stockage : pas d'essai (évite les essais illimités)
-    if (TIER_LEVELS[getPaidTier()] >= TIER_LEVELS.premium) return;                                           // déjà abonné Premium : aucun essai consommé
+    if (TIER_LEVELS[getPaidTier()] >= TIER_LEVELS.premium) return;                                           // déjà abonné Premium : aucun essai
     let ls = null; try { ls = localStorage.getItem(TRIAL_KEY); } catch (e) {}
     const a = _trialParse(ls), b = _trialParse(_trialCookieGet());
-    TRIAL_USED = Math.max(a == null ? 0 : a, b == null ? 0 : b);
-    let sess = null; try { sess = sessionStorage.getItem(TRIAL_SESS); } catch (e) {}
-    const sm = /^(\d)\.([a-z0-9]+)$/.exec(sess || '');
-    if (sm && sm[2] === _trialSig('s' + sm[1]) && +sm[1] >= 1 && +sm[1] <= TRIAL_MAX) { TRIAL_ACTIVE = true; TRIAL_NUM = +sm[1]; return; } // même session : pas de nouvel essai
-    if (TRIAL_USED < TRIAL_MAX) {
-      TRIAL_USED++; TRIAL_NUM = TRIAL_USED; TRIAL_ACTIVE = true; _trialStore(TRIAL_USED);
-      try { sessionStorage.setItem(TRIAL_SESS, TRIAL_NUM + '.' + _trialSig('s' + TRIAL_NUM)); } catch (e) {}
-      setTimeout(() => { try { acpToast('🎁 Essai Premium ' + TRIAL_NUM + '/' + TRIAL_MAX + ' : toutes les fonctions sont débloquées'); } catch (e) {} }, 900);
-    }
+    TRIAL_USED = Math.max(a == null ? 0 : a, b == null ? 0 : b);  // nombre de devis déjà envoyés
+    TRIAL_ACTIVE = TRIAL_USED < TRIAL_MAX;
   })();
+  // Un devis envoyé = un essai consommé. Après TRIAL_MAX devis, les fonctions Premium se verrouillent.
+  function trialCompterEnvoi() {
+    if (!TRIAL_ACTIVE || TIER_LEVELS[getPaidTier()] >= TIER_LEVELS.premium) return;
+    TRIAL_USED = Math.min(TRIAL_MAX, TRIAL_USED + 1); _trialStore(TRIAL_USED);
+    TRIAL_ACTIVE = TRIAL_USED < TRIAL_MAX;
+    const left = TRIAL_MAX - TRIAL_USED;
+    try { acpToast(left > 0 ? '🎁 Essai gratuit : encore ' + left + ' devis à envoyer' : '🔒 Dernier devis gratuit envoyé — abonnez-vous pour continuer'); } catch (e) {}
+    try { updateLicenceUI(); } catch (e) {}
+  }
 
   // Palier effectif = meilleur entre l'offre payée et l'essai Premium en cours
   function getCurrentTier() {
@@ -3852,14 +3854,12 @@
     // 2) Essais gratuits
     btn.addEventListener('click', () => { openSettings(); settingsTab('abo'); });
     if (TRIAL_ACTIVE) {
-      const left = TRIAL_MAX - TRIAL_NUM;
-      msg.textContent = left > 0
-        ? '🎁 Essai Premium ' + TRIAL_NUM + '/' + TRIAL_MAX + ' : toutes les fonctions sont débloquées. Il vous reste ' + left + ' essai' + (left > 1 ? 's' : '') + ' gratuit' + (left > 1 ? 's' : '') + '.'
-        : '🎁 Dernier essai Premium (' + TRIAL_NUM + '/' + TRIAL_MAX + ') : à la prochaine ouverture, les fonctions Premium seront verrouillées.';
+      const left = TRIAL_MAX - TRIAL_USED;
+      msg.textContent = '🎁 Essai gratuit : toutes les fonctions Premium sont débloquées. Il vous reste ' + left + ' devis à envoyer.';
       btn.textContent = 'Voir les offres';
     } else if (TRIAL_USED >= TRIAL_MAX) {
       el.classList.add('ended');
-      msg.textContent = '🔒 Vos ' + TRIAL_MAX + ' essais gratuits sont terminés. Les fonctions Premium sont verrouillées.';
+      msg.textContent = '🔒 Vos ' + TRIAL_MAX + ' devis gratuits sont envoyés. Les fonctions Premium sont verrouillées.';
       btn.textContent = 'Débloquer';
     } else { el.style.display = 'none'; return; }
     show();
@@ -3922,6 +3922,18 @@
   const fmtF = n => n.toLocaleString('fr-FR').replace(/\s/g, ' ');
   const PAY_API = 'https://alu-cut-pro-pay-alpha.vercel.app';
   let PAY_ONLINE = false;
+  // Connexion : l'application marche sans internet ; seuls le paiement et l'envoi du devis en ont besoin
+  async function enLigne() {
+    if (navigator.onLine === false) { PAY_ONLINE = false; return false; }
+    try {
+      const c = new AbortController(), t = setTimeout(() => c.abort(), 4000);
+      const r = await fetch(PAY_API + '/api/health', { signal: c.signal, cache: 'no-store' });
+      clearTimeout(t); PAY_ONLINE = r.ok;
+    } catch (e) { PAY_ONLINE = false; }
+    return PAY_ONLINE;
+  }
+  window.addEventListener('online', () => { enLigne().then(ok => { if (ok) { acpToast('📶 Connexion rétablie'); verifierPaiement(true); } }); });
+  window.addEventListener('offline', () => acpToast("Mode hors ligne : calculs disponibles. Le paiement et l'envoi du devis demandent internet."));
   fetch(PAY_API + '/api/health').then(r => r.ok ? r.json() : null).then(j => { PAY_ONLINE = !!(j && j.ok); if (PAY_ONLINE) { verifierPaiement(true); revaliderLicence(); } }).catch(() => {});
   function refreshAbo() {
     ['gold', 'premium'].forEach(k => document.getElementById('plan' + k[0].toUpperCase() + k.slice(1)).classList.toggle('active', PAY_STATE.plan === k));
@@ -3970,7 +3982,7 @@
     err.textContent = '';
     if (nom.length < 3 || !/\s/.test(nom)) { err.textContent = 'Entrez votre nom et prénom.'; return; }
     if (!tel) { err.textContent = 'Numéro Mobile Money invalide (9 chiffres, ex : 6XX XX XX XX).'; return; }
-    if (!PAY_ONLINE) { err.textContent = 'Pas de connexion internet. Réessayez quand le réseau revient.'; return; }
+    if (!(await enLigne())) { err.textContent = 'Connexion internet requise pour payer. Activez vos données puis réessayez.'; return; }
     const btn = payEl('ppPay'); btn.disabled = true; btn.textContent = 'Envoi de la demande…';
     try {
       const r = await fetch(PAY_API + '/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan: PAY_STATE.plan, nom, phone: tel, whatsapp: wa, operateur: PAY_STATE.op }) });
@@ -4114,7 +4126,7 @@
     if (note) {
       const paid = getPaidTier();
       note.textContent = (TRIAL_ACTIVE && TIER_LEVELS[paid] < TIER_LEVELS.premium)
-        ? 'Offre actuelle : Premium — essai gratuit ' + TRIAL_NUM + '/' + TRIAL_MAX
+        ? 'Offre actuelle : Premium — essai gratuit : ' + (TRIAL_MAX - TRIAL_USED) + ' devis restant' + ((TRIAL_MAX - TRIAL_USED) > 1 ? 's' : '')
         : 'Offre actuelle : ' + TIER_LABELS[paid] + tierExpiryText();
     }
     if (document.getElementById('aboPayBtn')) refreshAbo();
@@ -4132,7 +4144,7 @@
     const echec = msg => { alert(msg); if (++_licFails >= 5) { _licFails = 0; _licLockUntil = Date.now() + 60000; } };
     let tier = null, expMs = 0;
     if (/^ACP-[GP]-\d{8}-/.test(code) && code.length <= 100) {
-      if (!PAY_ONLINE) { alert('Vérification impossible : vérifiez votre connexion internet.'); return; }
+      if (!(await enLigne())) { alert('Vérification impossible : activez vos données mobiles puis réessayez.'); return; }
       try {
         const v = await (await fetch(PAY_API + '/api/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) })).json();
         if (!v.ok || (v.plan !== 'gold' && v.plan !== 'premium')) { echec(v.reason === 'expire' ? 'Ce code a expiré.' : 'Code invalide.'); return; }
@@ -4519,6 +4531,7 @@
   // WhatsApp et impression PDF : réservés à l'offre Premium
   window.exigerPremium = function (fonction) {
     try { if (typeof hasTier === 'function' && !hasTier('premium')) {
+      if (TRIAL_USED >= TRIAL_MAX && getPaidTier() === 'standard' && typeof ouvrirPaiement === 'function') { acpToast('🔒 Essai gratuit terminé — abonnez-vous pour continuer'); ouvrirPaiement('premium'); return false; }
       acpToast('🔒 ' + fonction + (TRIAL_USED >= TRIAL_MAX ? ' : vos essais gratuits sont terminés — réservé à l\'offre Premium (Paramètres → Abonnements)' : ' : réservé à l\'offre Premium (Paramètres → Abonnements)'));
       return false;
     } } catch (e) {}
@@ -4539,8 +4552,17 @@
 
   async function partagerVia(kind) {
     const app = SHARE_MODE === 'app';
+    const envoi = !app && ['whatsapp', 'facebook', 'email', 'sms', 'telegram', 'systeme'].includes(kind);
+    const bloque = !app && ((kind === 'whatsapp' && !hasTier('premium')) || (navigator.onLine === false && kind !== 'sms'));
+    await partagerViaOriginal(kind);
+    if (envoi && !bloque) trialCompterEnvoi();
+  }
+
+  async function partagerViaOriginal(kind) {
+    const app = SHARE_MODE === 'app';
     if (!app && kind === 'whatsapp' && !window.exigerPremium('Envoi par WhatsApp')) return;
     if (!app && (kind === 'pdf' || kind === 'imprimer') && !window.exigerPremium('Impression PDF')) return;
+    if (!app && ['whatsapp', 'facebook', 'email', 'telegram', 'systeme'].includes(kind) && navigator.onLine === false) { acpToast('📶 Connexion internet requise pour envoyer le devis'); return; }
     const enc = encodeURIComponent;
     const web = APP_URL || (/^https?:/.test(location.href) ? location.href : '');
     let txt = app ? appTexte(web) : devisTexte();
