@@ -2120,8 +2120,15 @@
       }
       return { sheets, unplaced: rest.length };
     };
-    const cle = r => [-r.unplaced, -r.sheets.reduce((s, sh) => s + cost({ prix: sh.typePrix }), 0), -r.sheets.length,
-      -r.sheets.reduce((t, sh) => { const ex = new Set(), ey = new Set(); sh.items.forEach(it => { ex.add(Math.round(it.x + it.w)); ey.add(Math.round(it.y + it.h)); }); return t + ex.size + ey.size; }, 0)];
+    // Priorité métier : placer toutes les pièces, réduire d'abord le nombre de plateaux,
+    // puis comparer le coût total et enfin les pertes de matière.
+    const cle = r => {
+      const cout = r.sheets.reduce((sum, sh) => sum + cost({ prix: sh.typePrix }), 0);
+      const surfaceAchetee = r.sheets.reduce((sum, sh) => sum + sh.sheetW * sh.sheetH, 0);
+      const surfaceUtilisee = r.sheets.reduce((sum, sh) => sum + sh.items.reduce((a, it) => a + it.w * it.h, 0), 0);
+      const pertes = surfaceAchetee - surfaceUtilisee;
+      return [-r.unplaced, -r.sheets.length, -cout, -pertes];
+    };
     let best = null, bestKey = null, seed = 777;
     const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     const byArea = (a, b) => (b.w * b.h) - (a.w * a.h);
@@ -2133,7 +2140,7 @@
       if (mieux) { best = r; bestKey = key; }
     };
     [byArea, (a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h), (a, b) => b.h - a.h || b.w - a.w].forEach((o, i) => { if (i === 0 || Date.now() - t0 < 250) essai(pieces.slice().sort(o)); });
-    for (let n = 0; n < 20 && Date.now() - t0 < 300; n++) {
+    for (let n = 0; n < 36 && Date.now() - t0 < 450; n++) {
       const l = pieces.slice().sort(byArea);
       for (let i = l.length - 1; i > 0; i--) if (rnd() < 0.35) { const j = Math.floor(rnd() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
       essai(l);
@@ -2273,6 +2280,25 @@
 
     let piecesArea = 0;
     pieces.forEach(p => piecesArea += p.w * p.h);
+    // Source unique pour le prix : les plateaux réellement retenus par le plan de coupe.
+    const groupesVerre = new Map();
+    sheets.forEach(sh => {
+      const largeur = Number(sh.sheetW || sh.w || 0);
+      const hauteur = Number(sh.sheetH || sh.h || 0);
+      const prix = Number(sh.typePrix != null ? sh.typePrix : prixPourType({ w: largeur, h: hauteur }));
+      const cle = largeur + "x" + hauteur + "|" + prix;
+      const ancien = groupesVerre.get(cle) || { w: largeur, h: hauteur, qty: 0, price: prix, label: sh.typeLabel || (fmt(largeur) + " × " + fmt(hauteur) + " cm") };
+      ancien.qty += 1;
+      groupesVerre.set(cle, ancien);
+    });
+    window._glassPlateGroups = Array.from(groupesVerre.values());
+    window._glassPlateTotal = sheets.length;
+    currentBarresMap["PLATEAUX_VITRE"] = sheets.length;
+    currentBarresMap["PLATEAUX_VITRE_PORTE"] = 0;
+    if (window._prixState) {
+      window._prixState["vitreFen_qty"] = sheets.length;
+      window._prixState["vitreFen_qty_manual"] = false;
+    }
     const placedPiecesCount = pieces.length - unplaced;
     const sheetArea = sheets.reduce((s, sh) => s + (sh.sheetW * sh.sheetH), 0);
     const taux = sheetArea > 0 ? (piecesArea / sheetArea) * 100 : 0;
@@ -2374,6 +2400,7 @@
     document.getElementById('vpCoutMatiere').textContent = fmt(coutMatiere) + ' FCFA';
     document.getElementById('vpCoutPertes').textContent = fmt(coutPertes) + ' FCFA';
     refreshPorteVitreUI(sheets, taux, coutMatiere);
+    if (typeof buildAllPrix === "function") buildAllPrix();
     const nonPlaceesRow = document.getElementById('vpNonPlaceesRow');
     if (nonPlaceesRow) {
       nonPlaceesRow.style.display = unplaced > 0 ? '' : 'none';
@@ -3075,6 +3102,9 @@
     let grandTotal = 0;
     let subtotalBeforeMainOeuvre = 0;
 
+    const glassGroupsForPrice = Array.isArray(window._glassPlateGroups) ? window._glassPlateGroups : [];
+    const glassTotalForPrice = glassGroupsForPrice.reduce((sum, g) => sum + (Number(g.qty) || 0) * (Number(g.price) || 0), 0);
+
     SECTIONS_PRIX.forEach(section => {
       if (skipSection[section.id]) return;
       section.items.forEach(item => {
@@ -3083,7 +3113,9 @@
           ? prixState[item.key + '_qty']
           : (item.autoKey ? (currentBarresMap[item.autoKey] || 0) : 0));
         const prix = prixState[item.key + '_prix'] || 0;
-        subtotalBeforeMainOeuvre += item.noQty ? prix : qty * prix;
+        subtotalBeforeMainOeuvre += item.key === 'vitreFen' && glassGroupsForPrice.length
+          ? glassTotalForPrice
+          : (item.noQty ? prix : qty * prix);
       });
     });
 
@@ -3125,12 +3157,30 @@
           : (autoQty !== null ? autoQty : 0));
         const prix = item.autoPercent ? moVal
           : item.key === 'vitreFen'
-            ? (window._vitreType === 'vip' ? (prixState['vitreFen_320_prix'] ?? prixState['vitreFen_vip_prix'])
-               : window._vitreType === 'q' ? (prixState['vitreFen_112_prix'] ?? 12000)
-               : (prixState['vitreFen_160_prix'] ?? prixState['vitreFen_prix'])) || 0
+            ? (glassGroupsForPrice.length
+                ? (glassTotalForPrice / Math.max(1, Number(window._glassPlateTotal) || 1))
+                : (window._vitreType === 'vip' ? (prixState['vitreFen_320_prix'] ?? prixState['vitreFen_vip_prix'])
+                   : window._vitreType === 'q' ? (prixState['vitreFen_112_prix'] ?? 12000)
+                   : (prixState['vitreFen_160_prix'] ?? prixState['vitreFen_prix'])) || 0)
             : (prixState[item.key + '_prix'] || 0);
-        const subtotal = item.noQty ? prix : qty * prix;
+        const subtotal = item.key === 'vitreFen' && glassGroupsForPrice.length
+          ? glassTotalForPrice
+          : (item.noQty ? prix : qty * prix);
         if (!skipSection[section.id]) grandTotal += subtotal;
+
+        if (item.key === 'vitreFen' && glassGroupsForPrice.length) {
+          glassGroupsForPrice.forEach(g => {
+            const trGlass = document.createElement('tr');
+            trGlass.innerHTML = `
+              <td class="prix-name">${'Plateau verre — ' + g.label}</td>
+              <td><input type="number" min="0" value="${Number(g.qty)||0}" data-glass-group="${g.w}x${g.h}|${g.price}" style="text-align:center;" readonly></td>
+              <td>${fmt(Number(g.price)||0)}</td>
+              <td>${fmt((Number(g.qty)||0)*(Number(g.price)||0))}</td>
+            `;
+            tbody.appendChild(trGlass);
+          });
+          return;
+        }
 
         const tr = document.createElement('tr');
 
@@ -3270,7 +3320,9 @@
       if (!isNaN(raw)) totalSuperficieMm2 += raw;
     });
     const PLATEAU_M2 = window._plateauSurface || 36000;
-    currentBarresMap['PLATEAUX_VITRE'] = totalSuperficieMm2 > 0 ? calcBarsVitre(totalSuperficieMm2 / PLATEAU_M2) : 0;
+    currentBarresMap['PLATEAUX_VITRE'] = Array.isArray(window._glassPlateGroups)
+      ? (Number(window._glassPlateTotal) || 0)
+      : (totalSuperficieMm2 > 0 ? calcBarsVitre(totalSuperficieMm2 / PLATEAU_M2) : 0);
 
     Object.entries(barresMap).forEach(([name, barres]) => {
       currentBarresMap[name] = barres;
@@ -4724,6 +4776,8 @@
       prixPorteAccessoires: cadreCountPorte === 0,
     };
 
+    const glassGroupsForPdf = Array.isArray(window._glassPlateGroups) ? window._glassPlateGroups : [];
+    const glassTotalForPdf = glassGroupsForPdf.reduce((sum, g) => sum + (Number(g.qty) || 0) * (Number(g.price) || 0), 0);
     let subtotalBefore = 0;
     SECTIONS_PRIX.forEach(section => {
       if (SKIP_SECTIONS_PDF[section.id]) return;
@@ -4733,7 +4787,9 @@
           ? prixState[item.key + '_qty']
           : (item.autoKey ? (currentBarresMap[item.autoKey] || 0) : 0));
         const prix = prixState[item.key + '_prix'] || 0;
-        subtotalBefore += item.noQty ? prix : qty * prix;
+        subtotalBefore += item.key === 'vitreFen' && glassGroupsForPdf.length
+          ? glassTotalForPdf
+          : (item.noQty ? prix : qty * prix);
       });
     });
     const extraSubtotalForLabor = (window._customProducts || []).reduce((sum,p)=>sum+(Math.max(0,Number(p.qty)||0)*Math.max(0,Number(p.price)||0)),0);
@@ -4765,6 +4821,16 @@
                : window._vitreType === 'q' ? Number(prixState['vitreFen_112_prix'] ?? 12000)
                : Number(prixState['vitreFen_160_prix'] ?? prixState['vitreFen_prix'] ?? 48000))
             : (prixState[item.key + '_prix'] || 0);
+        if (item.key === 'vitreFen' && glassGroupsForPdf.length) {
+          glassGroupsForPdf.forEach(g => {
+            const qte = Number(g.qty) || 0;
+            const pu = Number(g.price) || 0;
+            const stVerre = qte * pu;
+            grandTotal += stVerre;
+            prixRows += `<tr><td style="padding:5px 8px;">Plateau de verre — ${escHtml(g.label || (g.w + ' × ' + g.h + ' cm'))}</td><td style="text-align:center;padding:5px 8px;">${qte}</td><td style="text-align:right;padding:5px 8px;">${fmt(pu)}</td><td style="text-align:right;padding:5px 8px;font-weight:600;">${fmt(stVerre)}</td></tr>`;
+          });
+          return;
+        }
         const st = (item.noQty || item.autoPercent) ? prix : (Number(qty) * prix);
         grandTotal += st;
         const moLabel = item.autoPercent ? `${moPercent}%` : (prix > 0 ? prix.toLocaleString('fr-FR') : '—');
