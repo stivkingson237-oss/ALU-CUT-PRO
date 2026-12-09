@@ -1384,16 +1384,6 @@
       </div>
     </div>
 
-    <div class="panel" id="panelTarifsPanneaux">
-      <div class="panel-title">Tarifs de référence — Panneaux de verre</div>
-      <div id="prixTarifsPanneauxRows" style="display:grid;gap:10px;">
-        <div style="display:flex;justify-content:space-between;gap:12px;"><span>160 × 225 cm</span><strong id="prixTarif160">48 000 FCFA</strong></div>
-        <div style="display:flex;justify-content:space-between;gap:12px;"><span>320 × 225 cm</span><strong id="prixTarif320">24 000 FCFA</strong></div>
-        <div style="display:flex;justify-content:space-between;gap:12px;"><span>112,6 × 160 cm</span><strong id="prixTarif112">12 000 FCFA</strong></div>
-      </div>
-      <div class="kerf-note" style="margin-top:10px;">Ces prix sont repris automatiquement dans les calculs et les devis PDF. Modification depuis Paramètres → Vitre.</div>
-    </div>
-
   </div>
 
   <div class="tab-panel" id="tab-pdf">
@@ -2358,6 +2348,21 @@
     document.getElementById('vpNbPanneaux').textContent = sheets.length;
     const totalPlateauxEl = document.getElementById('totalPlateaux');
     if (totalPlateauxEl) totalPlateauxEl.textContent = sheets.length;
+    const plateauLabelEl = document.getElementById('plateauLabel');
+    if (plateauLabelEl) {
+      const groupesPanneaux = new Map();
+      sheets.forEach(sheet => {
+        const largeur = Number(sheet.sheetW || sheet.w || 0);
+        const hauteur = Number(sheet.sheetH || sheet.h || 0);
+        const cle = largeur + 'x' + hauteur;
+        groupesPanneaux.set(cle, (groupesPanneaux.get(cle) || 0) + 1);
+      });
+      const detailsPanneaux = Array.from(groupesPanneaux.entries()).map(([cle, quantite]) => {
+        const [largeur, hauteur] = cle.split('x').map(Number);
+        return quantite + ' plateau' + (quantite > 1 ? 'x' : '') + ' — ' + fmt(largeur) + ' × ' + fmt(hauteur) + ' cm';
+      });
+      plateauLabelEl.textContent = detailsPanneaux.join(' · ');
+    }
     document.getElementById('vpTaux').textContent = fmt(taux) + '%';
     document.getElementById('vpPerte').textContent = fmt(perte) + '%';
     document.getElementById('vpSurfaceUtilisee').textContent = fmt(piecesArea) + ' / ' + fmt(sheetArea);
