@@ -1384,6 +1384,16 @@
       </div>
     </div>
 
+    <div class="panel" id="panelTarifsPanneaux">
+      <div class="panel-title">Tarifs de référence — Panneaux de verre</div>
+      <div id="prixTarifsPanneauxRows" style="display:grid;gap:10px;">
+        <div style="display:flex;justify-content:space-between;gap:12px;"><span>160 × 225 cm</span><strong id="prixTarif160">48 000 FCFA</strong></div>
+        <div style="display:flex;justify-content:space-between;gap:12px;"><span>320 × 225 cm</span><strong id="prixTarif320">24 000 FCFA</strong></div>
+        <div style="display:flex;justify-content:space-between;gap:12px;"><span>112,6 × 160 cm</span><strong id="prixTarif112">12 000 FCFA</strong></div>
+      </div>
+      <div class="kerf-note" style="margin-top:10px;">Ces prix sont repris automatiquement dans les calculs et les devis PDF. Modification depuis Paramètres → Vitre.</div>
+    </div>
+
   </div>
 
   <div class="tab-panel" id="tab-pdf">
@@ -3199,6 +3209,15 @@
     grandTotal += renderProduitsSupplementaires();
     prixState.customProducts = window._customProducts;
     document.getElementById('prixTotal').textContent = fmt(grandTotal);
+    const tarifsPanneaux = [
+      ['prixTarif160', Number(prixState['vitreFen_160_prix'] ?? prixState['vitreFen_prix'] ?? 48000)],
+      ['prixTarif320', Number(prixState['vitreFen_320_prix'] ?? prixState['vitreFen_vip_prix'] ?? 24000)],
+      ['prixTarif112', Number(prixState['vitreFen_112_prix'] ?? 12000)]
+    ];
+    tarifsPanneaux.forEach(([id, value]) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = fmt(value) + ' FCFA';
+    });
     if (typeof updatePdfPreview === 'function') updatePdfPreview();
   }
 
