@@ -1177,7 +1177,19 @@
     </div>
 
     <div class="panel">
-      <div class="panel-title">Tableau de pièces — Portes</div>
+      <div class="panel-title">Tableau détaillé des pièces — Portes</div>
+      <div class="grid-wrap">
+        <table class="grid-table">
+          <thead><tr><th>Pièce</th><th>Dimensions (cm)</th><th>Quantité</th></tr></thead>
+          <tbody id="portePiecesSummary">
+            <tr><td colspan="3" style="text-align:center;color:var(--muted);">Saisissez les dimensions d'une porte pour afficher les pièces.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel" style="display:none" aria-hidden="true">
+      <div class="panel-title">Tableau de calcul interne — Portes</div>
       <div class="grid-wrap">
         <table class="grid-table">
           <thead>
@@ -2658,6 +2670,56 @@
     if (typeof updateVitrePanelVisualisation === 'function') updateVitrePanelVisualisation();
   }
 
+  function renderPortePiecesSummary() {
+    const tbody = document.getElementById('portePiecesSummary');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+    const carreaux = document.getElementById('porteCarreauxGlobal');
+    const deduction = (carreaux && carreaux.value === 'avec') ? 6 : 11;
+    let count = 0;
+    const add = (name, dimension, qty) => {
+      if (!dimension || !Number.isFinite(qty) || qty <= 0) return;
+      const tr = document.createElement('tr');
+      [name, dimension, String(qty)].forEach(value => {
+        const td = document.createElement('td');
+        td.textContent = value;
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+      count++;
+    };
+    Array.from(dimRowsPorte.children).forEach((row, idx) => {
+      const L = parseFloat(row.querySelector('.frame-width-porte')?.value);
+      const H = parseFloat(row.querySelector('.frame-height-porte')?.value);
+      const frameQty = Math.max(1, parseInt(row.querySelector('.frame-qty-porte')?.value, 10) || 1);
+      if (!(Number.isFinite(L) && Number.isFinite(H) && L > 0 && H > 0)) return;
+      const f = n => fmt(roundHalf(n));
+      const prefix = dimRowsPorte.children.length > 2 ? 'Porte ' + (idx + 1) + ' — ' : '';
+      const zH = H - deduction, zL = L - 10;
+      const glassH = (H - 11.5 - 4) / 2, glassW = L - 23;
+      add(prefix+'Dormant hauteur', f(H), 2 * frameQty);
+      add(prefix+'Dormant largeur', f(L), 1 * frameQty);
+      add(prefix+'Z-porte hauteur', f(zH), 2 * frameQty);
+      add(prefix+'Z-porte largeur', f(zL), 2 * frameQty);
+      add(prefix+'Traverse 75', f(L - 21), 2 * frameQty);
+      add(prefix+'Parclose hauteur', f(zH), 2 * frameQty);
+      add(prefix+'Parclose largeur', f(zL), 4 * frameQty);
+      if (glassW > 0 && glassH > 0) add(prefix+'Vitre', f(glassW)+' × '+f(glassH), 2 * frameQty);
+      add(prefix+'Couvre-joint hauteur', f(H + 10), 2 * frameQty);
+      add(prefix+'Couvre-joint largeur', f(L + 10), 1 * frameQty);
+    });
+    if (!count) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 3;
+      td.textContent = "Saisissez les dimensions d'une porte pour afficher les pièces.";
+      td.style.textAlign = 'center';
+      td.style.color = 'var(--muted)';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+    }
+  }
+
   function updateGridRowFromDimsPorte(gridRow, widthEl, heightEl) {
     if (!gridRow) return;
     const L = parseFloat(widthEl.value);
@@ -2697,6 +2759,7 @@
       [dormantCell, zPorteCell, tPorteCell, traverse75Cell, pacloseCell,
        couvreCell, vitreCell, vitreHCell].forEach(cell => { cell.value = ''; });
     }
+    renderPortePiecesSummary();
   }
 
   const PORTE_PROFIL_NAMES = ['Dormant Porte', 'Z-porte', 'T-porte', 'Traverse 75', 'Paclose', 'Couvre joint Porte'];
