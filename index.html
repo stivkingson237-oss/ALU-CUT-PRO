@@ -997,7 +997,6 @@
       <button class="stab" data-st="gen" onclick="settingsTab('gen')">Général</button>
       <button class="stab" data-st="abo" onclick="settingsTab('abo')">Abonnements</button>
     </div>
-
     <div class="spane" id="spane-abo">
     <div class="settings-section" id="sectionAbonnements" style="border-top:none;">
       <div class="settings-title">Abonnement</div>
@@ -1060,9 +1059,10 @@
           <div style="padding:14px 16px 4px;">
             <label style="font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;display:block;margin-bottom:6px;">Type de plateau</label>
             <select id="vitreType" style="background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:10px 12px;font-size:0.9rem;width:100%;font-family:'Inter',sans-serif;">
-              <option value="36000_d">160×225 cm — 48 000 FCFA</option>
-              <option value="36000">320×225 cm — 24 000 FCFA</option>
-              <option value="36000_qa">112,5×160 cm — 12 000 FCFA</option>
+              <option value="36000_d">D — 160×225 cm</option>
+              <option value="36000">VIP — 320×225 cm</option>
+              <option value="36000_qa">1/4 A — 112,5×160 cm</option>
+              <option value="36000_qb">1/4 B — 107×160 cm</option>
             </select>
             <div class="kerf-note" id="vitreTypeNote">Plateau : VIP — 320×225 cm</div>
             <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:0.85rem;color:var(--text);cursor:pointer;text-transform:none;letter-spacing:normal;">
@@ -1088,7 +1088,7 @@
     <div class="spane" id="spane-gen">
       <div class="settings-section" style="border-top:none;">
         <div class="settings-title">Projets</div>
-        <div class="proj-bar" style="margin-bottom:8px;"><button type="button" onclick="closeSettings();nouveauProjet()">➕ Nouveau</button><button type="button" data-lock="premium" onclick="closeSettings();sauvegarderProjet()">💾 Sauvegarder</button><button type="button" data-lock="premium" onclick="closeSettings();ouvrirProjets()">📁 Projets</button></div>
+        <div class="proj-bar" style="margin-bottom:8px;"><button type="button" onclick="closeSettings();nouveauProjet()">➕ Nouveau</button><button type="button" data-lock="gold" onclick="closeSettings();sauvegarderProjet()">💾 Sauvegarder</button><button type="button" data-lock="gold" onclick="closeSettings();ouvrirProjets()">📁 Projets</button></div>
         <div class="kerf-note" id="projCur">Projet non sauvegardé</div>
       </div>
       <div class="settings-section">
@@ -1111,9 +1111,9 @@
       </div>
     <div class="settings-section">
       <div class="settings-title">Sauvegardes</div>
-      <button class="settings-btn" data-lock="premium" onclick="genererPDF()">🖨 IMPRIMER / PDF</button>
+      <button class="settings-btn" data-lock="gold" onclick="genererPDF()">🖨 IMPRIMER / PDF</button>
       <button class="settings-btn accent" onclick="partagerDevis()">📤 PARTAGER LE DEVIS</button>
-      <button class="settings-btn" data-lock="premium" onclick="sauvegarderPDF()">💾 ENREGISTRER LE PDF</button>
+      <button class="settings-btn" data-lock="gold" onclick="sauvegarderPDF()">💾 ENREGISTRER LE PDF</button>
       <button class="settings-btn" onclick="sauvegarderDevis()">💾 SAUVEGARDER LES DONNÉES (JSON)</button>
       <button class="settings-btn danger" onclick="confirmerReset()">🗑 RÉINITIALISER</button>
     </div>
@@ -1406,7 +1406,7 @@
         <label>Objet</label>
         <input type="text" id="pdfObjet" placeholder="ex: Fenêtres coulissantes">
       </div>
-      <button class="send-btn" data-lock="premium" onclick="genererPDF()">🖨 IMPRIMER / ENREGISTRER EN PDF</button>
+      <button class="send-btn" data-lock="gold" onclick="genererPDF()">🖨 IMPRIMER / ENREGISTRER EN PDF</button>
     </div>
     <div class="panel">
       <div class="panel-title">Aperçu</div>
@@ -1424,29 +1424,19 @@
 <div class="share-overlay" id="shareOverlay" onclick="if(event.target===this)fermerPartage()">
   <div class="share-sheet">
     <div class="share-head"><span id="shareTitle">📤 Partager le devis</span><button type="button" onclick="fermerPartage()">✕</button></div>
-    <button class="share-primary" data-only="devis" data-needpdf onclick="partagerVia('systeme')">🖼 Envoyer le devis (image)</button>
-    <button class="share-primary" data-only="devis" data-needdl data-lock="premium" style="background:var(--panel-light);border:2px solid var(--accent);color:var(--text);" onclick="partagerVia('pdf')">⬇️ Télécharger / voir le devis</button>
-    <div class="kerf-note" id="sharePdfStatus" data-only="devis" style="margin:-4px 0 12px;text-align:center;"></div>
-    <div class="share-grid">
-      <button class="share-item" data-needpdf data-lock="premium" onclick="partagerVia('whatsapp')"><span class="ic">💬</span>WhatsApp</button>
-      <button class="share-item" data-needpdf onclick="partagerVia('facebook')"><span class="ic">📘</span>Facebook</button>
-      <button class="share-item" data-needpdf onclick="partagerVia('email')"><span class="ic">✉️</span>E-mail</button>
-      <button class="share-item" data-needpdf onclick="partagerVia('sms')"><span class="ic">📱</span>SMS</button>
-      <button class="share-item" data-needpdf onclick="partagerVia('telegram')"><span class="ic">✈️</span>Telegram</button>
-      <button class="share-item" data-needpdf onclick="partagerVia('systeme')"><span class="ic">📎</span><span id="shareOtherLbl">Autres (image)</span></button>
-      <button class="share-item" onclick="partagerVia('copier')"><span class="ic">📋</span>Copier</button>
-      <button class="share-item" data-only="devis" data-lock="premium" onclick="partagerVia('imprimer')"><span class="ic">🖨</span>Imprimer</button>
-    </div>
+    <button class="share-primary" data-only="devis" data-needpdf data-lock="premium" onclick="partagerVia('systeme')">🖼 Envoyer le devis (image)</button>
+    <button class="share-primary" data-only="devis" data-needdl data-lock="gold" style="background:var(--panel-light);border:2px solid var(--accent);color:var(--text);" onclick="partagerVia('pdf')">⬇️ Télécharger / voir le devis</button>
+    <button class="share-primary" data-only="app" style="display:none" onclick="partagerVia('systeme')">📤 Partager l'application</button>
   </div>
 </div>
 <div class="viewer-overlay" id="devisViewer">
   <div class="viewer-bar">
     <button type="button" onclick="fermerViewer()">✕ Fermer</button>
     <span>Devis</span>
-    <button type="button" data-lock="premium" onclick="partagerVia('pdf')">⬇️ PDF</button>
+    <button type="button" data-lock="gold" onclick="partagerVia('pdf')">⬇️ PDF</button>
   </div>
   <div class="viewer-hint">Faites une capture d'écran du devis, ou appuyez longuement dessus pour l'enregistrer ou le partager.</div>
-  <div style="padding:0 12px 10px;"><button type="button" data-lock="premium" onclick="partagerVia('whatsapp')" style="width:100%;background:#25D366;color:#fff;border:none;border-radius:10px;padding:13px;font-weight:700;font-size:.9rem;font-family:inherit;cursor:pointer;">💬 Envoyer sur WhatsApp</button></div>
+  <div style="padding:0 12px 10px;"><button type="button" data-lock="premium" onclick="partagerVia('systeme')" style="width:100%;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:13px;font-weight:700;font-size:.9rem;font-family:inherit;cursor:pointer;">🖼 Envoyer le devis (image)</button></div>
   <div class="viewer-body"><img id="devisViewerImg" alt="Devis" style="display:none"><div id="devisViewerDoc" class="viewer-doc"></div></div>
 </div>
 <div class="acp-toast" id="acpToast"></div>
@@ -1709,18 +1699,31 @@
       </tr>`;
     });
 
-    const groupesPetit = Array.isArray(window._glassPlateGroups) ? window._glassPlateGroups : [];
-    if (groupesPetit.length > 0) {
-      rows += `<tr><td colspan="3" style="background:var(--panel-light);color:var(--accent);font-weight:700;padding:6px 8px;font-size:0.8rem;">Plateaux de verre optimisés</td></tr>`;
-      groupesPetit.forEach(g => {
-        const qte = Number(g.qty) || 0;
-        const prix = Number(g.price) || 0;
-        const total = qte * prix;
-        grandTotal += total;
+    const plateauSurface = window._plateauSurface || 36000;
+    let vitresPetit = [];
+    Array.from(dimRows.children).forEach((row, idx) => {
+      const w = parseFloat(row.querySelector('.frame-width').value) || 0;
+      const h = parseFloat(row.querySelector('.frame-height').value) || 0;
+      if (w > 0 && h > 0) {
+        const vW = w - 15;
+        const vH = h - 15;
+        const surfMm2 = vW * vH;
+        const nbPlateaux = calcBarsVitre(surfMm2 / plateauSurface);
+        if (nbPlateaux <= 0.5) {
+          const prix = Math.floor(surfMm2 * 10 / 1000) * 100;
+          vitresPetit.push({ idx: idx + 1, vW, vH, prix });
+        }
+      }
+    });
+
+    if (vitresPetit.length > 0) {
+      rows += `<tr><td colspan="3" style="background:var(--panel-light);color:var(--accent);font-weight:700;padding:6px 8px;font-size:0.8rem;">Vitres</td></tr>`;
+      vitresPetit.forEach(v => {
+        grandTotal += v.prix;
         rows += `<tr>
-          <td style="padding:5px 8px;color:var(--text);">${escHtml(g.label || (g.w + ' × ' + g.h + ' cm'))}</td>
-          <td style="text-align:center;padding:5px 8px;color:var(--muted);">${qte}</td>
-          <td style="text-align:right;padding:5px 8px;font-weight:600;color:var(--accent);">${fmt(total)}</td>
+          <td style="padding:5px 8px;color:var(--text);">Vitre (${fmt(v.vW)}×${fmt(v.vH)} mm)</td>
+          <td style="text-align:center;padding:5px 8px;color:var(--muted);">1</td>
+          <td style="text-align:right;padding:5px 8px;font-weight:600;color:var(--accent);">${fmt(v.prix)}</td>
         </tr>`;
       });
     }
@@ -1993,8 +1996,7 @@
         if (placed.length > bestCount || (placed.length === bestCount && wasteRatio < bestWasteRatio)) {
           bestCount = placed.length; bestWasteRatio = wasteRatio; bestType = type; bestPlaced = placed; bestNotPlaced = notPlaced;
         }
-      });
-      if (!bestType) break;
+      });      if (!bestType) break;
       const minChuteArea = (bestType.w * bestType.h) * 0.002;
       sheets.push({
         items: bestPlaced,
@@ -2104,15 +2106,8 @@
       }
       return { sheets, unplaced: rest.length };
     };
-    // Priorité métier : placer toutes les pièces, réduire d'abord le nombre de plateaux,
-    // puis comparer le coût total et enfin les pertes de matière.
-    const cle = r => {
-      const cout = r.sheets.reduce((sum, sh) => sum + cost({ prix: sh.typePrix }), 0);
-      const surfaceAchetee = r.sheets.reduce((sum, sh) => sum + sh.sheetW * sh.sheetH, 0);
-      const surfaceUtilisee = r.sheets.reduce((sum, sh) => sum + sh.items.reduce((a, it) => a + it.w * it.h, 0), 0);
-      const pertes = surfaceAchetee - surfaceUtilisee;
-      return [-r.unplaced, -r.sheets.length, -cout, -pertes];
-    };
+    const cle = r => [-r.unplaced, -r.sheets.reduce((s, sh) => s + cost({ prix: sh.typePrix }), 0), -r.sheets.length,
+      -r.sheets.reduce((t, sh) => { const ex = new Set(), ey = new Set(); sh.items.forEach(it => { ex.add(Math.round(it.x + it.w)); ey.add(Math.round(it.y + it.h)); }); return t + ex.size + ey.size; }, 0)];
     let best = null, bestKey = null, seed = 777;
     const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     const byArea = (a, b) => (b.w * b.h) - (a.w * a.h);
@@ -2124,7 +2119,7 @@
       if (mieux) { best = r; bestKey = key; }
     };
     [byArea, (a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h), (a, b) => b.h - a.h || b.w - a.w].forEach((o, i) => { if (i === 0 || Date.now() - t0 < 250) essai(pieces.slice().sort(o)); });
-    for (let n = 0; n < 36 && Date.now() - t0 < 450; n++) {
+    for (let n = 0; n < 20 && Date.now() - t0 < 300; n++) {
       const l = pieces.slice().sort(byArea);
       for (let i = l.length - 1; i > 0; i--) if (rnd() < 0.35) { const j = Math.floor(rnd() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
       essai(l);
@@ -2184,22 +2179,16 @@
 
     const statIds = ['vpNbPanneaux','vpTaux','vpPerte','vpSurfaceUtilisee','vpSurfaceChutes','vpNbCoupes','vpLongueurCoupe','vpLargeurLame','vpTempsEstime','vpCoutMatiere','vpCoutPertes','totalPlateaux'];
     if (pieces.length === 0) {
-      window._glassPlateGroups = [];
-      window._glassPlateTotal = 0;
-      currentBarresMap["PLATEAUX_VITRE"] = 0;
-      currentBarresMap["PLATEAUX_VITRE_PORTE"] = 0;
       wrap.innerHTML = '<div style="color:var(--muted);font-size:0.82rem;">Renseignez des dimensions de fenêtre pour voir le plan de découpe.</div>';
       statIds.forEach(id => { const el = document.getElementById(id); if (el) el.textContent = (id === 'vpTaux' || id === 'vpPerte') ? '0%' : '0'; });
-      if (typeof buildAllPrix === "function") buildAllPrix();
       return;
     }
 
     function prixPourType(bestKeyOrType) {
-      const t = typeof bestKeyOrType === 'string' ? bestKeyOrType : (bestKeyOrType.w === 320 ? 'vip' : (bestKeyOrType.w === 112.6 || bestKeyOrType.w === 112.5 || bestKeyOrType.w === 107) ? 'q' : 'd');
-      const p = window._prixState || {};
-      if (t === 'vip') return Number(p.vitreFen_320_prix ?? p.vitreFen_vip_prix ?? 24000);
-      if (t === 'q') return Number(p.vitreFen_112_prix ?? 12000);
-      return Number(p.vitreFen_160_prix ?? p.vitreFen_prix ?? 48000);
+      const t = typeof bestKeyOrType === 'string' ? bestKeyOrType : (bestKeyOrType.w === 320 ? 'vip' : (bestKeyOrType.w === 112.5 || bestKeyOrType.w === 107) ? 'q' : 'd');
+      if (t === 'vip') return 48000;
+      if (t === 'q') return 10500;
+      return 24000;
     }
 
     const optMixPlateauxEl = document.getElementById('optMixPlateaux');
@@ -2269,25 +2258,6 @@
 
     let piecesArea = 0;
     pieces.forEach(p => piecesArea += p.w * p.h);
-    // Source unique pour le prix : les plateaux réellement retenus par le plan de coupe.
-    const groupesVerre = new Map();
-    sheets.forEach(sh => {
-      const largeur = Number(sh.sheetW || sh.w || 0);
-      const hauteur = Number(sh.sheetH || sh.h || 0);
-      const prix = Number(sh.typePrix != null ? sh.typePrix : prixPourType({ w: largeur, h: hauteur }));
-      const cle = largeur + "x" + hauteur + "|" + prix;
-      const ancien = groupesVerre.get(cle) || { w: largeur, h: hauteur, qty: 0, price: prix, label: sh.typeLabel || (fmt(largeur) + " × " + fmt(hauteur) + " cm") };
-      ancien.qty += 1;
-      groupesVerre.set(cle, ancien);
-    });
-    window._glassPlateGroups = Array.from(groupesVerre.values());
-    window._glassPlateTotal = sheets.length;
-    currentBarresMap["PLATEAUX_VITRE"] = sheets.length;
-    currentBarresMap["PLATEAUX_VITRE_PORTE"] = 0;
-    if (window._prixState) {
-      window._prixState["vitreFen_qty"] = sheets.length;
-      window._prixState["vitreFen_qty_manual"] = false;
-    }
     const placedPiecesCount = pieces.length - unplaced;
     const sheetArea = sheets.reduce((s, sh) => s + (sh.sheetW * sh.sheetH), 0);
     const taux = sheetArea > 0 ? (piecesArea / sheetArea) * 100 : 0;
@@ -2363,21 +2333,6 @@
     document.getElementById('vpNbPanneaux').textContent = sheets.length;
     const totalPlateauxEl = document.getElementById('totalPlateaux');
     if (totalPlateauxEl) totalPlateauxEl.textContent = sheets.length;
-    const plateauLabelEl = document.getElementById('plateauLabel');
-    if (plateauLabelEl) {
-      const groupesPanneaux = new Map();
-      sheets.forEach(sheet => {
-        const largeur = Number(sheet.sheetW || sheet.w || 0);
-        const hauteur = Number(sheet.sheetH || sheet.h || 0);
-        const cle = largeur + 'x' + hauteur;
-        groupesPanneaux.set(cle, (groupesPanneaux.get(cle) || 0) + 1);
-      });
-      const detailsPanneaux = Array.from(groupesPanneaux.entries()).map(([cle, quantite]) => {
-        const [largeur, hauteur] = cle.split('x').map(Number);
-        return quantite + ' plateau' + (quantite > 1 ? 'x' : '') + ' — ' + fmt(largeur) + ' × ' + fmt(hauteur) + ' cm';
-      });
-      plateauLabelEl.textContent = detailsPanneaux.join(' · ');
-    }
     document.getElementById('vpTaux').textContent = fmt(taux) + '%';
     document.getElementById('vpPerte').textContent = fmt(perte) + '%';
     document.getElementById('vpSurfaceUtilisee').textContent = fmt(piecesArea) + ' / ' + fmt(sheetArea);
@@ -2389,7 +2344,6 @@
     document.getElementById('vpCoutMatiere').textContent = fmt(coutMatiere) + ' FCFA';
     document.getElementById('vpCoutPertes').textContent = fmt(coutPertes) + ' FCFA';
     refreshPorteVitreUI(sheets, taux, coutMatiere);
-    if (typeof buildAllPrix === "function") buildAllPrix();
     const nonPlaceesRow = document.getElementById('vpNonPlaceesRow');
     if (nonPlaceesRow) {
       nonPlaceesRow.style.display = unplaced > 0 ? '' : 'none';
@@ -2926,11 +2880,8 @@
     'montantChicane_prix': 10,
     'traverses_prix': 12200,
     'couvreJoint_prix': 4500,
-    'vitreFen_prix': 48000,
-    'vitreFen_160_prix': 48000,
-    'vitreFen_vip_prix': 24000,
-    'vitreFen_320_prix': 24000,
-    'vitreFen_112_prix': 12000,
+    'vitreFen_prix': 24000,
+    'vitreFen_vip_prix': 48000,
     'serrures_prix': 1500,
     'joinsVitrage_prix': 300,
     'jointBrousse_prix': 10000,
@@ -3044,20 +2995,17 @@
     // accessories, custom products, other costs (transport/labour), small-job adjustment, grand total.
     const prixTab = document.getElementById('tab-prix');
     if (prixTab) {
-      const nodes = ['panelProduitsSupplementaires','panelPrixAutres','panelPetitChantier','panelPrixTotal']
-        .map(id => document.getElementById(id)).filter(Boolean);
+      const nodes = ['panelProduitsSupplementaires','panelPrixAutres','panelPetitChantier','panelPrixTotal']        .map(id => document.getElementById(id)).filter(Boolean);
       const anchor = document.getElementById('panelPrixAccessoires');
       if (anchor && anchor.parentNode === prixTab) {
         let cursor = anchor;
         nodes.forEach(node => { if (node.parentNode === prixTab) { cursor.after(node); cursor = node; } });
       }
     }
-    currentBarresMap['PLATEAUX_VITRE_PORTE'] = Array.isArray(window._glassPlateGroups) ? 0 : doorGlassPlateaux();
+    currentBarresMap['PLATEAUX_VITRE_PORTE'] = doorGlassPlateaux();
     if (!prixState['vitrePorte_manual']) {
-      prixState['vitrePorte_prix'] = window._vitreType === 'vip'
-        ? Number(prixState['vitreFen_320_prix'] ?? prixState['vitreFen_vip_prix'] ?? 24000)
-        : window._vitreType === 'q' ? Number(prixState['vitreFen_112_prix'] ?? 12000)
-        : Number(prixState['vitreFen_160_prix'] ?? prixState['vitreFen_prix'] ?? 48000);
+      prixState['vitrePorte_prix'] = (window._vitreType === 'vip' ? prixState['vitreFen_vip_prix']
+        : window._vitreType === 'q' ? 10500 : prixState['vitreFen_prix']) || 0;
     }
     const portePlateaux = currentBarresMap['PLATEAUX_VITRE_PORTE'] || 0;
     const portePlateauPrice = prixState['vitrePorte_prix'] || 0;
@@ -3091,9 +3039,6 @@
     let grandTotal = 0;
     let subtotalBeforeMainOeuvre = 0;
 
-    const glassGroupsForPrice = Array.isArray(window._glassPlateGroups) ? window._glassPlateGroups : [];
-    const glassTotalForPrice = glassGroupsForPrice.reduce((sum, g) => sum + (Number(g.qty) || 0) * (Number(g.price) || 0), 0);
-
     SECTIONS_PRIX.forEach(section => {
       if (skipSection[section.id]) return;
       section.items.forEach(item => {
@@ -3102,9 +3047,7 @@
           ? prixState[item.key + '_qty']
           : (item.autoKey ? (currentBarresMap[item.autoKey] || 0) : 0));
         const prix = prixState[item.key + '_prix'] || 0;
-        subtotalBeforeMainOeuvre += item.key === 'vitreFen' && glassGroupsForPrice.length
-          ? glassTotalForPrice
-          : (item.noQty ? prix : qty * prix);
+        subtotalBeforeMainOeuvre += item.noQty ? prix : qty * prix;
       });
     });
 
@@ -3146,30 +3089,12 @@
           : (autoQty !== null ? autoQty : 0));
         const prix = item.autoPercent ? moVal
           : item.key === 'vitreFen'
-            ? (glassGroupsForPrice.length
-                ? (glassTotalForPrice / Math.max(1, Number(window._glassPlateTotal) || 1))
-                : (window._vitreType === 'vip' ? (prixState['vitreFen_320_prix'] ?? prixState['vitreFen_vip_prix'])
-                   : window._vitreType === 'q' ? (prixState['vitreFen_112_prix'] ?? 12000)
-                   : (prixState['vitreFen_160_prix'] ?? prixState['vitreFen_prix'])) || 0)
+            ? (window._vitreType === 'vip' ? prixState['vitreFen_vip_prix']
+               : window._vitreType === 'q' ? 10500
+               : prixState['vitreFen_prix']) || 0
             : (prixState[item.key + '_prix'] || 0);
-        const subtotal = item.key === 'vitreFen' && glassGroupsForPrice.length
-          ? glassTotalForPrice
-          : (item.noQty ? prix : qty * prix);
+        const subtotal = item.noQty ? prix : qty * prix;
         if (!skipSection[section.id]) grandTotal += subtotal;
-
-        if (item.key === 'vitreFen' && glassGroupsForPrice.length) {
-          glassGroupsForPrice.forEach(g => {
-            const trGlass = document.createElement('tr');
-            trGlass.innerHTML = `
-              <td class="prix-name">${'Plateau verre — ' + g.label}</td>
-              <td><input type="number" min="0" value="${Number(g.qty)||0}" data-glass-group="${g.w}x${g.h}|${g.price}" style="text-align:center;" readonly></td>
-              <td>${fmt(Number(g.price)||0)}</td>
-              <td>${fmt((Number(g.qty)||0)*(Number(g.price)||0))}</td>
-            `;
-            tbody.appendChild(trGlass);
-          });
-          return;
-        }
 
         const tr = document.createElement('tr');
 
@@ -3253,15 +3178,6 @@
     grandTotal += renderProduitsSupplementaires();
     prixState.customProducts = window._customProducts;
     document.getElementById('prixTotal').textContent = fmt(grandTotal);
-    const tarifsPanneaux = [
-      ['prixTarif160', Number(prixState['vitreFen_160_prix'] ?? prixState['vitreFen_prix'] ?? 48000)],
-      ['prixTarif320', Number(prixState['vitreFen_320_prix'] ?? prixState['vitreFen_vip_prix'] ?? 24000)],
-      ['prixTarif112', Number(prixState['vitreFen_112_prix'] ?? 12000)]
-    ];
-    tarifsPanneaux.forEach(([id, value]) => {
-      const el = document.getElementById(id);
-      if (el) el.textContent = fmt(value) + ' FCFA';
-    });
     if (typeof updatePdfPreview === 'function') updatePdfPreview();
   }
 
@@ -3309,9 +3225,7 @@
       if (!isNaN(raw)) totalSuperficieMm2 += raw;
     });
     const PLATEAU_M2 = window._plateauSurface || 36000;
-    currentBarresMap['PLATEAUX_VITRE'] = Array.isArray(window._glassPlateGroups)
-      ? (Number(window._glassPlateTotal) || 0)
-      : (totalSuperficieMm2 > 0 ? calcBarsVitre(totalSuperficieMm2 / PLATEAU_M2) : 0);
+    currentBarresMap['PLATEAUX_VITRE'] = totalSuperficieMm2 > 0 ? calcBarsVitre(totalSuperficieMm2 / PLATEAU_M2) : 0;
 
     Object.entries(barresMap).forEach(([name, barres]) => {
       currentBarresMap[name] = barres;
@@ -3357,9 +3271,10 @@
   document.getElementById('pdfObjet').addEventListener('input', updatePdfPreview);
 
   const VITRE_TYPES = {
-    '36000':    { label: 'Panneau — 320×225 cm',    surface: 72000, w: 320,   h: 225 },
-    '36000_d':  { label: 'Panneau — 160×225 cm',    surface: 36000, w: 160,   h: 225 },
-    '36000_qa': { label: 'Panneau — 112,5×160 cm',  surface: 18000, w: 112.5, h: 160 },
+    '36000':    { label: 'VIP — 320×225 cm',    surface: 72000, w: 320,   h: 225 },
+    '36000_d':  { label: 'D — 160×225 cm',      surface: 36000, w: 160,   h: 225 },
+    '36000_qa': { label: '1/4 A — 112,5×160 cm', surface: 18000, w: 112.5, h: 160 },
+    '36000_qb': { label: '1/4 B — 107×160 cm',   surface: 17120, w: 107,   h: 160 },
   };
   window._plateauSurface = 36000;
   window._plateauDims = { w: 160, h: 225 };
@@ -3374,10 +3289,9 @@
     window._vitreType = vitreTypeEl.value === '36000' ? 'vip'
       : (vitreTypeEl.value === '36000_qa' || vitreTypeEl.value === '36000_qb') ? 'q' : 'd';
     if (window._prixState) {
-      if (window._vitreType === 'vip') window._prixState['vitreFen_prix'] = Number(window._prixState['vitreFen_320_prix'] ?? 24000);
-      else if (window._vitreType === 'q') window._prixState['vitreFen_prix'] = Number(window._prixState['vitreFen_112_prix'] ?? 12000);
-      else window._prixState['vitreFen_prix'] = Number(window._prixState['vitreFen_160_prix'] ?? 48000);
-      window._prixState['vitrePorte_manual'] = false;
+      if (window._vitreType === 'vip') window._prixState['vitreFen_prix'] = 48000;
+      else if (window._vitreType === 'q') window._prixState['vitreFen_prix'] = 10500;
+      else window._prixState['vitreFen_prix'] = 24000;
     }
     if (window._prixState) window._prixState['vitrePorte_manual'] = false;
     vitreTypeNote.textContent = `Plateau : ${type.label}`;
@@ -3736,13 +3650,13 @@
     if (el) el.textContent = p ? '📁 Projet en cours : ' + p.nom : 'Projet non sauvegardé';
   }
   function sauvegarderProjet() {
-    if (!window.exigerPremium('Sauvegarde des projets')) return;
+    if (!window.exigerGold('Sauvegarde des projets')) return;
     const ex = projList().find(x => x.id === localStorage.getItem(CUR_KEY));
     const def = (ex && ex.nom) || document.getElementById('pdfClient').value || '';
     projModal('<div class="share-head"><span>💾 Sauvegarder le projet</span><button type="button" onclick="fermerProj()">✕</button></div><label class="abo-label">Nom du client</label><input type="text" id="projNom" value="' + projEsc(def) + '" placeholder="Ex : M. Dupont"><button class="share-primary" style="margin-top:14px" onclick="confirmerSauvegarde()">Enregistrer</button>');
   }
   function confirmerSauvegarde() {
-    if (!window.exigerPremium('Sauvegarde des projets')) return;
+    if (!window.exigerGold('Sauvegarde des projets')) return;
     const nom = document.getElementById('projNom').value.trim();
     if (!nom) { acpToast('Entrez le nom du client'); return; }
     const pc = document.getElementById('pdfClient'); pc.value = nom; pc.dispatchEvent(new Event('input', { bubbles: true }));
@@ -3756,13 +3670,13 @@
   }
   function viderProjet() { window._noSave = true; try { localStorage.removeItem('devisAlu_session'); localStorage.removeItem(CUR_KEY); } catch (e) {} location.reload(); }
   function ouvrirProjets() {
-    if (!window.exigerPremium('Liste des projets')) return;
+    if (!window.exigerGold('Liste des projets')) return;
     const l = projList().sort((a, b) => b.t - a.t), cur = localStorage.getItem(CUR_KEY);
     const rows = l.length ? l.map(p => '<div style="display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)"><div style="flex:1;min-width:0"><div style="font-weight:700">' + projEsc(p.nom) + (p.id === cur ? ' <span style="color:var(--accent);font-size:.7rem">• en cours</span>' : '') + '</div><div class="kerf-note" style="margin:2px 0 0">' + new Date(p.t).toLocaleDateString('fr-FR') + (p.total ? ' · ' + projEsc(p.total) + ' FCFA' : '') + '</div></div><button class="op-btn" style="width:auto;padding:9px 12px" onclick="ouvrirProjet(\'' + p.id + '\')">Ouvrir</button><button class="op-btn" style="width:auto;padding:9px 12px" onclick="supprimerProjet(\'' + p.id + '\')">🗑</button></div>').join('') : '<div class="kerf-note" style="text-align:center;padding:20px 0">Aucun projet sauvegardé.</div>';
     projModal('<div class="share-head"><span>📁 Projets (' + l.length + ')</span><button type="button" onclick="fermerProj()">✕</button></div>' + rows);
   }
   function ouvrirProjet(id) {
-    if (!window.exigerPremium('Liste des projets')) return;
+    if (!window.exigerGold('Liste des projets')) return;
     const p = projList().find(x => x.id === id); if (!p) return;
     window._noSave = true;
     try { localStorage.setItem('devisAlu_session', JSON.stringify(p.data)); localStorage.setItem(CUR_KEY, id); } catch (e) {}
@@ -4080,8 +3994,7 @@
   }
 
   async function payVerifier(p, manuel) {
-    clearTimeout(_payPoll);
-    try {
+    clearTimeout(_payPoll);    try {
       const j = await (await fetch(PAY_API + '/api/status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sid: p.sid, plan: p.plan, ticket: p.ticket }) })).json();
       if (j.state === 'paid') return paySucces(p, j);
       if (j.state === 'failed') { try { localStorage.removeItem('acp_pay_pending'); } catch (e) {} return payEchec(); }
@@ -4278,9 +4191,7 @@
       visPorte_prix:'Vis (porte, unité)'
     };
     const PRIX_VITRE = {
-      vitreFen_160_prix:'Panneau 160×225 cm',
-      vitreFen_320_prix:'Panneau 320×225 cm',
-      vitreFen_112_prix:'Panneau 112,5×160 cm'
+      vitreFen_prix:'Plateaux de vitre'
     };
 
     function addRow(container, key, label) {
@@ -4478,9 +4389,9 @@
   function setShareMode(m) {
     SHARE_MODE = m;
     document.getElementById('shareTitle').textContent = m === 'app' ? "📤 Partager l'application" : '📤 Partager le devis';
-    document.getElementById('shareOtherLbl').textContent = m === 'app' ? 'Autres' : 'Autres (image)';
-    document.querySelectorAll('#shareOverlay [data-only="devis"]').forEach(b => { b.style.display = m === 'app' ? 'none' : ''; });
-    if (m === 'app') { document.querySelectorAll('#shareOverlay [data-needpdf],#shareOverlay [data-needdl]').forEach(x => { x.disabled = false; x.style.opacity = ''; }); const st = document.getElementById('sharePdfStatus'); if (st) st.textContent = ''; }
+        document.querySelectorAll('#shareOverlay [data-only="devis"]').forEach(b => { b.style.display = m === 'app' ? 'none' : ''; });
+    document.querySelectorAll('#shareOverlay [data-only="app"]').forEach(b => { b.style.display = m === 'app' ? '' : 'none'; });
+    if (m === 'app') { document.querySelectorAll('#shareOverlay [data-needpdf],#shareOverlay [data-needdl]').forEach(x => { x.disabled = false; x.style.opacity = ''; }); }
     document.getElementById('shareOverlay').classList.add('open');
   }
   function appTexte(web) {
@@ -4504,17 +4415,7 @@
   }
 
   let _pdfCache = { key: '', blob: null, url: null, pdf: null, pdfUrl: null, done: false };
-  function renderPdfStatus() {
-    const st = document.getElementById('sharePdfStatus'); if (!st) return;
-    const h = [];
-    h.push(_pdfCache.blob
-      ? '✅ Image prête — <a href="#" onclick="ouvrirViewer();return false;" style="color:var(--accent);">voir</a> · <a href="#" onclick="enregistrerFichier(_pdfCache.blob, devisNomImage());return false;" style="color:var(--accent);">enregistrer</a>'
-      : 'Image indisponible (hors connexion)');
-    h.push(_pdfCache.done
-      ? (_pdfCache.pdf ? '✅ PDF prêt — <a href="#" onclick="enregistrerFichier(_pdfCache.pdf, devisNomFichier());return false;" style="color:var(--accent);">télécharger</a>' : 'PDF indisponible (hors connexion)')
-      : '⏳ PDF en préparation…');
-    st.innerHTML = h.join('<br>');
-  }
+  function renderPdfStatus() { /* message d'état supprimé */ }
   function lancerPrepPdf() {
     const st = document.getElementById('sharePdfStatus');
     const imgBtns = document.querySelectorAll('#shareOverlay [data-needpdf]');
@@ -4524,7 +4425,6 @@
     if (_pdfCache.key === key && _pdfCache.done) { setBusy(imgBtns, false); setBusy(pdfBtns, false); renderPdfStatus(); return; }
     _pdfCache = { key, blob: null, url: null, pdf: null, pdfUrl: null, done: false };
     setBusy(imgBtns, true); setBusy(pdfBtns, true);
-    if (st) st.textContent = '⏳ Préparation du devis…';
     (async () => {
       try {
         const img = await devisImageBlob();
@@ -4545,6 +4445,38 @@
     })();
   }
 
+  function blobVersBase64(blob) {
+    return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
+  }
+  // Partage natif de l'image : Web Share, puis plugins natifs (Cordova / Capacitor) si l'APK en contient
+  async function partageNatifImage(blob, objet, intro) {
+    const file = new File([blob], devisNomImage(), { type: 'image/png', lastModified: Date.now() });
+    try {
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: objet, text: intro });
+        return true;
+      }
+    } catch (e) { if (e && e.name === 'AbortError') return 'cancelled'; console.warn('Web Share:', e); }
+    try {
+      const sx = window.plugins && window.plugins.socialsharing;
+      if (sx && sx.shareWithOptions) {
+        const b64 = await blobVersBase64(blob);
+        await new Promise((ok, ko) => sx.shareWithOptions({ message: intro, subject: objet, files: ['data:image/png;base64,' + b64] }, ok, ko));
+        return true;
+      }
+    } catch (e) { console.warn('SocialSharing:', e); }
+    try {
+      const P = window.Capacitor && window.Capacitor.Plugins;
+      if (P && P.Share && P.Filesystem) {
+        const b64 = await blobVersBase64(blob);
+        const w = await P.Filesystem.writeFile({ path: devisNomImage(), data: b64, directory: 'CACHE' });
+        await P.Share.share({ title: objet, text: intro, url: w.uri, dialogTitle: 'Envoyer le devis' });
+        return true;
+      }
+    } catch (e) { if (e && /cancel/i.test(String(e.message || e))) return 'cancelled'; console.warn('Capacitor Share:', e); }
+    return false;
+  }
+
   async function envoyerPdf(objet, intro) {
     // Toujours utiliser une image correspondant exactement au devis affiché.
     const key = buildPdfHtml();
@@ -4557,32 +4489,15 @@
       _pdfCache.key = key;
       _pdfCache.url = URL.createObjectURL(blob);
     }
-    const file = new File([blob], devisNomImage(), { type: 'image/png', lastModified: Date.now() });
-    if (navigator.share && navigator.canShare) {
-      try {
-        if (navigator.canShare({ files: [file] })) {
-          await navigator.share({ files: [file], title: objet, text: intro });
-          return true;
-        }
-      } catch (e) {
-        if (e && e.name === 'AbortError') return 'cancelled';
-        console.warn('Partage natif du PNG indisponible:', e);
-      }
-    }
-    // Repli fiable sur Android : enregistrer le PNG, puis l'utilisateur peut le joindre.
-    try {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = devisNomImage(); a.type = 'image/png';
-      a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-      acpToast('Visuel PNG généré et téléchargé. Ouvrez WhatsApp puis joignez cette image.');
-      return 'downloaded';
-    } catch (e) {
-      console.error('Téléchargement PNG impossible:', e);
-    }
-    acpToast('Le PNG est prêt, mais le partage direct n’est pas pris en charge par ce navigateur.');
-    return false;
+    const r = await partageNatifImage(blob, objet, intro);
+    if (r) return r;
+    // Repli : le téléphone ne propose pas le partage direct -> on affiche l'image du devis
+    // (appui long = enregistrer / partager) et on tente aussi de l'enregistrer.
+    try { await enregistrerFichier(blob, devisNomImage()); } catch (e) {}
+    fermerPartage();
+    ouvrirViewer();
+    acpToast('Partage direct indisponible sur ce téléphone : appuyez longuement sur l’image pour l’envoyer.');
+    return 'viewer';
   }
 
   function partagerDevis() {
@@ -4613,6 +4528,16 @@
     return true;
   };
 
+  // PDF + sauvegarde des projets : offre Gold (Premium inclut Gold)
+  window.exigerGold = function (fonction) {
+    try { if (typeof hasTier === 'function' && !hasTier('gold')) {
+      if (TRIAL_USED >= TRIAL_MAX && getPaidTier() === 'standard' && typeof ouvrirPaiement === 'function') { acpToast('🔒 Essai gratuit terminé — abonnez-vous pour continuer'); ouvrirPaiement('gold'); return false; }
+      acpToast('🔒 ' + fonction + ' : réservé à l\'offre Gold (Paramètres → Abonnements)');
+      return false;
+    } } catch (e) {}
+    return true;
+  };
+
   // Ouvre un lien externe de façon fiable (popup bloquée, iframe, Safari après un await…)
   function ouvrirLien(url, texteSecours) {
     let w = null;
@@ -4627,24 +4552,23 @@
 
   async function partagerVia(kind) {
     const app = SHARE_MODE === 'app';
-    const envoi = !app && ['whatsapp', 'facebook', 'email', 'sms', 'telegram', 'systeme'].includes(kind);
-    const bloque = !app && ((kind === 'whatsapp' && !hasTier('premium')) || (navigator.onLine === false && kind !== 'sms'));
+    const envoi = !app && kind === 'systeme';
+    const bloque = !app && ((kind === 'systeme' && !hasTier('premium')) || (kind === 'pdf') || (navigator.onLine === false && kind !== 'sms'));
     await partagerViaOriginal(kind);
     if (envoi && !bloque) trialCompterEnvoi();
   }
 
   async function partagerViaOriginal(kind) {
     const app = SHARE_MODE === 'app';
-    if (!app && kind === 'whatsapp' && !window.exigerPremium('Envoi par WhatsApp')) return;
-    if (!app && (kind === 'pdf' || kind === 'imprimer') && !window.exigerPremium('Impression PDF')) return;
-    if (!app && ['whatsapp', 'facebook', 'email', 'telegram', 'systeme'].includes(kind) && navigator.onLine === false) { acpToast('📶 Connexion internet requise pour envoyer le devis'); return; }
+    if (!app && kind === 'systeme' && !window.exigerPremium('Envoi du devis en image')) return;
+    if (!app && (kind === 'pdf' || kind === 'imprimer') && !window.exigerGold('Devis en PDF')) return;
     const enc = encodeURIComponent;
     const web = APP_URL || (/^https?:/.test(location.href) ? location.href : '');
     let txt = app ? appTexte(web) : devisTexte();
     const objet = app ? 'Alu Cut Pro' : 'Devis aluminium' + (((document.getElementById('pdfClient') || {}).value) ? ' — ' + document.getElementById('pdfClient').value : '');
     const clientNom = ((document.getElementById('pdfClient') || {}).value || '').trim();
     const intro = 'Devis aluminium' + (clientNom ? ' pour ' + clientNom : '') + ' — voir le devis ci-joint.';
-    if (!app && ['whatsapp', 'facebook', 'email', 'sms', 'telegram'].includes(kind)) {
+    if (false) {
       const r = await envoyerPdf(objet, intro);
       if (r === true || r === 'cancelled' || r === 'downloaded' || r === 'copied') { fermerPartage(); return; }
       // Ne jamais basculer vers un partage WhatsApp texte si la création PNG a échoué.
@@ -4686,13 +4610,10 @@
       return;
     }
     else if (kind === 'systeme') {
-      const blob = _pdfCache.blob || (acpToast("Préparation de l'image…"), await devisImageBlob());
-      const file = blob ? new File([blob], devisNomImage(), { type: 'image/png' }) : null;
-      try {
-        if (file && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: objet, text: intro }); return; }
-        if (navigator.share) { await navigator.share({ title: objet, text: txt }); return; }
-      } catch (e) { if (e && e.name === 'AbortError') return; }
-      acpToast('Partage système indisponible — texte copié'); await copierTexte(txt); return;
+      const r = await envoyerPdf(objet, intro);
+      if (r === false) acpToast('Le devis n’a pas pu être converti en image. Réessayez.');
+      else if (r === true || r === 'cancelled') fermerPartage();
+      return;
     }
     if (kind !== 'copier' && kind !== 'pdf' && kind !== 'systeme') fermerPartage();
   }
@@ -4765,8 +4686,6 @@
       prixPorteAccessoires: cadreCountPorte === 0,
     };
 
-    const glassGroupsForPdf = Array.isArray(window._glassPlateGroups) ? window._glassPlateGroups : [];
-    const glassTotalForPdf = glassGroupsForPdf.reduce((sum, g) => sum + (Number(g.qty) || 0) * (Number(g.price) || 0), 0);
     let subtotalBefore = 0;
     SECTIONS_PRIX.forEach(section => {
       if (SKIP_SECTIONS_PDF[section.id]) return;
@@ -4776,9 +4695,7 @@
           ? prixState[item.key + '_qty']
           : (item.autoKey ? (currentBarresMap[item.autoKey] || 0) : 0));
         const prix = prixState[item.key + '_prix'] || 0;
-        subtotalBefore += item.key === 'vitreFen' && glassGroupsForPdf.length
-          ? glassTotalForPdf
-          : (item.noQty ? prix : qty * prix);
+        subtotalBefore += item.noQty ? prix : qty * prix;
       });
     });
     const extraSubtotalForLabor = (window._customProducts || []).reduce((sum,p)=>sum+(Math.max(0,Number(p.qty)||0)*Math.max(0,Number(p.price)||0)),0);
@@ -4804,22 +4721,7 @@
             qty = prixState[item.key + '_qty'];
           }
         }
-        const prix = item.autoPercent ? mainOeuvreVal
-          : item.key === 'vitreFen'
-            ? (window._vitreType === 'vip' ? Number(prixState['vitreFen_320_prix'] ?? prixState['vitreFen_vip_prix'] ?? 24000)
-               : window._vitreType === 'q' ? Number(prixState['vitreFen_112_prix'] ?? 12000)
-               : Number(prixState['vitreFen_160_prix'] ?? prixState['vitreFen_prix'] ?? 48000))
-            : (prixState[item.key + '_prix'] || 0);
-        if (item.key === 'vitreFen' && glassGroupsForPdf.length) {
-          glassGroupsForPdf.forEach(g => {
-            const qte = Number(g.qty) || 0;
-            const pu = Number(g.price) || 0;
-            const stVerre = qte * pu;
-            grandTotal += stVerre;
-            prixRows += `<tr><td style="padding:5px 8px;">Plateau de verre — ${escHtml(g.label || (g.w + ' × ' + g.h + ' cm'))}</td><td style="text-align:center;padding:5px 8px;">${qte}</td><td style="text-align:right;padding:5px 8px;">${fmt(pu)}</td><td style="text-align:right;padding:5px 8px;font-weight:600;">${fmt(stVerre)}</td></tr>`;
-          });
-          return;
-        }
+        const prix = item.autoPercent ? mainOeuvreVal : (prixState[item.key + '_prix'] || 0);
         const st = (item.noQty || item.autoPercent) ? prix : (Number(qty) * prix);
         grandTotal += st;
         const moLabel = item.autoPercent ? `${moPercent}%` : (prix > 0 ? prix.toLocaleString('fr-FR') : '—');
@@ -4896,14 +4798,21 @@
         petitRows += `<tr><td style="padding:5px 8px;">${a.name}</td><td style="text-align:center;padding:5px 8px;">${a.qty}</td><td></td><td style="text-align:right;padding:5px 8px;font-weight:600;">${st>0?fmt(st):'—'}</td></tr>`;
       });
 
-      if (glassGroupsForPdf.length) {
-        petitRows += `<tr><td colspan="4" style="background:#f0f0f0;font-weight:700;padding:6px 8px;">Plateaux de verre optimisés</td></tr>`;
-        glassGroupsForPdf.forEach(g => {
-          const qte = Number(g.qty) || 0;
-          const pu = Number(g.price) || 0;
-          const total = qte * pu;
-          petitTotal += total;
-          petitRows += `<tr><td style="padding:5px 8px;">${escHtml(g.label || (g.w + ' × ' + g.h + ' cm'))}</td><td style="text-align:center;padding:5px 8px;">${qte}</td><td style="text-align:right;padding:5px 8px;">${fmt(pu)}</td><td style="text-align:right;padding:5px 8px;font-weight:600;">${fmt(total)}</td></tr>`;
+      const dr = document.getElementById('dimRows');
+      if (dr) {
+        petitRows += `<tr><td colspan="4" style="background:#f0f0f0;font-weight:700;padding:6px 8px;">Vitres</td></tr>`;
+        Array.from(dr.children).forEach(row => {
+          const w = parseFloat(row.querySelector('.frame-width').value)||0;
+          const h = parseFloat(row.querySelector('.frame-height').value)||0;
+          if (w>0 && h>0) {
+            const vW=w-15, vH=h-15;
+            const surf=vW*vH;
+            if (calcBarsVitre(surf/plateauSurface)<=0.5) {
+              const vp = Math.floor(surf*10/1000)*100;
+              petitTotal += vp;
+              petitRows += `<tr><td style="padding:5px 8px;">Vitre (${fmt(vW)}×${fmt(vH)} mm)</td><td style="text-align:center;padding:5px 8px;">1</td><td></td><td style="text-align:right;padding:5px 8px;font-weight:600;">${fmt(vp)}</td></tr>`;
+            }
+          }
         });
       }
 
@@ -4940,7 +4849,7 @@
   }
 
   function genererPDF() {
-    if (!window.exigerPremium('Impression PDF')) return;
+    if (!window.exigerGold('Impression PDF')) return;
     const content = buildPdfHtml();
     const preview = document.getElementById('pdfPreview');
     if (preview) preview.innerHTML = content;
