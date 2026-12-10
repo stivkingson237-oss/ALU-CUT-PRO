@@ -1189,8 +1189,8 @@
               <th>Traverse 75</th>
               <th>Paclose</th>
               <th>Couvre joint</th>
-              <th>Vitre L</th>
-              <th>Vitre H</th>
+              <th>Vitre (L × H)</th>
+              <th style="display:none">Vitre H (interne)</th>
             </tr>
           </thead>
           <tbody id="gridBodyPorte"></tbody>
@@ -2561,9 +2561,10 @@
     for (let i = 1; i < PORTE_COLS; i++) {
       const td = document.createElement('td');
       const input = document.createElement('input');
-      input.type = 'number';
+      input.type = (i === 7) ? 'text' : 'number';
       input.step = 'any';
       input.readOnly = true;
+      if (i === 8) td.style.display = 'none';
       td.appendChild(input);
       tr.appendChild(td);
     }
@@ -2662,9 +2663,7 @@
     const L = parseFloat(widthEl.value);
     const H = parseFloat(heightEl.value);
     const carreauxGlobal = document.getElementById('porteCarreauxGlobal');
-    const battantGlobal = document.getElementById('porteBattantGlobal');
     const deduction = (carreauxGlobal && carreauxGlobal.value === 'avec') ? 6 : 11;
-    const battantType = battantGlobal ? battantGlobal.value : 'double';
 
     const dormantCell = getCell(gridRow, 1);
     const zPorteCell = getCell(gridRow, 2);
@@ -2672,52 +2671,32 @@
     const traverse75Cell = getCell(gridRow, 4);
     const pacloseCell = getCell(gridRow, 5);
     const couvreCell = getCell(gridRow, 6);
-    const vitreLCell = getCell(gridRow, 7);
+    const vitreCell = getCell(gridRow, 7);
     const vitreHCell = getCell(gridRow, 8);
 
-    if (!isNaN(L) && !isNaN(H)) {
-      dormantCell.value = roundHalf(H * 2 + L);
-      couvreCell.value = roundHalf((H + 10) * 2 + (L + 10));
+    if (Number.isFinite(L) && Number.isFinite(H) && L > 0 && H > 0) {
+      // Totaux de coupe par cadre, en cm : les quantités sont intégrées
+      // dans les longueurs pour conserver le calcul des barres existant.
+      const zHauteur = H - deduction;
+      const zLargeur = L - 10;
+      const traverse = L - 21;
+      const vitreHauteur = (H - 11.5 - 4) / 2;
+      const vitreLargeur = L - 23;
 
-      if (battantType === 'double') {
-        const EP = 5;
-        const zUnit = H - deduction - EP;
-        const largeurBattant = L - 10;
-        zPorteCell.value = roundHalf(zUnit * 3 + largeurBattant);
-        tPorteCell.value = roundHalf(zUnit);
-        pacloseCell.value = roundHalf(zUnit * 4 + (largeurBattant - 24));
-        traverse75Cell.value = roundHalf((largeurBattant - 24) * 2);
-        vitreLCell.value = roundHalf(largeurBattant - 24);
-        vitreHCell.value = roundHalf(zUnit);
-      } else if (battantType === 'int') {
-        const EP = 5;
-        const zUnit = H - deduction - EP - deduction;
-        const largeurBattant = L - 10;
-        zPorteCell.value = roundHalf(zUnit * 2 + largeurBattant);
-        tPorteCell.value = '';
-        traverse75Cell.value = roundHalf((L - 20) * 2);
-        pacloseCell.value = roundHalf((L - 20) * 2 + (H - 20) * 2);
-        vitreLCell.value = roundHalf(L - 24);
-        vitreHCell.value = roundHalf((H - 44) / 2);
-      } else {
-        zPorteCell.value = roundHalf((H - deduction) * 2);
-        tPorteCell.value = roundHalf(L - deduction);
-        traverse75Cell.value = roundHalf((L - 20) * 2);
-        pacloseCell.value = roundHalf((L - 20) * 2 + (H - 20) * 2);
-        vitreLCell.value = '';
-        vitreHCell.value = '';
-      }
-    } else {
-      dormantCell.value = '';
-      zPorteCell.value = '';
-      tPorteCell.value = '';
-      traverse75Cell.value = '';
-      pacloseCell.value = '';
-      couvreCell.value = '';
-      vitreLCell.value = '';
+      dormantCell.value = roundHalf((H * 2) + L);                 // H×2 + L×1
+      zPorteCell.value = roundHalf((zHauteur * 2) + (zLargeur * 2));
+      tPorteCell.value = '';                                     // non défini dans cette formule
+      traverse75Cell.value = roundHalf(traverse * 2);
+      pacloseCell.value = roundHalf((zHauteur * 2) + (zLargeur * 4));
+      couvreCell.value = roundHalf(((H + 10) * 2) + (L + 10));   // H+10×2, L+10×1
+      vitreCell.value = (vitreLargeur > 0 && vitreHauteur > 0)
+        ? (fmt(roundHalf(vitreLargeur)) + ' × ' + fmt(roundHalf(vitreHauteur)))
+        : '';
       vitreHCell.value = '';
+    } else {
+      [dormantCell, zPorteCell, tPorteCell, traverse75Cell, pacloseCell,
+       couvreCell, vitreCell, vitreHCell].forEach(cell => { cell.value = ''; });
     }
-
   }
 
   const PORTE_PROFIL_NAMES = ['Dormant Porte', 'Z-porte', 'T-porte', 'Traverse 75', 'Paclose', 'Couvre joint Porte'];
