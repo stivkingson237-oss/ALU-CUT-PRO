@@ -2706,8 +2706,8 @@
       const row = vitrePorteRows.children[i];
       if (!row) return;
       row.dataset.sourceDoor = String(glass.idx);
-      row.querySelector('.vitre-porte-w').value = fmt(roundHalf(glass.w));
-      row.querySelector('.vitre-porte-h').value = fmt(roundHalf(glass.h));
+      row.querySelector('.vitre-porte-w').value = String(roundHalf(glass.w));
+      row.querySelector('.vitre-porte-h').value = String(roundHalf(glass.h));
       row.querySelector('.vitre-porte-qty').value = String(glass.qty);
     });
     const blank = vitrePorteRows.children[doorGlass.length];
