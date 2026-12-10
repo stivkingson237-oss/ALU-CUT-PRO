@@ -2698,7 +2698,7 @@
       return { idx, w, h, qty: qty * 2 };
     }).filter(x => Number.isFinite(x.w) && Number.isFinite(x.h) && x.w > 0 && x.h > 0);
 
-    while (vitrePorteRows.children.length < doorGlass.length) addVitrePorteRow();
+    while (vitrePorteRows.children.length < doorGlass.length + 1) addVitrePorteRow();
     while (vitrePorteRows.children.length > doorGlass.length + 1) {
       vitrePorteRows.lastElementChild.remove();
     }
