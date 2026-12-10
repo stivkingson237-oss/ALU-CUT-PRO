@@ -1181,7 +1181,22 @@
       <div class="grid-wrap">
         <table class="grid-table">
           <thead><tr><th>Pièce</th><th>Dimensions (cm)</th><th>Quantité</th></tr></thead>
-          <tbody id="portePiecesSummary">
+          <style>
+    #tab-grille #portePiecesSummary tr:nth-child(even) { background:var(--panel, rgba(127,127,127,.05)); }
+    #tab-grille #portePiecesSummary td { padding:11px 12px; vertical-align:middle; }
+    #tab-grille #portePiecesSummary td:nth-child(2) { text-align:center; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    #tab-grille #portePiecesSummary td:nth-child(3) { text-align:center; font-weight:700; font-variant-numeric:tabular-nums; }
+    #tab-grille #portePiecesSummary .porte-summary-group-start td { border-top:2px solid var(--line); padding-top:14px; }
+    #tab-grille .panel:has(#portePiecesSummary) .grid-table { width:100%; table-layout:fixed; }
+    #tab-grille .panel:has(#portePiecesSummary) .grid-table th:nth-child(1) { width:48%; }
+    #tab-grille .panel:has(#portePiecesSummary) .grid-table th:nth-child(2) { width:34%; }
+    #tab-grille .panel:has(#portePiecesSummary) .grid-table th:nth-child(3) { width:18%; }
+    @media(max-width:480px) {
+      #tab-grille #portePiecesSummary td { padding:9px 6px; font-size:.82rem; }
+      #tab-grille .panel:has(#portePiecesSummary) .grid-table th { font-size:.78rem; padding:8px 5px; }
+    }
+  </style>
+  <tbody id="portePiecesSummary">
             <tr><td colspan="3" style="text-align:center;color:var(--muted);">Saisissez les dimensions d'une porte pour afficher les pièces.</td></tr>
           </tbody>
         </table>
