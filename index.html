@@ -396,6 +396,14 @@
     font-family: 'JetBrains Mono', monospace;
   }
 
+  .header-actions { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+  .language-wrap { position:relative; }
+  .language-btn { display:flex; align-items:center; gap:5px; height:36px; padding:0 9px; border:1px solid var(--line); border-radius:18px; background:var(--panel); color:var(--text); font:600 .72rem 'Inter',sans-serif; cursor:pointer; }
+  .language-btn:hover,.language-btn[aria-expanded="true"] { border-color:var(--accent); color:var(--accent); }
+  .language-menu { display:none; position:absolute; top:calc(100% + 7px); right:0; min-width:145px; padding:5px; background:var(--panel); border:1px solid var(--line); border-radius:8px; box-shadow:0 8px 22px rgba(0,0,0,.35); z-index:120; }
+  .language-menu.open { display:flex; flex-direction:column; }
+  .language-menu button { border:0; border-radius:5px; padding:10px; text-align:left; color:var(--text); background:transparent; font:500 .78rem 'Inter',sans-serif; cursor:pointer; }
+  .language-menu button:hover { background:var(--panel-light); color:var(--accent); }
   .gear-btn {
     background: none;
     border: 1px solid var(--line);
@@ -975,7 +983,16 @@
       <h1>ALU <span>CUT PRO</span></h1>
       <div class="subtitle">profilés aluminium — calcul de pièces</div>
     </div>
-    <button class="gear-btn" id="gearBtn" title="Paramètres">⚙</button>
+    <div class="header-actions">
+      <div class="language-wrap">
+        <button class="language-btn" id="languageBtn" type="button" aria-haspopup="true" aria-expanded="false" title="Choisir la langue">🌐 <span id="languageCurrent">FR</span> ▾</button>
+        <div class="language-menu" id="languageMenu" role="menu">
+          <button type="button" data-language="fr" role="menuitem">🇫🇷 Français</button>
+          <button type="button" data-language="en" role="menuitem">🇬🇧 English</button>
+        </div>
+      </div>
+      <button class="gear-btn" id="gearBtn" title="Paramètres" aria-label="Paramètres">⚙</button>
+    </div>
   </header>
 
   <div class="trial-banner" id="trialBanner" style="display:none"></div>
@@ -3461,7 +3478,55 @@
     if (!wrapEl) return;
     const win = window.open('', '_blank');
     if (!win) { alert('Autorisez les popups'); return; }
-    win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Plan de découpe</title><style>body{margin:20px;font-family:sans-serif;background:#fff;}</style></head><body>' + wrapEl.innerHTML + '<scr' + 'ipt>window.onload=function(){window.print();}<\/scr' + 'ipt></body></html>');
+    win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Plan de découpe</title><style>body{margin:20px;font-family:sans-serif;background:#fff;}</style></head><body>' + wrapEl.innerHTML + '<scr' + 'ipt>window.onload=function(){window.print();}<\/scr' + 'ipt><script>
+(function(){
+ const dict={
+ "profilés aluminium — calcul de pièces":"aluminium profiles — part calculator",
+ "Paramètres":"Settings","Fenêtres":"Windows","Portes":"Doors","Vitre":"Glass","Général":"General","Abonnements":"Subscriptions","Abonnement":"Subscription",
+ "Offre actuelle : Standard":"Current plan: Standard","Choisir la langue":"Choose language",
+ "Client":"Customer","Date":"Date","Objet":"Subject","Désignation":"Description","Qté":"Qty","Prix unit.":"Unit price","Total":"Total","TOTAL GÉNÉRAL":"GRAND TOTAL",
+ "Matériels — Fenêtres":"Window materials","Matériels — Portes":"Door materials","Accessoires":"Accessories","Accessoires — Portes":"Door accessories","Produits supplémentaires":"Additional products",
+ "Autres":"Other","Transport":"Transport","Main d'œuvre":"Labor","Profils":"Profiles","Vitres":"Glass panes","Fenêtre":"Window","Porte":"Door",
+ "Largeur":"Width","Hauteur":"Height","Aucune vitre à découper.":"No glass to cut.","Paramètres généraux":"General settings","Options de découpe":"Cutting options",
+ "Optimisation":"Optimization","Prix":"Prices","Prix des matériaux":"Material prices","Prix des accessoires":"Accessory prices","Enregistrer les paramètres":"Save settings",
+ "Exporter":"Export","Importer":"Import","Partager":"Share","Envoyer":"Send","Imprimer":"Print","Télécharger":"Download","Copier":"Copy",
+ "Fenêtres coulissantes":"Sliding windows","Calcul de découpe":"Cutting calculation","Panneau":"Panel","Plateau":"Sheet","Plateaux":"Sheets",
+ "Rendement":"Yield","Ajustement petit chantier":"Small project adjustment","TOTAL PETIT CHANTIER":"SMALL PROJECT TOTAL","Serrures":"Locks",
+ "Roulettes":"Rollers","Vis assemblage":"Assembly screws","Vis de pose":"Installation screws","Joint vitrage (ml)":"Glazing seal (m)","Chevirs":"Wall plugs",
+ "Rail":"Rail","Traverse":"Crossbar","Dormant":"Frame","Montant serrure":"Lock stile","Montant chicane":"Interlock stile","Couvre joint":"Cover strip",
+ "Standard":"Standard","Gold":"Gold","Premium":"Premium","Activer":"Activate","Renouveler":"Renew","Paiement":"Payment","Téléphone":"Phone",
+ "Code":"Code","Vérifier":"Verify","Connexion":"Connection","Déconnexion":"Log out","Chargement…":"Loading…","Chargement...":"Loading...",
+ "Erreur":"Error","Succès":"Success","En cours…":"In progress…","Ajouter une ligne":"Add a row","Ajouter":"Add","Supprimer":"Delete",
+ "Annuler":"Cancel","Enregistrer":"Save","Fermer":"Close","Retour":"Back","Valider":"Confirm","Calculer":"Calculate","Réinitialiser":"Reset"
+ };
+ const reverse=Object.fromEntries(Object.entries(dict).map(([a,b])=>[b,a]));
+ let lang="fr";
+ function convert(node){
+   if(node.nodeType!==3||!node.nodeValue.trim())return;
+   const val=node.nodeValue.trim(), target=lang==="en"?dict[val]:reverse[val];
+   if(target)node.nodeValue=node.nodeValue.replace(val,target);
+ }
+ function apply(next){
+   lang=next==="en"?"en":"fr";
+   document.documentElement.lang=lang;
+   document.getElementById("languageCurrent").textContent=lang.toUpperCase();
+   const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+   while(n=walker.nextNode())convert(n);
+   document.querySelectorAll("[title]").forEach(el=>{
+     if(!el.dataset.baseTitle)el.dataset.baseTitle=el.title;
+     el.title=lang==="en"?(dict[el.dataset.baseTitle]||el.dataset.baseTitle):(reverse[el.dataset.baseTitle]||el.dataset.baseTitle);
+   });
+   try{localStorage.setItem("acp_language",lang)}catch(e){}
+ }
+ const btn=document.getElementById("languageBtn"),menu=document.getElementById("languageMenu");
+ btn.addEventListener("click",()=>{const open=menu.classList.toggle("open");btn.setAttribute("aria-expanded",String(open))});
+ menu.querySelectorAll("[data-language]").forEach(el=>el.addEventListener("click",()=>{apply(el.dataset.language);menu.classList.remove("open");btn.setAttribute("aria-expanded","false")}));
+ document.addEventListener("click",e=>{if(!e.target.closest(".language-wrap")){menu.classList.remove("open");btn.setAttribute("aria-expanded","false")}});
+ try{if(localStorage.getItem("acp_language")==="en")apply("en")}catch(e){}
+ new MutationObserver(records=>{if(lang!=="en")return;records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===3)convert(n);else if(n.nodeType===1){const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);let t;while(t=w.nextNode())convert(t)}}))}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+</body></html>');
     win.document.close();
   });
 
