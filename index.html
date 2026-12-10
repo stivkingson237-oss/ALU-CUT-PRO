@@ -2704,7 +2704,7 @@
       add(prefix+'Traverse 75', f(L - 21), 2 * frameQty);
       add(prefix+'Parclose hauteur', f(zH), 2 * frameQty);
       add(prefix+'Parclose largeur', f(zL), 4 * frameQty);
-      if (glassW > 0 && glassH > 0) add(prefix+'Vitre', f(glassW)+' × '+f(glassH), 2 * frameQty);
+      if (glassW > 0 && glassH > 0) add(prefix+'Vitre', f(glassH)+' × '+f(glassW), 2 * frameQty);
       add(prefix+'Couvre-joint hauteur', f(H + 10), 2 * frameQty);
       add(prefix+'Couvre-joint largeur', f(L + 10), 1 * frameQty);
     });
@@ -2752,7 +2752,7 @@
       pacloseCell.value = roundHalf((zHauteur * 2) + (zLargeur * 4));
       couvreCell.value = roundHalf(((H + 10) * 2) + (L + 10));   // H+10×2, L+10×1
       vitreCell.value = (vitreLargeur > 0 && vitreHauteur > 0)
-        ? (fmt(roundHalf(vitreLargeur)) + ' × ' + fmt(roundHalf(vitreHauteur)))
+        ? (fmt(roundHalf(vitreHauteur)) + ' × ' + fmt(roundHalf(vitreLargeur)))
         : '';
       vitreHCell.value = '';
     } else {
