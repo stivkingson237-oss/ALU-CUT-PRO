@@ -2682,8 +2682,44 @@
     renumberRowsPorte();
     renumberVitrePorteRows();
     renderPortePiecesSummary();
+    syncDoorGlassToVitreSection();
     updateProfilsCountPorte();
     if (typeof updateVitrePanelVisualisation === 'function') updateVitrePanelVisualisation();
+  }
+
+  function syncDoorGlassToVitreSection() {
+    if (!vitrePorteRows || !dimRowsPorte) return;
+    const doorGlass = Array.from(dimRowsPorte.children).map((row, idx) => {
+      const L = parseFloat(row.querySelector('.frame-width-porte')?.value);
+      const H = parseFloat(row.querySelector('.frame-height-porte')?.value);
+      const qty = Math.max(1, parseInt(row.querySelector('.frame-qty-porte')?.value, 10) || 1);
+      const w = L - 23;
+      const h = (H - 15.5) / 2;
+      return { idx, w, h, qty: qty * 2 };
+    }).filter(x => Number.isFinite(x.w) && Number.isFinite(x.h) && x.w > 0 && x.h > 0);
+
+    while (vitrePorteRows.children.length < doorGlass.length) addVitrePorteRow();
+    while (vitrePorteRows.children.length > doorGlass.length + 1) {
+      vitrePorteRows.lastElementChild.remove();
+    }
+    doorGlass.forEach((glass, i) => {
+      const row = vitrePorteRows.children[i];
+      if (!row) return;
+      row.dataset.sourceDoor = String(glass.idx);
+      row.querySelector('.vitre-porte-w').value = fmt(roundHalf(glass.w));
+      row.querySelector('.vitre-porte-h').value = fmt(roundHalf(glass.h));
+      row.querySelector('.vitre-porte-qty').value = String(glass.qty);
+    });
+    const blank = vitrePorteRows.children[doorGlass.length];
+    if (blank) {
+      blank.querySelector('.vitre-porte-w').value = '';
+      blank.querySelector('.vitre-porte-h').value = '';
+      blank.querySelector('.vitre-porte-qty').value = '1';
+    }
+    renumberVitrePorteRows();
+    if (typeof updateVitrePanelVisualisation === 'function') updateVitrePanelVisualisation();
+    if (typeof buildAllPrix === 'function') buildAllPrix();
+    if (typeof updatePdfPreview === 'function') updatePdfPreview();
   }
 
   function renderPortePiecesSummary() {
@@ -2721,7 +2757,6 @@
       add(prefix+'Traverse 75', f(L-21), 2*qty);
       add(prefix+'Parclose hauteur', f(zH), 2*qty);
       add(prefix+'Parclose largeur', f(zL), 4*qty);
-      if (glassH > 0 && glassW > 0) add(prefix+'Vitre', f(glassH)+' × '+f(glassW), 2*qty);
       add(prefix+'Couvre-joint hauteur', f(H+10), 2*qty);
       add(prefix+'Couvre-joint largeur', f(L+10), 1*qty);
     });
@@ -2774,6 +2809,7 @@
        couvreCell, vitreCell, vitreHCell].forEach(cell => { cell.value = ''; });
     }
     renderPortePiecesSummary();
+    syncDoorGlassToVitreSection();
   }
 
   const porteCarreauxSelect = document.getElementById('porteCarreauxGlobal');
