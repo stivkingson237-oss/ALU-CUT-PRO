@@ -1358,13 +1358,19 @@
       </div>
     </div>
 
-    <div class="panel">
-      <div class="panel-title">Dimensions des portes</div>
+    <div class="panel" id="panelDimensionsPortes">
+      <div class="panel-title">1. Dimensions des portes</div>
+      <div style="font-size:.82rem;color:var(--muted);margin:-4px 0 12px;line-height:1.45;">
+        Saisissez la largeur, la hauteur et la quantité de chaque porte. Cette partie calcule les profilés et détermine automatiquement les dimensions des vitres.
+      </div>
       <div id="dimRowsPorte"></div>
     </div>
 
-    <div class="panel">
-      <div class="panel-title">Vitres de porte</div>
+    <div class="panel" id="panelVitresPortes">
+      <div class="panel-title">2. Vitres de porte</div>
+      <div style="font-size:.82rem;color:var(--muted);margin:-4px 0 12px;line-height:1.45;">
+        Les vitres calculées depuis les portes apparaissent ici automatiquement. Vous pouvez aussi ajouter ou modifier une vitre manuellement. Toutes les vitres valides sont envoyées au panneau de verre pour l'optimisation de découpe.
+      </div>
       <div id="vitrePorteRows"></div>
     </div>
   </div>
@@ -3378,6 +3384,9 @@
   addGridRowPorte();
   addDimRowPorte();
   addVitrePorteRow();
+  // Synchronise dès l'ouverture : le panneau de verre reçoit immédiatement
+  // les vitres calculables si des dimensions sont déjà présentes.
+  syncDoorGlassToVitreSection();
   updateProfilsCountPorte();
 
   tabs.forEach(tab => {
