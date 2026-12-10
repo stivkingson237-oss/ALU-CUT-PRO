@@ -3478,8 +3478,7 @@
     if (!wrapEl) return;
     const win = window.open('', '_blank');
     if (!win) { alert('Autorisez les popups'); return; }
-    win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Plan de découpe</title><style>body{margin:20px;font-family:sans-serif;background:#fff;}</style></head><body>' + wrapEl.innerHTML + '<scr' + 'ipt>window.onload=function(){window.print();}<\/scr' + 'ipt>window.onload=function(){window.print();}<\/script>
-</body></html>');
+    win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Plan de découpe</title><style>body{margin:20px;font-family:sans-serif;background:#fff;}</style></head><body>' + wrapEl.innerHTML + '<scr' + 'ipt>window.onload=function(){window.print();}<\/scr' + 'ipt></body></html>');
     win.document.close();
   });
 
