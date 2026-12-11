@@ -4924,22 +4924,8 @@
       petitRows += `<tr><td style="padding:5px 8px;">Main d'œuvre (${pMo}%)</td><td></td><td></td><td style="text-align:right;padding:5px 8px;font-weight:600;">${fmt(moV)}</td></tr>`;
     }
 
-    const doorRowsPdf = Array.from(document.getElementById('dimRowsPorte')?.children || []).map((row, i) => {
-      const w = parseFloat(row.querySelector('.frame-width-porte')?.value);
-      const h = parseFloat(row.querySelector('.frame-height-porte')?.value);
-      const q = Math.max(1, parseInt(row.querySelector('.frame-qty-porte')?.value, 10) || 1);
-      return w > 0 && h > 0 ? '<tr><td style="padding:5px 8px;">Porte aluminium ' + (i + 1) + '</td><td style="text-align:center;padding:5px 8px;">' + fmt(w) + ' × ' + fmt(h) + ' cm</td><td style="text-align:center;padding:5px 8px;">' + q + '</td></tr>' : '';
-    }).filter(Boolean).join('');
-    const glassRowsPdf = Array.from(document.getElementById('vitrePorteRows')?.children || []).map((row, i) => {
-      const w = parseFloat(row.querySelector('.vitre-porte-w')?.value);
-      const h = parseFloat(row.querySelector('.vitre-porte-h')?.value);
-      const q = Math.max(1, parseInt(row.querySelector('.vitre-porte-qty')?.value, 10) || 1);
-      return w > 0 && h > 0 ? '<tr><td style="padding:5px 8px;">Vitre à découper ' + (i + 1) + '</td><td style="text-align:center;padding:5px 8px;">' + fmt(w) + ' × ' + fmt(h) + ' cm</td><td style="text-align:center;padding:5px 8px;">' + q + '</td></tr>' : '';
-    }).filter(Boolean).join('');
-    const dimensionsPdf = (doorRowsPdf || glassRowsPdf) ? `
-      ${doorRowsPdf ? '<h3 style="font-size:.85rem;margin:14px 0 5px;">DIMENSIONS DES PORTES EN ALUMINIUM</h3><table style="width:100%;border-collapse:collapse;font-size:.78rem;margin-bottom:12px;"><thead><tr style="background:#eee;"><th style="text-align:left;padding:6px 8px;">Désignation</th><th style="padding:6px 8px;">Dimensions</th><th style="padding:6px 8px;">Qté</th></tr></thead><tbody>' + doorRowsPdf + '</tbody></table>' : ''}
-      ${glassRowsPdf ? '<h3 style="font-size:.85rem;margin:14px 0 5px;">VITRES À DÉCOUPER — SAISIE INDÉPENDANTE</h3><table style="width:100%;border-collapse:collapse;font-size:.78rem;margin-bottom:12px;"><thead><tr style="background:#eee;"><th style="text-align:left;padding:6px 8px;">Désignation</th><th style="padding:6px 8px;">Dimensions</th><th style="padding:6px 8px;">Qté</th></tr></thead><tbody>' + glassRowsPdf + '</tbody></table>' : ''}
-    ` : '';
+    // Les dimensions détaillées des portes et vitres restent dans l'application pour les calculs,
+    // mais ne sont plus imprimées dans le PDF du devis.
     const watermark = (typeof hasTier === 'function' && !hasTier('gold'))
       ? '<div style="text-align:center;color:#ccc;font-size:0.7rem;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:4px;">Généré avec ALU CUT PRO — Version Standard</div>'
       : '';
@@ -4949,7 +4935,6 @@
       <h2 style="text-align:center;font-size:1rem;text-transform:uppercase;border-bottom:2px solid #ff6b35;padding-bottom:6px;">DEVIS — FENÊTRES COULISSANTES</h2>
       <div style="display:flex;justify-content:space-between;font-size:0.75rem;margin:10px 0 4px;"><span><b>Client :</b> ${client}</span><span><b>Date :</b> ${date}</span></div>
       <div style="font-size:0.75rem;margin-bottom:14px;"><b>Objet :</b> ${objet}</div>
-      ${dimensionsPdf}
       <table style="width:100%;border-collapse:collapse;font-size:0.78rem;margin-bottom:16px;">
         <thead><tr style="background:#1a1a1a;color:#ffffff;"><th style="text-align:left;padding:8px;">Désignation</th><th style="text-align:center;padding:8px;">Qté</th><th style="text-align:right;padding:8px;">Prix unit.</th><th style="text-align:right;padding:8px;">Total</th></tr></thead>
         <tbody>${prixRows}</tbody>
