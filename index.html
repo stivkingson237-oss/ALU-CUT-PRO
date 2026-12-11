@@ -1364,8 +1364,7 @@
       <div id="dimRowsPorte"></div>
     </div>
 
-    <div class="panel" id="panelVitresPortes">
-      <div class="panel-title">2. VITRES DE PORTE</div>
+    <div class="panel" id="panelVitresPortes" style="display:none" aria-hidden="true">
       <div id="vitrePorteRows"></div>
     </div>
 
@@ -1822,12 +1821,31 @@
         piecesCount += parseFloat(getCell(tr, 3).value) || 0;
       }
     });
+    // Les dimensions des vitrages de porte sont exprimées en cm.
+    // Conversion en mm² pour conserver l'unité utilisée par le calcul des fenêtres.
+    let porteCount = 0;
+    Array.from(dimRowsPorte.children).forEach(row => {
+      const L = parseFloat(row.querySelector('.frame-width-porte')?.value);
+      const H = parseFloat(row.querySelector('.frame-height-porte')?.value);
+      const qty = Math.max(1, parseInt(row.querySelector('.frame-qty-porte')?.value, 10) || 1);
+      if (Number.isFinite(L) && Number.isFinite(H) && L > 23 && H > 15.5) {
+        const glassW = L - 23;
+        const glassH = (H - 15.5) / 2;
+        const glassQty = qty * 2;
+        totalMm2 += glassW * glassH * glassQty * 100;
+        porteCount += glassQty;
+        piecesCount += glassQty;
+      }
+    });
     const totalM2 = totalMm2 / 1000000;
     const plateauSurface = window._plateauSurface || 36000;
     const plateaux = totalMm2 > 0 ? calcBarsVitre(totalMm2 / plateauSurface) : 0;
     document.getElementById('totalVitreRaw').textContent = fmt(totalMm2);
     document.getElementById('totalVitreSurface').textContent = fmt(totalM2) + ' m²';
-    document.getElementById('vitreCount').textContent = fenetreCount + (fenetreCount === 1 ? ' fenêtre' : ' fenêtres') + ' · ' + piecesCount + (piecesCount === 1 ? ' pièce de vitre' : ' pièces de vitre');
+    document.getElementById('vitreCount').textContent =
+      fenetreCount + (fenetreCount === 1 ? ' fenêtre' : ' fenêtres') + ' · ' +
+      piecesCount + (piecesCount === 1 ? ' pièce de vitre' : ' pièces de vitre') +
+      (porteCount ? ' (dont ' + porteCount + ' porte' + (porteCount > 1 ? 's' : '') + ')' : '');
     document.getElementById('totalPlateaux').textContent = fmt(plateaux);
     updateVitrePanelVisualisation();
   }
@@ -3385,6 +3403,15 @@
     Array.from(vitreBody.children).forEach((tr, idx) => {
       const raw = parseFloat(tr.dataset.surface);
       if (!isNaN(raw)) totalSuperficieMm2 += raw;
+    });
+    // Ajouter les surfaces des vitres de portes (cm² convertis en mm²).
+    Array.from(dimRowsPorte.children).forEach(row => {
+      const L = parseFloat(row.querySelector('.frame-width-porte')?.value);
+      const H = parseFloat(row.querySelector('.frame-height-porte')?.value);
+      const qty = Math.max(1, parseInt(row.querySelector('.frame-qty-porte')?.value, 10) || 1);
+      if (Number.isFinite(L) && Number.isFinite(H) && L > 23 && H > 15.5) {
+        totalSuperficieMm2 += (L - 23) * ((H - 15.5) / 2) * (qty * 2) * 100;
+      }
     });
     const PLATEAU_M2 = window._plateauSurface || 36000;
     currentBarresMap['PLATEAUX_VITRE'] = totalSuperficieMm2 > 0 ? calcBarsVitre(totalSuperficieMm2 / PLATEAU_M2) : 0;
