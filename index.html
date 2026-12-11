@@ -2710,8 +2710,7 @@
     if (typeof updateVitrePanelVisualisation === 'function') updateVitrePanelVisualisation();
   }
 
-  // Synchronise les vitrages de porte avec les dimensions saisies.
-  // Une porte reçoit deux vitres identiques : L - 23 par (H - 11,5 - 4) / 2.
+  // Synchronise les vitrages à partir de la formule centrale porte ouvrante.
   function syncVitresPorteFromDimensions() {
     const portes = Array.from(dimRowsPorte.children);
     while (vitrePorteRows.children.length < portes.length) addVitrePorteRow();
@@ -2725,10 +2724,12 @@
       const w = glassRow.querySelector('.vitre-porte-w');
       const h = glassRow.querySelector('.vitre-porte-h');
       const q = glassRow.querySelector('.vitre-porte-qty');
-      if (Number.isFinite(L) && Number.isFinite(H) && L > 23 && H > 15.5) {
-        w.value = (L - 23).toFixed(2).replace(/\\.00$/, '');
-        h.value = ((H - 15.5) / 2).toFixed(2).replace(/\\.00$/, '');
-        q.value = String(doorQty * 2);
+      const vitrage = (Number.isFinite(L) && Number.isFinite(H))
+        ? calculPorteOuvrante(L, H, true).vitre[0] : null;
+      if (vitrage) {
+        w.value = vitrage.dimension.toFixed(2).replace(/\\.00$/, '');
+        h.value = vitrage.hauteur.toFixed(2).replace(/\\.00$/, '');
+        q.value = String(doorQty * vitrage.qte);
       } else {
         w.value = '';
         h.value = '';
@@ -2759,9 +2760,11 @@
       const H = parseFloat(row.querySelector('.frame-height-porte')?.value);
       const doorQty = Math.max(1, parseInt(row.querySelector('.frame-qty-porte')?.value, 10) || 1);
       if (!Number.isFinite(L) || !Number.isFinite(H) || L <= 23 || H <= 15.5) return;
-      const w = L - 23;
-      const h = (H - 15.5) / 2;
-      const qty = doorQty * 2;
+      const vitrage = calculPorteOuvrante(L, H, avecCarreau).vitre[0];
+      if (!vitrage) return;
+      const w = vitrage.dimension;
+      const h = vitrage.hauteur;
+      const qty = doorQty * vitrage.qte;
       const surface = (w * h * qty) / 10000;
       rows.push(`<tr><td>P${idx + 1}</td><td>${f(w)} cm</td><td>${f(h)} cm</td><td>${qty}</td><td>${f(surface)} m²</td></tr>`);
     });
@@ -2770,11 +2773,14 @@
       : '';
   }
 
-  // Calcul des pièces d'une porte ouvrante. Les vitres sont volontairement
-  // exclues de cette fonction : elles se saisissent uniquement dans l'onglet Vitre.
+  // Formule centrale de la porte ouvrante issue de porte-ouvrante.js.
+  // Toutes les dimensions sont en cm. Les deux vitrages sont calculés ici
+  // puis réutilisés par l'onglet Vitre, le plan de découpe et le prix.
   function calculPorteOuvrante(L, H, avecCarreau = true) {
     const zH = H - (avecCarreau ? 6 : 11);
     const zL = L - 10;
+    const vitreH = (H - 11.5 - 4) / 2;
+    const vitreL = L - 23;
     return {
       dormant: [{ dimension: H, qte: 2, label: 'Dormant hauteur' },
                 { dimension: L, qte: 1, label: 'Dormant largeur' }],
@@ -2783,6 +2789,9 @@
       traverse75: [{ dimension: L - 21, qte: 2, label: 'Traverse 75' }],
       parclose: [{ dimension: zH, qte: 2, label: 'Parclose hauteur' },
                  { dimension: zL, qte: 4, label: 'Parclose largeur' }],
+      vitre: (vitreL > 0 && vitreH > 0)
+        ? [{ dimension: vitreL, hauteur: vitreH, qte: 2, label: 'Vitre' }]
+        : [],
       couvreJoint: [{ dimension: H + 10, qte: 2, label: 'Couvre-joint hauteur' },
                     { dimension: L + 10, qte: 1, label: 'Couvre-joint largeur' }]
     };
@@ -2815,7 +2824,8 @@
     validRows.forEach(({idx,L,H,qty}) => {
       const prefix = validRows.length > 1 ? 'Porte ' + (idx + 1) + ' — ' : '';
       const pieces = calculPorteOuvrante(L, H, avecCarreau);
-      Object.values(pieces).forEach((group, groupIndex) => {
+      Object.entries(pieces).forEach(([groupName, group], groupIndex) => {
+        if (groupName === 'vitre') return; // Les vitrages ont leur tableau dédié.
         group.forEach((piece, pieceIndex) => {
           add(prefix + piece.label, piece.dimension, piece.qte * qty,
               groupIndex === 0 && pieceIndex === 0);
