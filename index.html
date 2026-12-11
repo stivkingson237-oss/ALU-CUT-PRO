@@ -1228,6 +1228,10 @@
 
   <div class="tab-panel" id="tab-vitre">
 
+    <div class="panel" id="panelVitresPortes">
+      <div class="panel-title">2. Vitres de porte</div>
+      <div id="vitrePorteRows"></div>
+    </div>
     <div class="panel">
       <div class="panel-title">Calcul des vitres</div>
       <div class="grid-wrap">
@@ -1363,10 +1367,6 @@
       <div id="dimRowsPorte"></div>
     </div>
 
-    <div class="panel" id="panelVitresPortes">
-      <div class="panel-title">2. Vitres de porte</div>
-      <div id="vitrePorteRows"></div>
-    </div>
   </div>
 
   <style>
@@ -2646,6 +2646,7 @@
       const gridRow = gridBodyPorte.children[idx];
       updateGridRowFromDimsPorte(gridRow, widthEl, heightEl);
       updateProfilsCountPorte();
+      if (typeof updatePdfPreview === 'function') updatePdfPreview();
 
       const hasValue = widthEl.value.trim() !== '' || heightEl.value.trim() !== '';
       if (isLastRow && hasValue) {
@@ -2682,44 +2683,9 @@
     renumberRowsPorte();
     renumberVitrePorteRows();
     renderPortePiecesSummary();
-    syncDoorGlassToVitreSection();
+
     updateProfilsCountPorte();
     if (typeof updateVitrePanelVisualisation === 'function') updateVitrePanelVisualisation();
-  }
-
-  function syncDoorGlassToVitreSection() {
-    if (!vitrePorteRows || !dimRowsPorte) return;
-    const doorGlass = Array.from(dimRowsPorte.children).map((row, idx) => {
-      const L = parseFloat(row.querySelector('.frame-width-porte')?.value);
-      const H = parseFloat(row.querySelector('.frame-height-porte')?.value);
-      const qty = Math.max(1, parseInt(row.querySelector('.frame-qty-porte')?.value, 10) || 1);
-      const w = L - 23;
-      const h = (H - 15.5) / 2;
-      return { idx, w, h, qty: qty * 2 };
-    }).filter(x => Number.isFinite(x.w) && Number.isFinite(x.h) && x.w > 0 && x.h > 0);
-
-    while (vitrePorteRows.children.length < doorGlass.length + 1) addVitrePorteRow();
-    while (vitrePorteRows.children.length > doorGlass.length + 1) {
-      vitrePorteRows.lastElementChild.remove();
-    }
-    doorGlass.forEach((glass, i) => {
-      const row = vitrePorteRows.children[i];
-      if (!row) return;
-      row.dataset.sourceDoor = String(glass.idx);
-      row.querySelector('.vitre-porte-w').value = String(roundHalf(glass.w));
-      row.querySelector('.vitre-porte-h').value = String(roundHalf(glass.h));
-      row.querySelector('.vitre-porte-qty').value = String(glass.qty);
-    });
-    const blank = vitrePorteRows.children[doorGlass.length];
-    if (blank) {
-      blank.querySelector('.vitre-porte-w').value = '';
-      blank.querySelector('.vitre-porte-h').value = '';
-      blank.querySelector('.vitre-porte-qty').value = '1';
-    }
-    renumberVitrePorteRows();
-    if (typeof updateVitrePanelVisualisation === 'function') updateVitrePanelVisualisation();
-    if (typeof buildAllPrix === 'function') buildAllPrix();
-    if (typeof updatePdfPreview === 'function') updatePdfPreview();
   }
 
   function renderPortePiecesSummary() {
@@ -2791,8 +2757,6 @@
       const zHauteur = H - deduction;
       const zLargeur = L - 10;
       const traverse = L - 21;
-      const vitreHauteur = (H - 11.5 - 4) / 2;
-      const vitreLargeur = L - 23;
 
       dormantCell.value = roundHalf((H * 2) + L);                 // H×2 + L×1
       zPorteCell.value = roundHalf((zHauteur * 2) + (zLargeur * 2));
@@ -2800,16 +2764,14 @@
       traverse75Cell.value = roundHalf(traverse * 2);
       pacloseCell.value = roundHalf((zHauteur * 2) + (zLargeur * 4));
       couvreCell.value = roundHalf(((H + 10) * 2) + (L + 10));   // H+10×2, L+10×1
-      vitreCell.value = (vitreLargeur > 0 && vitreHauteur > 0)
-        ? (fmt(roundHalf(vitreHauteur)) + ' × ' + fmt(roundHalf(vitreLargeur)))
-        : '';
+      vitreCell.value = '';
       vitreHCell.value = '';
     } else {
       [dormantCell, zPorteCell, tPorteCell, traverse75Cell, pacloseCell,
        couvreCell, vitreCell, vitreHCell].forEach(cell => { cell.value = ''; });
     }
     renderPortePiecesSummary();
-    syncDoorGlassToVitreSection();
+
   }
 
   const porteCarreauxSelect = document.getElementById('porteCarreauxGlobal');
@@ -3378,9 +3340,7 @@
   addGridRowPorte();
   addDimRowPorte();
   addVitrePorteRow();
-  // Synchronise dès l'ouverture : le panneau de verre reçoit immédiatement
-  // les vitres calculables si des dimensions sont déjà présentes.
-  syncDoorGlassToVitreSection();
+
   updateProfilsCountPorte();
 
   tabs.forEach(tab => {
@@ -4949,6 +4909,22 @@
       petitRows += `<tr><td style="padding:5px 8px;">Main d'œuvre (${pMo}%)</td><td></td><td></td><td style="text-align:right;padding:5px 8px;font-weight:600;">${fmt(moV)}</td></tr>`;
     }
 
+    const doorRowsPdf = Array.from(document.getElementById('dimRowsPorte')?.children || []).map((row, i) => {
+      const w = parseFloat(row.querySelector('.frame-width-porte')?.value);
+      const h = parseFloat(row.querySelector('.frame-height-porte')?.value);
+      const q = Math.max(1, parseInt(row.querySelector('.frame-qty-porte')?.value, 10) || 1);
+      return w > 0 && h > 0 ? '<tr><td style="padding:5px 8px;">Porte aluminium ' + (i + 1) + '</td><td style="text-align:center;padding:5px 8px;">' + fmt(w) + ' × ' + fmt(h) + ' cm</td><td style="text-align:center;padding:5px 8px;">' + q + '</td></tr>' : '';
+    }).filter(Boolean).join('');
+    const glassRowsPdf = Array.from(document.getElementById('vitrePorteRows')?.children || []).map((row, i) => {
+      const w = parseFloat(row.querySelector('.vitre-porte-w')?.value);
+      const h = parseFloat(row.querySelector('.vitre-porte-h')?.value);
+      const q = Math.max(1, parseInt(row.querySelector('.vitre-porte-qty')?.value, 10) || 1);
+      return w > 0 && h > 0 ? '<tr><td style="padding:5px 8px;">Vitre à découper ' + (i + 1) + '</td><td style="text-align:center;padding:5px 8px;">' + fmt(w) + ' × ' + fmt(h) + ' cm</td><td style="text-align:center;padding:5px 8px;">' + q + '</td></tr>' : '';
+    }).filter(Boolean).join('');
+    const dimensionsPdf = (doorRowsPdf || glassRowsPdf) ? `
+      ${doorRowsPdf ? '<h3 style="font-size:.85rem;margin:14px 0 5px;">DIMENSIONS DES PORTES EN ALUMINIUM</h3><table style="width:100%;border-collapse:collapse;font-size:.78rem;margin-bottom:12px;"><thead><tr style="background:#eee;"><th style="text-align:left;padding:6px 8px;">Désignation</th><th style="padding:6px 8px;">Dimensions</th><th style="padding:6px 8px;">Qté</th></tr></thead><tbody>' + doorRowsPdf + '</tbody></table>' : ''}
+      ${glassRowsPdf ? '<h3 style="font-size:.85rem;margin:14px 0 5px;">VITRES À DÉCOUPER — SAISIE INDÉPENDANTE</h3><table style="width:100%;border-collapse:collapse;font-size:.78rem;margin-bottom:12px;"><thead><tr style="background:#eee;"><th style="text-align:left;padding:6px 8px;">Désignation</th><th style="padding:6px 8px;">Dimensions</th><th style="padding:6px 8px;">Qté</th></tr></thead><tbody>' + glassRowsPdf + '</tbody></table>' : ''}
+    ` : '';
     const watermark = (typeof hasTier === 'function' && !hasTier('gold'))
       ? '<div style="text-align:center;color:#ccc;font-size:0.7rem;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:4px;">Généré avec ALU CUT PRO — Version Standard</div>'
       : '';
@@ -4958,6 +4934,7 @@
       <h2 style="text-align:center;font-size:1rem;text-transform:uppercase;border-bottom:2px solid #ff6b35;padding-bottom:6px;">DEVIS — FENÊTRES COULISSANTES</h2>
       <div style="display:flex;justify-content:space-between;font-size:0.75rem;margin:10px 0 4px;"><span><b>Client :</b> ${client}</span><span><b>Date :</b> ${date}</span></div>
       <div style="font-size:0.75rem;margin-bottom:14px;"><b>Objet :</b> ${objet}</div>
+      ${dimensionsPdf}
       <table style="width:100%;border-collapse:collapse;font-size:0.78rem;margin-bottom:16px;">
         <thead><tr style="background:#1a1a1a;color:#ffffff;"><th style="text-align:left;padding:8px;">Désignation</th><th style="text-align:center;padding:8px;">Qté</th><th style="text-align:right;padding:8px;">Prix unit.</th><th style="text-align:right;padding:8px;">Total</th></tr></thead>
         <tbody>${prixRows}</tbody>
