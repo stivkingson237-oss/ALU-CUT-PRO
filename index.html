@@ -2688,43 +2688,57 @@
     if (typeof updateVitrePanelVisualisation === 'function') updateVitrePanelVisualisation();
   }
 
+  // Calcul des pièces d'une porte ouvrante. Les vitres sont volontairement
+  // exclues de cette fonction : elles se saisissent uniquement dans l'onglet Vitre.
+  function calculPorteOuvrante(L, H, avecCarreau = true) {
+    const zH = H - (avecCarreau ? 6 : 11);
+    const zL = L - 10;
+    return {
+      dormant: [{ dimension: H, qte: 2, label: 'Dormant hauteur' },
+                { dimension: L, qte: 1, label: 'Dormant largeur' }],
+      zPorte: [{ dimension: zH, qte: 2, label: 'Z-porte hauteur' },
+               { dimension: zL, qte: 2, label: 'Z-porte largeur' }],
+      traverse75: [{ dimension: L - 21, qte: 2, label: 'Traverse 75' }],
+      parclose: [{ dimension: zH, qte: 2, label: 'Parclose hauteur' },
+                 { dimension: zL, qte: 4, label: 'Parclose largeur' }],
+      couvreJoint: [{ dimension: H + 10, qte: 2, label: 'Couvre-joint hauteur' },
+                    { dimension: L + 10, qte: 1, label: 'Couvre-joint largeur' }]
+    };
+  }
+
   function renderPortePiecesSummary() {
     const tbody = document.getElementById('portePiecesSummary');
     if (!tbody) return;
     tbody.innerHTML = '';
     const carreaux = document.getElementById('porteCarreauxGlobal');
-    const deduction = (carreaux && carreaux.value === 'avec') ? 6 : 11;
+    const avecCarreau = !carreaux || carreaux.value === 'avec';
     const validRows = Array.from(dimRowsPorte.children).map((row, idx) => ({
-      row, idx,
+      idx,
       L: parseFloat(row.querySelector('.frame-width-porte')?.value),
       H: parseFloat(row.querySelector('.frame-height-porte')?.value),
       qty: Math.max(1, parseInt(row.querySelector('.frame-qty-porte')?.value, 10) || 1)
     })).filter(x => Number.isFinite(x.L) && Number.isFinite(x.H) && x.L > 0 && x.H > 0);
     const f = n => fmt(roundHalf(n));
     const add = (name, dimension, qty, groupStart) => {
-      if (!dimension || !Number.isFinite(qty) || qty <= 0) return;
+      if (!(dimension > 0) || !Number.isFinite(qty) || qty <= 0) return;
       const tr = document.createElement('tr');
       if (groupStart) tr.className = 'porte-summary-group-start';
-      [name, dimension, String(qty)].forEach(value => {
+      [name, dimension, String(qty)].forEach((value, i) => {
         const td = document.createElement('td');
-        td.textContent = value;
+        td.textContent = i === 1 ? f(value) : String(value);
         tr.appendChild(td);
       });
       tbody.appendChild(tr);
     };
-    validRows.forEach(({idx,L,H,qty}, n) => {
+    validRows.forEach(({idx,L,H,qty}) => {
       const prefix = validRows.length > 1 ? 'Porte ' + (idx + 1) + ' — ' : '';
-      const zH = H - deduction, zL = L - 10;
-      const glassH = (H - 15.5) / 2, glassW = L - 23;
-      add(prefix+'Dormant hauteur', f(H), 2*qty, true);
-      add(prefix+'Dormant largeur', f(L), 1*qty);
-      add(prefix+'Z-porte hauteur', f(zH), 2*qty);
-      add(prefix+'Z-porte largeur', f(zL), 2*qty);
-      add(prefix+'Traverse 75', f(L-21), 2*qty);
-      add(prefix+'Parclose hauteur', f(zH), 2*qty);
-      add(prefix+'Parclose largeur', f(zL), 4*qty);
-      add(prefix+'Couvre-joint hauteur', f(H+10), 2*qty);
-      add(prefix+'Couvre-joint largeur', f(L+10), 1*qty);
+      const pieces = calculPorteOuvrante(L, H, avecCarreau);
+      Object.values(pieces).forEach((group, groupIndex) => {
+        group.forEach((piece, pieceIndex) => {
+          add(prefix + piece.label, piece.dimension, piece.qte * qty,
+              groupIndex === 0 && pieceIndex === 0);
+        });
+      });
     });
     if (!validRows.length) {
       const tr = document.createElement('tr'), td = document.createElement('td');
