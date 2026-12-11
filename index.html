@@ -2646,6 +2646,7 @@
       const idx = Array.from(dimRowsPorte.children).indexOf(wrap);
       const gridRow = gridBodyPorte.children[idx];
       updateGridRowFromDimsPorte(gridRow, widthEl, heightEl);
+      syncVitresPorteFromDimensions();
       updateProfilsCountPorte();
       if (typeof updatePdfPreview === 'function') updatePdfPreview();
 
@@ -2684,9 +2685,44 @@
     renumberRowsPorte();
     renumberVitrePorteRows();
     renderPortePiecesSummary();
+    syncVitresPorteFromDimensions();
 
     updateProfilsCountPorte();
     if (typeof updateVitrePanelVisualisation === 'function') updateVitrePanelVisualisation();
+  }
+
+  // Synchronise les vitrages de porte avec les dimensions saisies.
+  // Une porte reçoit deux vitres identiques : L - 23 par (H - 11,5 - 4) / 2.
+  function syncVitresPorteFromDimensions() {
+    const portes = Array.from(dimRowsPorte.children);
+    while (vitrePorteRows.children.length < portes.length) addVitrePorteRow();
+
+    portes.forEach((doorRow, idx) => {
+      const L = parseFloat(doorRow.querySelector('.frame-width-porte')?.value);
+      const H = parseFloat(doorRow.querySelector('.frame-height-porte')?.value);
+      const doorQty = Math.max(1, parseInt(doorRow.querySelector('.frame-qty-porte')?.value, 10) || 1);
+      const glassRow = vitrePorteRows.children[idx];
+      if (!glassRow) return;
+      const w = glassRow.querySelector('.vitre-porte-w');
+      const h = glassRow.querySelector('.vitre-porte-h');
+      const q = glassRow.querySelector('.vitre-porte-qty');
+      if (Number.isFinite(L) && Number.isFinite(H) && L > 23 && H > 15.5) {
+        w.value = (L - 23).toFixed(2).replace(/\\.00$/, '');
+        h.value = ((H - 15.5) / 2).toFixed(2).replace(/\\.00$/, '');
+        q.value = String(doorQty * 2);
+      } else {
+        w.value = '';
+        h.value = '';
+        q.value = '1';
+      }
+    });
+
+    const last = vitrePorteRows.lastElementChild;
+    if (!last || last.querySelector('.vitre-porte-w').value !== '' || last.querySelector('.vitre-porte-h').value !== '') addVitrePorteRow();
+    renumberVitrePorteRows();
+    if (typeof updateVitrePanelVisualisation === 'function') updateVitrePanelVisualisation();
+    if (typeof buildAllPrix === 'function') buildAllPrix();
+    if (typeof updatePdfPreview === 'function') updatePdfPreview();
   }
 
   // Calcul des pièces d'une porte ouvrante. Les vitres sont volontairement
@@ -3355,6 +3391,7 @@
   addGridRowPorte();
   addDimRowPorte();
   addVitrePorteRow();
+  syncVitresPorteFromDimensions();
 
   updateProfilsCountPorte();
 
