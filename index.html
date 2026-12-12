@@ -2213,7 +2213,7 @@
         if (!Number.isFinite(L) || !Number.isFinite(H) || L <= 0 || H <= 0 || doorQty <= 0) return;
         // Hauteur unitaire du Z-porte/T-porte selon le type de battant.
         const hauteurZT = battantType === 'double' ? H - deduction - 5 : H - deduction;
-        const glassH = (hauteurZT - 11.5 - 4) / 2;
+        const glassH = (hauteurZT - 11 - 4) / 2;
         const glassW = L - 23;
         if (glassW <= 0 || glassH <= 0) return;
         for (let n = 0; n < doorQty * 2; n++) {
