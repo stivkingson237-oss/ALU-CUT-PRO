@@ -1338,14 +1338,11 @@
           <option value="avec" selected>Avec carreaux</option>
         </select>
       </div>
-      <div>
-        <label>Type d'ouverture (battant)</label>
-        <select id="porteBattantGlobal" style="background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:10px 12px;font-size:0.9rem;width:100%;font-family:'Inter',sans-serif;">
-          <option value="double">Double battant</option>
-          <option value="ext">Ouverture extérieure</option>
-          <option value="int" selected>Ouverture intérieure</option>
-        </select>
-      </div>
+      <select id="porteBattantGlobal" hidden aria-hidden="true">
+        <option value="double" selected>Double battant</option>
+        <option value="ext">Ouverture extérieure</option>
+        <option value="int">Ouverture intérieure</option>
+      </select>
     </div>
 
     <div class="panel">
