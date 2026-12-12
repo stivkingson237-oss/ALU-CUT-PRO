@@ -4749,7 +4749,7 @@
     acpToast('Téléchargement du devis en image PNG…');
 
     const ua = navigator.userAgent || '';
-    const isAndroidWebView = /Android/i.test(ua) && (/;\\s*wv\\)/i.test(ua) || /\\bwv\\b/i.test(ua));
+    const isAndroidWebView = /Android/i.test(ua) && (/;\s*wv\)/i.test(ua) || /\bwv\b/i.test(ua));
     if (isAndroidWebView) {
       setTimeout(() => {
         const viewer = document.getElementById('devisViewer');
