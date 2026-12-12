@@ -4754,10 +4754,49 @@
     document.getElementById('canalOverlay').classList.add('open');
   }
   function fermerCanal() { document.getElementById('canalOverlay').classList.remove('open'); }
+  async function obtenirImageDevis() {
+    const key = buildPdfHtml();
+    let blob = (_pdfCache.key === key && _pdfCache.blob) ? _pdfCache.blob : null;
+    if (!blob) {
+      acpToast("Création du véritable fichier PNG du devis…");
+      blob = await devisImageBlob();
+      if (!blob) return null;
+      _pdfCache.blob = blob;
+      _pdfCache.key = key;
+      _pdfCache.url = URL.createObjectURL(blob);
+    }
+    return blob;
+  }
+
+  async function partagerImageDevis() {
+    const blob = await obtenirImageDevis();
+    if (!blob) { acpToast("Le PNG du devis n'a pas pu être créé. Réessayez."); return false; }
+    const clientNom = ((document.getElementById('pdfClient') || {}).value || '').trim();
+    const objet = 'Devis aluminium' + (clientNom ? ' — ' + clientNom : '');
+    const intro = 'Voici le devis aluminium' + (clientNom ? ' pour ' + clientNom : '') + '.';
+    const result = await partageNatifImage(blob, objet, intro);
+    if (result === true || result === 'cancelled') {
+      fermerPartage();
+      fermerCanal();
+      return result;
+    }
+    // Si le navigateur Android ne sait pas partager les fichiers, on sauvegarde
+    // le PNG et on affiche le devis. On ne partage jamais index.html ni un lien HTML.
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = devisNomImage(); a.style.display = 'none';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 15000);
+    fermerPartage(); fermerCanal();
+    ouvrirViewer();
+    acpToast("Image PNG enregistrée. Dans WhatsApp, joignez le fichier PNG depuis Téléchargements.");
+    return 'downloaded';
+  }
+
   async function envoyerCanal(kind) {
-    fermerCanal();
-    acpToast("Joignez l'image du devis depuis votre galerie");
-    await partagerViaOriginal(kind);
+    // WhatsApp/Facebook/e-mail doivent recevoir le fichier image réel via la feuille
+    // de partage Android, et non ouvrir un partage de texte ou le fichier HTML.
+    await partagerImageDevis();
   }
   function voirImageCanal() { fermerCanal(); ouvrirViewer(); }
 
@@ -4804,7 +4843,7 @@
   async function partagerViaOriginal(kind) {
     const app = SHARE_MODE === 'app';
     if (!app && (kind === 'systeme' || kind === 'image') && !window.exigerPremium(kind === 'image' ? "Téléchargement de l'image du devis" : 'Envoi du devis en image')) return;
-    if (!app && kind === 'image') { await telechargerImageDevis(); return; }
+    if (!app && kind === 'image') { await partagerImageDevis(); return; }
     if (!app && (kind === 'pdf' || kind === 'imprimer') && !window.exigerGold('Devis en PDF')) return;
     const enc = encodeURIComponent;
     const web = APP_URL || (/^https?:/.test(location.href) ? location.href : '');
@@ -4812,12 +4851,7 @@
     const objet = app ? 'Alu Cut Pro' : 'Devis aluminium' + (((document.getElementById('pdfClient') || {}).value) ? ' — ' + document.getElementById('pdfClient').value : '');
     const clientNom = ((document.getElementById('pdfClient') || {}).value || '').trim();
     const intro = 'Devis aluminium' + (clientNom ? ' pour ' + clientNom : '') + ' — voir le devis ci-joint.';
-    if (false) {
-      const r = await envoyerPdf(objet, intro);
-      if (r === true || r === 'cancelled' || r === 'downloaded' || r === 'copied') { fermerPartage(); return; }
-      // Ne jamais basculer vers un partage WhatsApp texte si la création PNG a échoué.
-      if (r === false) { acpToast('Le devis n’a pas pu être converti en PNG. Réessayez.'); return; }
-    }
+
     if (kind === 'whatsapp') {
       // wa.me refuse les liens trop longs : on envoie un résumé court et on copie le devis complet
       const court = txt.length > 1500 ? txt.slice(0, 1500).replace(/\n[^\n]*$/, '') + '\n…' : txt;
@@ -4854,9 +4888,7 @@
       return;
     }
     else if (kind === 'systeme') {
-      const r = await envoyerPdf(objet, intro);
-      if (r === false) acpToast('Le devis n’a pas pu être converti en image. Réessayez.');
-      else if (r === true || r === 'cancelled') fermerPartage();
+      await partagerImageDevis();
       return;
     }
     if (kind !== 'copier' && kind !== 'pdf' && kind !== 'systeme') fermerPartage();
