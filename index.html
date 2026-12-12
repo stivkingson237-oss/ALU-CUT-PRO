@@ -3491,6 +3491,10 @@
       updateGridRowFromDimsPorte(gridRow, widthEl, heightEl);
     });
     updateProfilsCountPorte();
+    syncVitresPortesDepuisDimensions();
+    if (typeof updateVitrePanelVisualisation === 'function') updateVitrePanelVisualisation();
+    if (typeof buildAllPrix === 'function') buildAllPrix();
+    if (typeof updatePdfPreview === 'function') updatePdfPreview();
   }
   const porteCarreauxGlobalEl = document.getElementById('porteCarreauxGlobal');
   const porteBattantGlobalEl = document.getElementById('porteBattantGlobal');
@@ -3787,7 +3791,7 @@
     });
     fill(dimRows, ['.frame-width', '.frame-height', '.frame-qty'], d.fen);
     fill(dimRowsPorte, ['.frame-width-porte', '.frame-height-porte', '.frame-qty-porte'], d.porte);
-    fill(vitrePorteRows, ['.vitre-porte-w', '.vitre-porte-h', '.vitre-porte-qty'], d.vp);
+    syncVitresPortesDepuisDimensions();
     if (d.prix) safeMerge(window._prixState, d.prix);
     if (Array.isArray(d.customProducts)) { window._customProducts=d.customProducts; window._prixState.customProducts=window._customProducts; }
     if (d.pdf) { setV('pdfClient', d.pdf.c); if (d.pdf.d) setV('pdfDate', d.pdf.d); setV('pdfObjet', d.pdf.o); }
