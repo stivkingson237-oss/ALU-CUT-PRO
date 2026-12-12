@@ -1002,6 +1002,10 @@
     <div class="settings-section" id="sectionAbonnements" style="border-top:none;">
       <div class="settings-title">Abonnement</div>
       <div class="kerf-note" id="licenceTierNote" style="margin-bottom:12px;">Offre actuelle : Standard</div>
+      <div id="subscriptionStatus" style="background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:14px;margin:0 0 16px;">
+        <div style="font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px;">Mon abonnement</div>
+        <div style="font-weight:700;font-size:1rem;">Vérification du statut…</div>
+      </div>
       <div class="plan-grid">
         <div class="plan-card active" id="planGold" onclick="choisirForfait('gold')">
           <div class="plan-name">Gold</div>
@@ -3920,9 +3924,9 @@
   }
   const ALLOW_LEGACY_CODES = false; // codes fixes de test désactivés
 
-  /* ===== ESSAIS GRATUITS PREMIUM : 3 essais à la première installation =====
-     1 essai = 1 ouverture de l'application (session). Pendant un essai, toutes les
-     fonctionnalités Premium sont débloquées. Après le 3e essai, tout se reverrouille. */
+  /* ===== ESSAI GRATUIT : 3 devis envoyés =====
+     Chaque devis effectivement envoyé consomme un essai. Après le troisième,
+     les fonctions payantes sont verrouillées jusqu'à l'activation d'un abonnement. */
   const TRIAL_MAX = 3;
   const TRIAL_KEY = 'acp_trial', TRIAL_SESS = 'acp_trial_sess', TRIAL_COOKIE = 'acp_t';
   let TRIAL_ACTIVE = false, TRIAL_NUM = 0, TRIAL_USED = 0;
@@ -3995,8 +3999,12 @@
   function rappelExpiration() {
     const s = getSubInfo();
     if (s.tier === 'standard' || s.expired || s.msLeft > 7 * 86400000) return;
+    const jours = Math.ceil(s.msLeft / 86400000);
+    // Rappels ciblés : 7 jours, 3 jours, 1 jour et moins de 24 heures.
+    if (jours > 7 || (jours > 3 && jours < 7) || (jours > 1 && jours < 3)) return;
     const day = new Date().toISOString().slice(0, 10);
-    try { if (localStorage.getItem('acp_exp_warn') === day) return; localStorage.setItem('acp_exp_warn', day); } catch (e) {}
+    const key = 'acp_exp_warn_' + (jours <= 1 ? 'last24h' : jours);
+    try { if (localStorage.getItem(key) === day) return; localStorage.setItem(key, day); } catch (e) {}
     try { acpToast(subWarnText(s)); } catch (e) {}
   }
   setTimeout(rappelExpiration, 2500);
@@ -4249,7 +4257,38 @@
     }
   }
 
+  function renderSubscriptionCard() {
+    const el = document.getElementById('subscriptionStatus');
+    if (!el) return;
+    const sub = getSubInfo();
+    const paid = getPaidTier();
+    const date = sub.exp ? new Date(sub.exp).toLocaleDateString('fr-FR') : '';
+    if (paid !== 'standard' && !sub.expired) {
+      const days = Number.isFinite(sub.msLeft) ? Math.max(0, Math.ceil(sub.msLeft / 86400000)) : 0;
+      const label = TIER_LABELS[paid] || paid;
+      el.style.borderLeftColor = days <= 3 ? 'var(--warn)' : 'var(--ok)';
+      el.innerHTML = '<div style="font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px;">Mon abonnement</div>'
+        + '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;"><b style="font-size:1.05rem;">' + escHtml(label) + ' · ACTIF</b><span style="color:var(--ok);font-size:.78rem;font-weight:700;">✓ Paiement confirmé</span></div>'
+        + '<div style="font-size:.8rem;color:var(--muted);margin-top:7px;">Expire le ' + date + ' · ' + (days === 0 ? 'moins de 24 heures restantes' : days + ' jour' + (days > 1 ? 's' : '') + ' restant' + (days > 1 ? 's' : '')) + '</div>'
+        + '<button type="button" class="settings-btn accent" style="margin-top:12px;" onclick="ouvrirPaiement(\'' + paid + '\')">↻ RENOUVELER MON ABONNEMENT</button>';
+    } else if (sub.expired) {
+      el.style.borderLeftColor = '#ef4444';
+      el.innerHTML = '<div style="font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px;">Mon abonnement</div>'
+        + '<b style="color:#ef4444;">Abonnement ' + escHtml(TIER_LABELS[sub.tier] || sub.tier) + ' expiré</b>'
+        + '<div style="font-size:.8rem;color:var(--muted);margin-top:7px;">Votre accès payant est suspendu. Vos données et anciens devis restent sur cet appareil.</div>'
+        + '<button type="button" class="settings-btn accent" style="margin-top:12px;" onclick="ouvrirPaiement(\'' + sub.tier + '\')">🔄 RENOUVELER MAINTENANT</button>';
+    } else {
+      const left = Math.max(0, TRIAL_MAX - TRIAL_USED);
+      el.style.borderLeftColor = left > 0 ? 'var(--accent)' : 'var(--line)';
+      el.innerHTML = '<div style="font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px;">Mon abonnement</div>'
+        + '<b>' + (left > 0 ? '🎁 Essai gratuit en cours' : '🔒 Essai gratuit terminé') + '</b>'
+        + '<div style="font-size:.8rem;color:var(--muted);margin-top:7px;">' + left + ' devis gratuit' + (left > 1 ? 's' : '') + ' restant' + (left > 1 ? 's' : '') + ' sur ' + TRIAL_MAX + '. Choisissez une formule pour continuer à profiter de toutes les fonctions professionnelles.</div>'
+        + '<button type="button" class="settings-btn accent" style="margin-top:12px;" onclick="ouvrirPaiement(\'gold\')">VOIR LES ABONNEMENTS</button>';
+    }
+  }
+
   function updateLicenceUI() {
+    renderSubscriptionCard();
     const note = document.getElementById('licenceTierNote');
     if (note) {
       const paid = getPaidTier();
