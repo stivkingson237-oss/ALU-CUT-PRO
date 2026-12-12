@@ -154,16 +154,21 @@
   }
   #dimRowsPorte .porte-dim-head .num-badge-wrap { flex-direction:row; align-items:center; gap:10px; }
   #dimRowsPorte .porte-dim-fields {
-    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px;
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:8px;
   }
   #dimRowsPorte .porte-dim-fields input,
-  #dimRowsPorte .porte-dim-fields select { width:100%; min-width:0; box-sizing:border-box; min-height:46px; }
+  #dimRowsPorte .porte-dim-fields select {
+    width:100%; min-width:0; box-sizing:border-box; min-height:46px;
+  }
   #dimRowsPorte .porte-dim-fields label { display:block; margin-bottom:5px; }
   #dimRowsPorte .porte-dim-fields .porte-battant-field { grid-column:1/-1; }
   #dimRowsPorte .dim-row-del { width:38px; height:38px; flex:0 0 38px; }
-  @media (min-width: 600px) {
-    #dimRowsPorte .porte-dim-fields { grid-template-columns:repeat(4,minmax(0,1fr)); }
-    #dimRowsPorte .porte-dim-fields .porte-battant-field { grid-column:auto; }
+  @media (max-width: 360px) {
+    #dimRowsPorte .porte-dim-fields { gap:5px; }
+    #dimRowsPorte .porte-dim-fields label { font-size:0.78rem; }
+    #dimRowsPorte .porte-dim-fields input { padding:8px 5px; font-size:0.9rem; }
   }
   .dim-row-del {
     background: none;
