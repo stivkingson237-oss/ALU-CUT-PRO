@@ -1317,9 +1317,9 @@
       <div>
         <label>Type d'ouverture (battant)</label>
         <select id="porteBattantGlobal" style="background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:10px 12px;font-size:0.9rem;width:100%;font-family:'Inter',sans-serif;">
+          <option value="int" selected>Battant simple — ouverture intérieure</option>
+          <option value="ext">Battant simple — ouverture extérieure</option>
           <option value="double">Double battant</option>
-          <option value="ext">Ouverture extérieure</option>
-          <option value="int" selected>Ouverture intérieure</option>
         </select>
       </div>
     </div>
@@ -1809,24 +1809,37 @@
   }
 
   function updateVitreSummary() {
-    let totalMm2 = 0;
-    let fenetreCount = 0;
-    let piecesCount = 0;
+    let totalMm2 = 0, fenetreCount = 0, piecesFen = 0, porteCount = 0, piecesPorte = 0;
     Array.from(vitreBody.children).forEach((tr, idx) => {
       const raw = parseFloat(tr.dataset.surface);
       const rowQty = parseInt(dimRows.children[idx]?.querySelector('.frame-qty')?.value) || 1;
-      if (!isNaN(raw)) {
+      if (!isNaN(raw) && raw > 0) {
         totalMm2 += raw;
         fenetreCount += rowQty;
-        piecesCount += parseFloat(getCell(tr, 3).value) || 0;
+        piecesFen += parseFloat(getCell(tr, 3).value) || 0;
       }
     });
+    const porteRowsEl = document.getElementById('vitrePorteRows');
+    if (porteRowsEl) Array.from(porteRowsEl.children).forEach(row => {
+      const w = parseFloat(row.querySelector('.vitre-porte-w')?.value);
+      const h = parseFloat(row.querySelector('.vitre-porte-h')?.value);
+      const q = Math.max(0, parseInt(row.querySelector('.vitre-porte-qty')?.value) || 0);
+      if (w > 0 && h > 0 && q > 0) {
+        totalMm2 += w * h * q;
+        porteCount += q;
+        piecesPorte += q;
+      }
+    });
+    const totalPieces = piecesFen + piecesPorte;
     const totalM2 = totalMm2 / 1000000;
     const plateauSurface = window._plateauSurface || 36000;
     const plateaux = totalMm2 > 0 ? calcBarsVitre(totalMm2 / plateauSurface) : 0;
     document.getElementById('totalVitreRaw').textContent = fmt(totalMm2);
     document.getElementById('totalVitreSurface').textContent = fmt(totalM2) + ' m²';
-    document.getElementById('vitreCount').textContent = fenetreCount + (fenetreCount === 1 ? ' fenêtre' : ' fenêtres') + ' · ' + piecesCount + (piecesCount === 1 ? ' pièce de vitre' : ' pièces de vitre');
+    document.getElementById('vitreCount').textContent =
+      fenetreCount + (fenetreCount === 1 ? ' fenêtre' : ' fenêtres') + ' · ' +
+      porteCount + (porteCount === 1 ? ' vitre de porte' : ' vitres de porte') + ' · ' +
+      totalPieces + (totalPieces === 1 ? ' pièce au total' : ' pièces au total');
     document.getElementById('totalPlateaux').textContent = fmt(plateaux);
     updateVitrePanelVisualisation();
   }
@@ -2209,9 +2222,10 @@
         const w = parseFloat(row.querySelector('.vitre-porte-w')?.value);
         const h = parseFloat(row.querySelector('.vitre-porte-h')?.value);
         const qty = parseInt(row.querySelector('.vitre-porte-qty')?.value) || 1;
-        if (!isNaN(w) && !isNaN(h) && w > 0 && h > 0) {
+        if (!isNaN(w) && !isNaN(h) && w > 0 && h > 0 && qty > 0) {
+          const doorNo = row.dataset.doorIndex || String(idx + 1);
           for (let i = 0; i < qty; i++) {
-            pieces.push({ w, h, label: 'P' + (idx + 1) + (qty > 1 ? String.fromCharCode(97 + i) : '') });
+            pieces.push({ w, h, label: 'Porte ' + doorNo + ' — vitre ' + (i + 1) });
           }
         }
       });
@@ -2225,7 +2239,7 @@
 
     const statIds = ['vpNbPanneaux','vpTaux','vpPerte','vpSurfaceUtilisee','vpSurfaceChutes','vpNbCoupes','vpLongueurCoupe','vpLargeurLame','vpTempsEstime','vpCoutMatiere','vpCoutPertes','totalPlateaux'];
     if (pieces.length === 0) {
-      wrap.innerHTML = '<div style="color:var(--muted);font-size:0.82rem;">Renseignez des dimensions de fenêtre pour voir le plan de découpe.</div>';
+      wrap.innerHTML = '<div style="color:var(--muted);font-size:0.82rem;">Renseignez les dimensions des fenêtres ou des portes pour afficher toutes les vitres dans le plan de découpe.</div>';
       statIds.forEach(id => { const el = document.getElementById(id); if (el) el.textContent = (id === 'vpTaux' || id === 'vpPerte') ? '0%' : '0'; });
       return;
     }
@@ -2552,7 +2566,7 @@
 
     function onChange() {
       if (row === vitrePorteRows.lastElementChild && hasVal()) addVitrePorteRow();
-      if (typeof updateVitrePanelVisualisation === 'function') updateVitrePanelVisualisation();
+      if (typeof updateVitreSummary === 'function') updateVitreSummary();
       if (typeof buildAllPrix === 'function') buildAllPrix();
       if (typeof updatePdfPreview === 'function') updatePdfPreview();
     }
@@ -2648,7 +2662,7 @@
       updateGridRowFromDimsPorte(gridRow, widthEl, heightEl);
       updateProfilsCountPorte();
       syncVitresPortesDepuisDimensions();
-      if (typeof updateVitrePanelVisualisation === 'function') updateVitrePanelVisualisation();
+      if (typeof updateVitreSummary === 'function') updateVitreSummary();
       if (typeof buildAllPrix === 'function') buildAllPrix();
       if (typeof updatePdfPreview === 'function') updatePdfPreview();
 
@@ -2687,7 +2701,10 @@
     renumberRowsPorte();
     renumberVitrePorteRows();
     updateProfilsCountPorte();
-    if (typeof updateVitrePanelVisualisation === 'function') updateVitrePanelVisualisation();
+    syncVitresPortesDepuisDimensions();
+    if (typeof updateVitreSummary === 'function') updateVitreSummary();
+    if (typeof buildAllPrix === 'function') buildAllPrix();
+    if (typeof updatePdfPreview === 'function') updatePdfPreview();
   }
 
   function updateGridRowFromDimsPorte(gridRow, widthEl, heightEl) {
@@ -3435,6 +3452,8 @@
   addDimRowPorte();
   addVitrePorteRow();
   updateProfilsCountPorte();
+  syncVitresPortesDepuisDimensions();
+  updateVitreSummary();
 
   tabs.forEach(tab => {
     if (tab.dataset.tab === 'pdf') {
@@ -3792,6 +3811,7 @@
     fill(dimRows, ['.frame-width', '.frame-height', '.frame-qty'], d.fen);
     fill(dimRowsPorte, ['.frame-width-porte', '.frame-height-porte', '.frame-qty-porte'], d.porte);
     syncVitresPortesDepuisDimensions();
+    if (typeof updateVitreSummary === 'function') updateVitreSummary();
     if (d.prix) safeMerge(window._prixState, d.prix);
     if (Array.isArray(d.customProducts)) { window._customProducts=d.customProducts; window._prixState.customProducts=window._customProducts; }
     if (d.pdf) { setV('pdfClient', d.pdf.c); if (d.pdf.d) setV('pdfDate', d.pdf.d); setV('pdfObjet', d.pdf.o); }
