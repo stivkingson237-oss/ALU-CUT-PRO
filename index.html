@@ -140,6 +140,13 @@
     margin-bottom: 14px;
     align-items: end;
   }
+  #dimRowsPorte .dim-row {
+    grid-template-columns: 42px minmax(0,1fr) minmax(0,1fr) 48px 92px 34px;
+  }
+  @media (max-width: 480px) {
+    #dimRowsPorte .dim-row { grid-template-columns: 36px minmax(0,1fr) minmax(0,1fr) 42px 82px 30px; gap: 5px; }
+    #dimRowsPorte .frame-battant-porte { font-size: 0.72rem !important; padding: 8px 3px !important; }
+  }
   .dim-row-del {
     background: none;
     border: 1px solid var(--line);
