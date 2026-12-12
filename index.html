@@ -140,35 +140,6 @@
     margin-bottom: 14px;
     align-items: end;
   }
-  /* Cartes des portes aluminium : champs lisibles sur téléphone et ordinateur */
-  #dimRowsPorte .porte-dim-card {
-    padding: 12px;
-    margin-bottom: 12px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: rgba(255,255,255,0.025);
-  }
-  #dimRowsPorte .porte-dim-fields {
-    display:grid;
-    grid-template-columns:50px minmax(0,1fr) minmax(0,1fr) 52px 34px;
-    gap:8px;
-    align-items:end;
-    margin-bottom:12px;
-  }
-  #dimRowsPorte .porte-dim-fields input {
-    width:100%; min-width:0; box-sizing:border-box; min-height:42px;
-  }
-  #dimRowsPorte .porte-dim-fields label { display:block; margin-bottom:5px; }
-  #dimRowsPorte .porte-battant-field { width:100%; }
-  #dimRowsPorte .porte-battant-field select {
-    width:100%; min-height:44px; box-sizing:border-box;
-  }
-  #dimRowsPorte .dim-row-del { width:34px; height:42px; }
-  @media (max-width: 380px) {
-    #dimRowsPorte .porte-dim-fields { grid-template-columns:42px minmax(0,1fr) minmax(0,1fr) 46px 30px; gap:5px; }
-    #dimRowsPorte .porte-dim-fields label { font-size:0.72rem; }
-    #dimRowsPorte .porte-dim-fields input { padding:8px 4px; font-size:0.88rem; }
-  }
   .dim-row-del {
     background: none;
     border: 1px solid var(--line);
@@ -1026,6 +997,7 @@
       <button class="stab" data-st="gen" onclick="settingsTab('gen')">Général</button>
       <button class="stab" data-st="abo" onclick="settingsTab('abo')">Abonnements</button>
     </div>
+
     <div class="spane" id="spane-abo">
     <div class="settings-section" id="sectionAbonnements" style="border-top:none;">
       <div class="settings-title">Abonnement</div>
@@ -1338,20 +1310,23 @@
           <option value="avec" selected>Avec carreaux</option>
         </select>
       </div>
-      <select id="porteBattantGlobal" hidden aria-hidden="true">
-        <option value="double" selected>Double battant</option>
-        <option value="ext">Ouverture extérieure</option>
-        <option value="int">Ouverture intérieure</option>
-      </select>
+      <div>
+        <label>Type d'ouverture (battant)</label>
+        <select id="porteBattantGlobal" style="background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:10px 12px;font-size:0.9rem;width:100%;font-family:'Inter',sans-serif;">
+          <option value="double">Double battant</option>
+          <option value="ext">Ouverture extérieure</option>
+          <option value="int" selected>Ouverture intérieure</option>
+        </select>
+      </div>
     </div>
 
     <div class="panel">
-      <div class="panel-title">Dimensions des portes en aluminium</div>
+      <div class="panel-title">Dimensions des portes</div>
       <div id="dimRowsPorte"></div>
     </div>
 
     <div class="panel">
-      <div class="panel-title">Vitres de porte en métal</div>
+      <div class="panel-title">Vitres de porte</div>
       <div id="vitrePorteRows"></div>
     </div>
   </div>
@@ -2022,7 +1997,8 @@
           if (!grid[j][i] || used[j][i]) continue;
           let iEnd = i;
           while (iEnd + 1 < grid[j].length && grid[j][iEnd + 1] && !used[j][iEnd + 1]) iEnd++;
-          let jEnd = j;          const rowFree = jj => { for (let k = i; k <= iEnd; k++) { if (!grid[jj][k] || used[jj][k]) return false; } return true; };
+          let jEnd = j;
+          const rowFree = jj => { for (let k = i; k <= iEnd; k++) { if (!grid[jj][k] || used[jj][k]) return false; } return true; };
           while (jEnd + 1 < grid.length && rowFree(jEnd + 1)) jEnd++;
           for (let jj = j; jj <= jEnd; jj++) for (let k = i; k <= iEnd; k++) used[jj][k] = true;
           const rx = X[i], ry = Y[j], rw = X[iEnd + 1] - X[i], rh = Y[jEnd + 1] - Y[j];
@@ -2223,39 +2199,16 @@
         }
       }
     });
-    // Les dimensions saisies dans « Vitres de porte en métal » sont
-    // les dimensions réelles des morceaux de verre à découper.
-    // Elles alimentent directement l'optimiseur global des panneaux.
-    // Vitres des portes en aluminium : intégrées au même plan que fenêtres et portes métal.
-    const dimRowsPorteEl = document.getElementById('dimRowsPorte');
-    if (dimRowsPorteEl) {
-      const carreauxEl = document.getElementById('porteCarreauxGlobal');
-      const battantEl = document.getElementById('porteBattantGlobal');
-      const deduction = carreauxEl && carreauxEl.value === 'avec' ? 6 : 11;
-      Array.from(dimRowsPorteEl.children).forEach((row, idx) => {
-        const rowBattant = row.querySelector('.frame-battant-porte');
-        const battantType = rowBattant ? rowBattant.value : (battantEl ? battantEl.value : 'double');
-        const L = parseFloat(row.querySelector('.frame-width-porte')?.value);
-        const H = parseFloat(row.querySelector('.frame-height-porte')?.value);
-        const qty = Math.max(0, parseInt(row.querySelector('.frame-qty-porte')?.value, 10) || 0);
-        if (!Number.isFinite(L) || !Number.isFinite(H) || L <= 0 || H <= 0 || qty <= 0) return;
-        const zH = battantType === 'double' ? H - deduction - 5 : H - deduction;
-        const glassW = battantType === 'double' ? L - 34 : L - 23;
-        const glassH = battantType === 'double' ? zH : (H - 11 - 4) / 2;
-        if (glassW <= 0 || glassH <= 0) return;
-        for (let n = 0; n < qty * 2; n++) pieces.push({ w: glassW, h: glassH, label: 'Porte aluminium ' + (idx + 1) + String.fromCharCode(97 + (n % 26)) });
-      });
-    }
-
     const vitrePorteRowsEl = document.getElementById('vitrePorteRows');
     if (vitrePorteRowsEl) {
       Array.from(vitrePorteRowsEl.children).forEach((row, idx) => {
         const w = parseFloat(row.querySelector('.vitre-porte-w')?.value);
         const h = parseFloat(row.querySelector('.vitre-porte-h')?.value);
-        const qty = Math.max(0, parseInt(row.querySelector('.vitre-porte-qty')?.value, 10) || 0);
-        if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0 || qty <= 0) return;
-        for (let n = 0; n < qty; n++) {
-          pieces.push({ w, h, label: 'Porte métal ' + (idx + 1) + (qty > 1 ? String.fromCharCode(97 + (n % 26)) : '') });
+        const qty = parseInt(row.querySelector('.vitre-porte-qty')?.value) || 1;
+        if (!isNaN(w) && !isNaN(h) && w > 0 && h > 0) {
+          for (let i = 0; i < qty; i++) {
+            pieces.push({ w, h, label: 'P' + (idx + 1) + (qty > 1 ? String.fromCharCode(97 + i) : '') });
+          }
         }
       });
     }
@@ -2419,11 +2372,6 @@
       `;
     }).join('');
 
-    window._vitreOptimResult = {
-      totalPlateaux: sheets.length, totalPieces: pieces.length,
-      piecesPlacees: placedPiecesCount, nonPlacees: unplaced,
-      formats: sheets.map(sh => ({ label: sh.typeLabel || (sh.sheetW + '×' + sh.sheetH + ' cm'), prix: sh.typePrix || 0 }))
-    };
     document.getElementById('vpNbPanneaux').textContent = sheets.length;
     const totalPlateauxEl = document.getElementById('totalPlateaux');
     if (totalPlateauxEl) totalPlateauxEl.textContent = sheets.length;
@@ -2661,34 +2609,26 @@
 
   function addDimRowPorte() {
     const wrap = document.createElement('div');
-    wrap.className = 'porte-dim-card';
+    wrap.style.cssText = 'margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--line);';
     wrap.innerHTML = `
-      <div class="porte-dim-fields">
+      <div class="dim-row" style="margin-bottom:8px;">
         <div class="num-badge-wrap">
           <label>N°</label>
           <div class="num-badge">${dimRowsPorte.children.length + 1}</div>
         </div>
         <div>
           <label>Largeur</label>
-          <input type="number" class="frame-width-porte" min="0" step="any">
+          <input type="number" class="frame-width-porte" min="0">
         </div>
         <div>
           <label>Hauteur</label>
-          <input type="number" class="frame-height-porte" min="0" step="any">
+          <input type="number" class="frame-height-porte" min="0">
         </div>
         <div>
           <label>Qté</label>
           <input type="number" class="frame-qty-porte" min="1" value="1">
         </div>
-        <button type="button" class="dim-row-del" title="Supprimer cette porte" aria-label="Supprimer cette porte">✕</button>
-      </div>
-      <div class="porte-battant-field">
-        <label>Type de battant</label>
-        <select class="frame-battant-porte" style="background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:10px 8px;min-height:44px;width:100%;font-size:0.9rem;">
-          <option value="double">Double battant</option>
-          <option value="ext">Ouverture extérieure</option>
-          <option value="int">Ouverture intérieure</option>
-        </select>
+        <button type="button" class="dim-row-del" title="Supprimer">✕</button>
       </div>
     `;
     dimRowsPorte.appendChild(wrap);
@@ -2696,9 +2636,6 @@
     const widthEl = wrap.querySelector('.frame-width-porte');
     const heightEl = wrap.querySelector('.frame-height-porte');
     const qtyEl = wrap.querySelector('.frame-qty-porte');
-    const battantRowEl = wrap.querySelector('.frame-battant-porte');
-    const battantDefaultEl = document.getElementById('porteBattantGlobal');
-    if (battantRowEl && battantDefaultEl) battantRowEl.value = battantDefaultEl.value;
 
     function onChange() {
       const isLastRow = wrap === dimRowsPorte.lastElementChild;
@@ -2706,7 +2643,6 @@
       const gridRow = gridBodyPorte.children[idx];
       updateGridRowFromDimsPorte(gridRow, widthEl, heightEl);
       updateProfilsCountPorte();
-      if (typeof updateVitrePanelVisualisation === 'function') updateVitrePanelVisualisation();
 
       const hasValue = widthEl.value.trim() !== '' || heightEl.value.trim() !== '';
       if (isLastRow && hasValue) {
@@ -2719,7 +2655,6 @@
     widthEl.addEventListener('input', onChange);
     heightEl.addEventListener('input', onChange);
     qtyEl.addEventListener('input', onChange);
-    battantRowEl.addEventListener('change', onChange);
     wrap.querySelector('.dim-row-del').addEventListener('click', () => deleteDimRowPorte(wrap));
   }
 
@@ -2752,10 +2687,9 @@
     const L = parseFloat(widthEl.value);
     const H = parseFloat(heightEl.value);
     const carreauxGlobal = document.getElementById('porteCarreauxGlobal');
-    const battantRow = widthEl.closest('.dim-row')?.querySelector('.frame-battant-porte');
     const battantGlobal = document.getElementById('porteBattantGlobal');
     const deduction = (carreauxGlobal && carreauxGlobal.value === 'avec') ? 6 : 11;
-    const battantType = battantRow ? battantRow.value : (battantGlobal ? battantGlobal.value : 'double');
+    const battantType = battantGlobal ? battantGlobal.value : 'double';
 
     const dormantCell = getCell(gridRow, 1);
     const zPorteCell = getCell(gridRow, 2);
@@ -3063,7 +2997,8 @@
     'pomeils_prix': 2500,
     'jointBourrage_prix': 3000,
     'poigneeComplete_prix': 5000,
-    'gacher_prix': 500,    'verou_prix': 500,
+    'gacher_prix': 500,
+    'verou_prix': 500,
     'visPorte_prix': 50,
     'jointBrousse_qty': 1,
     'silicone_qty': 1,
@@ -3518,7 +3453,6 @@
       updateGridRowFromDimsPorte(gridRow, widthEl, heightEl);
     });
     updateProfilsCountPorte();
-    if (typeof updateVitrePanelVisualisation === 'function') updateVitrePanelVisualisation();
   }
   const porteCarreauxGlobalEl = document.getElementById('porteCarreauxGlobal');
   const porteBattantGlobalEl = document.getElementById('porteBattantGlobal');
@@ -3777,7 +3711,7 @@
   function collectSession() {
     const v = (r, sel) => { const e = r.querySelector(sel); return e ? e.value : ''; };
     const trim = list => { while (list.length && list[list.length - 1].w === '' && list[list.length - 1].h === '') list.pop(); return list; };
-    const porte = trim(Array.from(dimRowsPorte.children).map(r => ({ w: v(r, '.frame-width-porte'), h: v(r, '.frame-height-porte'), q: v(r, '.frame-qty-porte'), b: v(r, '.frame-battant-porte') })));
+    const porte = trim(Array.from(dimRowsPorte.children).map(r => ({ w: v(r, '.frame-width-porte'), h: v(r, '.frame-height-porte'), q: v(r, '.frame-qty-porte') })));
     return {
       v: 1, t: Date.now(),
       tab: (document.querySelector('.tab.active') || {}).dataset?.tab || 'cadre',
@@ -3815,12 +3749,6 @@
     });
     fill(dimRows, ['.frame-width', '.frame-height', '.frame-qty'], d.fen);
     fill(dimRowsPorte, ['.frame-width-porte', '.frame-height-porte', '.frame-qty-porte'], d.porte);
-    (d.porte || []).forEach((it, idx) => {
-      const row = dimRowsPorte.children[idx];
-      const select = row && row.querySelector('.frame-battant-porte');
-      if (select && it.b) select.value = it.b;
-    });
-    recomputeAllPortes();
     fill(vitrePorteRows, ['.vitre-porte-w', '.vitre-porte-h', '.vitre-porte-qty'], d.vp);
     if (d.prix) safeMerge(window._prixState, d.prix);
     if (Array.isArray(d.customProducts)) { window._customProducts=d.customProducts; window._prixState.customProducts=window._customProducts; }
@@ -4069,7 +3997,8 @@
     if (s.tier === 'standard' || s.expired || s.msLeft > 7 * 86400000) return;
     const day = new Date().toISOString().slice(0, 10);
     try { if (localStorage.getItem('acp_exp_warn') === day) return; localStorage.setItem('acp_exp_warn', day); } catch (e) {}
-    try { acpToast(subWarnText(s)); } catch (e) {}  }
+    try { acpToast(subWarnText(s)); } catch (e) {}
+  }
   setTimeout(rappelExpiration, 2500);
   setInterval(() => { try { updateLicenceUI(); rappelExpiration(); } catch (e) {} }, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { updateLicenceUI(); rappelExpiration(); } catch (e) {} } });
@@ -4598,7 +4527,7 @@
   }
 
   let SHARE_MODE = 'devis';
-  const APP_URL = 'https://alu-cut-pro-app.vercel.app/'; // lien public officiel de l'application
+  const APP_URL = ''; // lien public de l'application (à renseigner une fois hébergée)
   function setShareMode(m) {
     SHARE_MODE = m;
     document.getElementById('shareTitle').textContent = m === 'app' ? "📤 Partager l'application" : '📤 Partager le devis';
@@ -4713,7 +4642,7 @@
     return 'viewer';
   }
 
-  // Télécharge le devis en PNG avec une méthode compatible avec les navigateurs mobiles.
+  // Télécharge directement l'image PNG du devis -> dossier Téléchargements (visible dans la Galerie)
   async function telechargerImageDevis() {
     const key = buildPdfHtml();
     let blob = (_pdfCache.key === key && _pdfCache.blob) ? _pdfCache.blob : null;
@@ -4721,43 +4650,41 @@
       acpToast("Création de l'image du devis…");
       blob = await devisImageBlob();
       if (!blob) { acpToast("L'image n'a pas pu être créée. Réessayez."); return false; }
-      _pdfCache.blob = blob;
-      _pdfCache.key = key;
-      _pdfCache.url = URL.createObjectURL(blob);
+      _pdfCache.blob = blob; _pdfCache.key = key; _pdfCache.url = URL.createObjectURL(blob);
     }
-
     fermerPartage();
     const nom = devisNomImage();
-    if (window.navigator && typeof window.navigator.msSaveOrOpenBlob === 'function') {
-      window.navigator.msSaveOrOpenBlob(blob, nom);
-      acpToast('Téléchargement du devis PNG lancé.');
-      return true;
-    }
-
-    const url = _pdfCache.url || URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = nom;
-    a.setAttribute('type', 'image/png');
-    a.setAttribute('aria-label', 'Télécharger le devis en image PNG');
-    a.style.display = 'none';
-    document.body.appendChild(a);
+    // 1) Application native (Capacitor) : écriture directe dans Pictures -> Galerie
     try {
-      a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
-    } catch (e) { a.click(); }
-    a.remove();
-    acpToast('Téléchargement du devis en image PNG…');
-
-    const ua = navigator.userAgent || '';
-    const isAndroidWebView = /Android/i.test(ua) && (/;\s*wv\)/i.test(ua) || /\bwv\b/i.test(ua));
-    if (isAndroidWebView) {
-      setTimeout(() => {
-        const viewer = document.getElementById('devisViewer');
-        if (viewer && !viewer.classList.contains('open')) ouvrirViewer();
-        acpToast("Si le fichier ne se télécharge pas, maintenez le doigt sur le devis affiché pour l'enregistrer.");
-      }, 1200);
+      const P = window.Capacitor && window.Capacitor.Plugins;
+      if (P && P.Filesystem) {
+        const b64 = await blobVersBase64(blob);
+        await P.Filesystem.writeFile({ path: 'Pictures/ALU CUT PRO/' + nom, data: b64, directory: 'EXTERNAL_STORAGE', recursive: true });
+        acpToast('✅ Image enregistrée dans la Galerie (ALU CUT PRO)');
+        return true;
+      }
+    } catch (e) { console.warn('Enregistrement Galerie natif:', e); }
+    // 2) Navigateur / PWA : téléchargement direct du PNG
+    try {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = nom; a.style.display = 'none';
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 4000);
+      acpToast('✅ Image téléchargée — retrouvez-la dans la Galerie (album Téléchargements)');
+    } catch (e) {
+      console.error('Téléchargement image:', e);
+      ouvrirViewer();
+      acpToast("Appuyez longuement sur l'image pour l'enregistrer dans la Galerie.");
+      return false;
     }
-    if (!_pdfCache.url) _pdfCache.url = url;
+    // 3) WebView sans gestionnaire de téléchargement : on affiche l'image pour l'enregistrer
+    if (/;\s*wv\)/i.test(navigator.userAgent) || /\bwv\b/.test(navigator.userAgent)) {
+      setTimeout(() => {
+        if (!document.getElementById('devisViewer').classList.contains('open')) ouvrirViewer();
+        acpToast("Si le téléchargement n'a pas démarré : appuyez longuement sur l'image pour l'enregistrer.");
+      }, 900);
+    }
     return true;
   }
 
@@ -4853,18 +4780,8 @@
       if (r === false) { acpToast('Le devis n’a pas pu être converti en PNG. Réessayez.'); return; }
     }
     if (kind === 'whatsapp') {
-      // Priorité au partage du véritable fichier PNG du devis.
-      const resultatImage = await envoyerPdf(objet, intro);
-      if (resultatImage === true || resultatImage === 'cancelled') {
-        fermerPartage();
-        return;
-      }
-      if (resultatImage === 'viewer') return;
-      if (resultatImage === false) {
-        acpToast("Le devis en image n'a pas pu être préparé. Réessayez.");
-        return;
-      }
-      const court = txt.length > 1500 ? txt.slice(0, 1500).replace(/\\n[^\\n]*$/, '') + '\\n…' : txt;
+      // wa.me refuse les liens trop longs : on envoie un résumé court et on copie le devis complet
+      const court = txt.length > 1500 ? txt.slice(0, 1500).replace(/\n[^\n]*$/, '') + '\n…' : txt;
       if (txt.length > 1500) copierTexte(txt);
       ouvrirLien('https://wa.me/?text=' + enc(court), txt);
     }
@@ -5040,10 +4957,6 @@
         prixRows += `<tr><td style="padding:5px 8px;">${item.name}</td><td style="text-align:center;padding:5px 8px;">${qty}</td><td style="text-align:right;padding:5px 8px;">${label}</td><td style="text-align:right;padding:5px 8px;font-weight:600;">${st > 0 ? st.toLocaleString('fr-FR') : '—'}</td></tr>`;
       });
     }
-    const vitreOpt = window._vitreOptimResult || { totalPlateaux: 0, totalPieces: 0, piecesPlacees: 0, nonPlacees: 0, formats: [] };
-    const vitreFormats = (vitreOpt.formats || []).reduce((m, f) => { const k = f.label || 'Panneau'; m[k] = (m[k] || 0) + 1; return m; }, {});
-    const vitreFormatsText = Object.entries(vitreFormats).map(([k, n]) => n + ' × ' + k).join(' · ') || 'Aucun panneau calculé';
-
     const profilsRows = profilsData.map(p =>
       `<tr><td style="padding:5px 8px;">${p.name}</td><td style="text-align:center;padding:5px 8px;">${p.barres}</td></tr>`
     ).join('');
@@ -5103,7 +5016,8 @@
               const vp = Math.floor(surf*10/1000)*100;
               petitTotal += vp;
               petitRows += `<tr><td style="padding:5px 8px;">Vitre (${fmt(vW)}×${fmt(vH)} mm)</td><td style="text-align:center;padding:5px 8px;">1</td><td></td><td style="text-align:right;padding:5px 8px;font-weight:600;">${fmt(vp)}</td></tr>`;
-            }          }
+            }
+          }
         });
       }
 
