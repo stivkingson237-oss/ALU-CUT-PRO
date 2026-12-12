@@ -1,6 +1,8 @@
 // Alu Cut Pro — fonctionne hors ligne, se met à jour tout seul quand il y a du réseau
-const V = 'acp-v10';
-const CORE = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
+const V = 'acp-v3';
+const CORE = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
+// Seuls ces domaines externes sont mis en cache (bibliothèques et polices)
+const EXT_OK = ['cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
@@ -9,7 +11,7 @@ const LIBS = [
 self.addEventListener('install', e => {
   e.waitUntil(
     caches.open(V)
-      .then(c => Promise.all([c.addAll(CORE), ...LIBS.map(u => c.add(u).catch(() => {}))]))
+      .then(c => Promise.all([...CORE.map(u => c.add(u).catch(() => {})), ...LIBS.map(u => c.add(u).catch(() => {}))]))
       .then(() => self.skipWaiting())
   );
 });
@@ -43,9 +45,10 @@ self.addEventListener('fetch', e => {
       reseau(r).then(res => {
         if (res && res.ok) { const cp = res.clone(); caches.open(V).then(c => c.put(r, cp)); }
         return res;
-      }).catch(() => caches.match(r).then(m => m || caches.match('index.html')))
+      }).catch(() => caches.match(r, { ignoreSearch: true }).then(m => m || (r.mode === 'navigate' ? caches.match('index.html') : Response.error())))
     );
   } else {
+    if (u.protocol !== 'https:' || EXT_OK.indexOf(u.hostname) === -1) return;   // autres domaines : jamais interceptés
     // Bibliothèques et polices : cache d'abord, rafraîchies en arrière-plan
     e.respondWith(
       caches.match(r).then(m => {
