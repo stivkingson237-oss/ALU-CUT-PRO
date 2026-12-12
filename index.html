@@ -5009,7 +5009,7 @@
       });
       return {...p,dim};
     });
-    const doorPetitActif = cadreCountPorte > 0 && doorProfileSums.some(p=>p.dim>0 && calcBars(p.dim/585)<=0.5);
+    const doorPetitActif = cadreCountPorte > 0 && cadreCount === 0 && doorProfileSums.some(p=>p.dim>0 && calcBars(p.dim/585)<=0.5);
     let doorPetitRows = '';
     let doorPetitTotal = 0;
     let doorPetitMarkup = '';
