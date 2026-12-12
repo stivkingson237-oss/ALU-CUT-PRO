@@ -2197,16 +2197,27 @@
         }
       }
     });
-    const vitrePorteRowsEl = document.getElementById('vitrePorteRows');
-    if (vitrePorteRowsEl) {
-      Array.from(vitrePorteRowsEl.children).forEach((row, idx) => {
-        const w = parseFloat(row.querySelector('.vitre-porte-w')?.value);
-        const h = parseFloat(row.querySelector('.vitre-porte-h')?.value);
-        const qty = parseInt(row.querySelector('.vitre-porte-qty')?.value) || 1;
-        if (!isNaN(w) && !isNaN(h) && w > 0 && h > 0) {
-          for (let i = 0; i < qty; i++) {
-            pieces.push({ w, h, label: 'P' + (idx + 1) + (qty > 1 ? String.fromCharCode(97 + i) : '') });
-          }
+    // Les vitrages des portes sont calculés directement depuis les dimensions
+    // de chaque porte et envoyés au panneau de verre (2 pièces par porte).
+    // La section « Vitres de porte en métal » n'est pas utilisée comme source.
+    const dimRowsPorteEl = document.getElementById('dimRowsPorte');
+    if (dimRowsPorteEl) {
+      const carreauxEl = document.getElementById('porteCarreauxGlobal');
+      const battantEl = document.getElementById('porteBattantGlobal');
+      const deduction = carreauxEl && carreauxEl.value === 'avec' ? 6 : 11;
+      const battantType = battantEl ? battantEl.value : 'double';
+      Array.from(dimRowsPorteEl.children).forEach((row, idx) => {
+        const L = parseFloat(row.querySelector('.frame-width-porte')?.value);
+        const H = parseFloat(row.querySelector('.frame-height-porte')?.value);
+        const doorQty = Math.max(0, parseInt(row.querySelector('.frame-qty-porte')?.value, 10) || 0);
+        if (!Number.isFinite(L) || !Number.isFinite(H) || L <= 0 || H <= 0 || doorQty <= 0) return;
+        // Hauteur unitaire du Z-porte/T-porte selon le type de battant.
+        const hauteurZT = battantType === 'double' ? H - deduction - 5 : H - deduction;
+        const glassH = (hauteurZT - 11.5 - 4) / 2;
+        const glassW = L - 23;
+        if (glassW <= 0 || glassH <= 0) return;
+        for (let n = 0; n < doorQty * 2; n++) {
+          pieces.push({ w: glassW, h: glassH, label: 'Porte ' + (idx + 1) + (doorQty * 2 > 1 ? String.fromCharCode(97 + (n % 26)) : '') });
         }
       });
     }
@@ -2641,6 +2652,7 @@
       const gridRow = gridBodyPorte.children[idx];
       updateGridRowFromDimsPorte(gridRow, widthEl, heightEl);
       updateProfilsCountPorte();
+      if (typeof updateVitrePanelVisualisation === 'function') updateVitrePanelVisualisation();
 
       const hasValue = widthEl.value.trim() !== '' || heightEl.value.trim() !== '';
       if (isLastRow && hasValue) {
@@ -3450,6 +3462,7 @@
       updateGridRowFromDimsPorte(gridRow, widthEl, heightEl);
     });
     updateProfilsCountPorte();
+    if (typeof updateVitrePanelVisualisation === 'function') updateVitrePanelVisualisation();
   }
   const porteCarreauxGlobalEl = document.getElementById('porteCarreauxGlobal');
   const porteBattantGlobalEl = document.getElementById('porteBattantGlobal');
