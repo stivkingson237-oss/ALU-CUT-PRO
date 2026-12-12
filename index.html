@@ -148,27 +148,26 @@
     border-radius: 10px;
     background: rgba(255,255,255,0.025);
   }
-  #dimRowsPorte .porte-dim-head {
-    display:flex; align-items:center; justify-content:space-between;
-    gap:12px; margin-bottom:12px;
-  }
-  #dimRowsPorte .porte-dim-head .num-badge-wrap { flex-direction:row; align-items:center; gap:10px; }
   #dimRowsPorte .porte-dim-fields {
     display:grid;
-    grid-template-columns:repeat(3,minmax(0,1fr));
+    grid-template-columns:50px minmax(0,1fr) minmax(0,1fr) 52px 34px;
     gap:8px;
+    align-items:end;
+    margin-bottom:12px;
   }
-  #dimRowsPorte .porte-dim-fields input,
-  #dimRowsPorte .porte-dim-fields select {
-    width:100%; min-width:0; box-sizing:border-box; min-height:46px;
+  #dimRowsPorte .porte-dim-fields input {
+    width:100%; min-width:0; box-sizing:border-box; min-height:42px;
   }
   #dimRowsPorte .porte-dim-fields label { display:block; margin-bottom:5px; }
-  #dimRowsPorte .porte-dim-fields .porte-battant-field { grid-column:1/-1; }
-  #dimRowsPorte .dim-row-del { width:38px; height:38px; flex:0 0 38px; }
-  @media (max-width: 360px) {
-    #dimRowsPorte .porte-dim-fields { gap:5px; }
-    #dimRowsPorte .porte-dim-fields label { font-size:0.78rem; }
-    #dimRowsPorte .porte-dim-fields input { padding:8px 5px; font-size:0.9rem; }
+  #dimRowsPorte .porte-battant-field { width:100%; }
+  #dimRowsPorte .porte-battant-field select {
+    width:100%; min-height:44px; box-sizing:border-box;
+  }
+  #dimRowsPorte .dim-row-del { width:34px; height:42px; }
+  @media (max-width: 380px) {
+    #dimRowsPorte .porte-dim-fields { grid-template-columns:42px minmax(0,1fr) minmax(0,1fr) 46px 30px; gap:5px; }
+    #dimRowsPorte .porte-dim-fields label { font-size:0.72rem; }
+    #dimRowsPorte .porte-dim-fields input { padding:8px 4px; font-size:0.88rem; }
   }
   .dim-row-del {
     background: none;
@@ -2667,34 +2666,32 @@
     const wrap = document.createElement('div');
     wrap.className = 'porte-dim-card';
     wrap.innerHTML = `
-      <div class="porte-dim-head">
+      <div class="porte-dim-fields">
         <div class="num-badge-wrap">
           <label>N°</label>
           <div class="num-badge">${dimRowsPorte.children.length + 1}</div>
         </div>
-        <button type="button" class="dim-row-del" title="Supprimer cette porte" aria-label="Supprimer cette porte">✕</button>
-      </div>
-      <div class="porte-dim-fields">
         <div>
-          <label>Largeur (cm)</label>
-          <input type="number" class="frame-width-porte" min="0" step="any" placeholder="Ex. 150">
+          <label>Largeur</label>
+          <input type="number" class="frame-width-porte" min="0" step="any">
         </div>
         <div>
-          <label>Hauteur (cm)</label>
-          <input type="number" class="frame-height-porte" min="0" step="any" placeholder="Ex. 215">
+          <label>Hauteur</label>
+          <input type="number" class="frame-height-porte" min="0" step="any">
         </div>
         <div>
-          <label>Quantité</label>
+          <label>Qté</label>
           <input type="number" class="frame-qty-porte" min="1" value="1">
         </div>
-        <div class="porte-battant-field">
-          <label>Type de battant</label>
-          <select class="frame-battant-porte" style="background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:10px 8px;min-height:46px;width:100%;font-size:0.9rem;">
-            <option value="double">Double battant</option>
-            <option value="ext">Ouverture extérieure</option>
-            <option value="int">Ouverture intérieure</option>
-          </select>
-        </div>
+        <button type="button" class="dim-row-del" title="Supprimer cette porte" aria-label="Supprimer cette porte">✕</button>
+      </div>
+      <div class="porte-battant-field">
+        <label>Type de battant</label>
+        <select class="frame-battant-porte" style="background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:10px 8px;min-height:44px;width:100%;font-size:0.9rem;">
+          <option value="double">Double battant</option>
+          <option value="ext">Ouverture extérieure</option>
+          <option value="int">Ouverture intérieure</option>
+        </select>
       </div>
     `;
     dimRowsPorte.appendChild(wrap);
