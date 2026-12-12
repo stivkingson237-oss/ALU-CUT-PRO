@@ -2647,6 +2647,10 @@
       const gridRow = gridBodyPorte.children[idx];
       updateGridRowFromDimsPorte(gridRow, widthEl, heightEl);
       updateProfilsCountPorte();
+      syncVitresPortesDepuisDimensions();
+      if (typeof updateVitrePanelVisualisation === 'function') updateVitrePanelVisualisation();
+      if (typeof buildAllPrix === 'function') buildAllPrix();
+      if (typeof updatePdfPreview === 'function') updatePdfPreview();
 
       const hasValue = widthEl.value.trim() !== '' || heightEl.value.trim() !== '';
       if (isLastRow && hasValue) {
@@ -2716,8 +2720,8 @@
         tPorteCell.value = roundHalf(zUnit);
         pacloseCell.value = roundHalf(zUnit * 4 + (largeurBattant - 24));
         traverse75Cell.value = roundHalf((largeurBattant - 24) * 2);
-        vitreLCell.value = roundHalf(largeurBattant - 24);
-        vitreHCell.value = roundHalf(zUnit);
+        vitreLCell.value = roundHalf(L - 23);
+        vitreHCell.value = roundHalf((H - 11.5 - 4) / 2);
       } else {
         // Porte simple (2 vitres séparées par la traverse 75) : intérieure ou extérieure
         const zH = H - deduction;   // hauteur Z-porte
@@ -2750,6 +2754,36 @@
 
   }
 
+  // Synchronise automatiquement les deux vitres de chaque porte vers l'onglet Vitre.
+  // Formule validée : largeur = L - 23 ; hauteur = (H - 11,5 - 4) / 2 ;
+  // quantité = 2 vitres par porte × quantité de portes.
+  function syncVitresPortesDepuisDimensions() {
+    if (!vitrePorteRows) return;
+    const portes = [];
+    Array.from(dimRowsPorte.children).forEach((row, idx) => {
+      const L = parseFloat(row.querySelector('.frame-width-porte')?.value);
+      const H = parseFloat(row.querySelector('.frame-height-porte')?.value);
+      const nb = Math.max(1, parseInt(row.querySelector('.frame-qty-porte')?.value) || 1);
+      if (Number.isFinite(L) && Number.isFinite(H) && L > 23 && H > 15.5) {
+        portes.push({ index: idx + 1, w: roundHalf(L - 23), h: roundHalf((H - 11.5 - 4) / 2), qty: 2 * nb });
+      }
+    });
+    vitrePorteRows.innerHTML = '';
+    portes.forEach(p => {
+      addVitrePorteRow();
+      const row = vitrePorteRows.lastElementChild;
+      row.querySelector('.num-badge').textContent = 'P' + p.index;
+      row.querySelector('.vitre-porte-w').value = p.w;
+      row.querySelector('.vitre-porte-h').value = p.h;
+      row.querySelector('.vitre-porte-qty').value = p.qty;
+      row.dataset.doorIndex = String(p.index);
+      row.querySelectorAll('input').forEach(input => { input.readOnly = true; input.style.opacity = '.85'; });
+    });
+    addVitrePorteRow();
+    renumberVitrePorteRows();
+    if (typeof buildAllPrix === 'function') buildAllPrix();
+  }
+
   const PORTE_PROFIL_NAMES = ['Dormant Porte', 'Z-porte', 'T-porte', 'Traverse 75', 'Paclose', 'Couvre joint Porte'];
   const PORTE_PROFIL_LABELS = ['Dormant', 'Z-porte', 'T-porte', 'Traverse 75', 'Paclose', 'Couvre joint'];
   const profilsListPorteMain = document.getElementById('profilsListPorteMain');
@@ -2780,7 +2814,7 @@
           ['T-porte', zU, 1],
           ['Traverse 75', lb - 24, 2],
           ['Parclose hauteur', zU, 4], ['Parclose largeur', lb - 24, 1],
-          ['Vitre hauteur', zU, null], ['Vitre largeur', lb - 24, null],
+          ['Vitre hauteur', (H - 11.5 - 4) / 2, 2 * nb], ['Vitre largeur', L - 23, 2 * nb],
           ['Couvre joint hauteur', H + 10, 2], ['Couvre joint largeur', L + 10, 1]
         ];
       } else {
@@ -2795,7 +2829,7 @@
         lignes.push(
           ['Traverse 75', L - 21, 2],
           ['Parclose hauteur', zH, 2], ['Parclose largeur', zL, 4],
-          ['Vitre hauteur', (H - 11.5 - 4) / 2, 2], ['Vitre largeur', L - 23, 2],
+          ['Vitre hauteur', (H - 11.5 - 4) / 2, 2 * nb], ['Vitre largeur', L - 23, 2 * nb],
           ['Couvre joint hauteur', H + 10, 2], ['Couvre joint largeur', L + 10, 1]
         );
       }
@@ -5106,7 +5140,7 @@
 
     return `<div style="font-family:sans-serif;color:#111;max-width:700px;margin:0 auto;">
       ${watermark}
-      <h2 style="text-align:center;font-size:1rem;text-transform:uppercase;border-bottom:2px solid #ff6b35;padding-bottom:6px;">DEVIS — FENÊTRES COULISSANTES</h2>
+      <h2 style="text-align:center;font-size:1rem;text-transform:uppercase;border-bottom:2px solid #ff6b35;padding-bottom:6px;">DEVIS — ${cadreCount > 0 && cadreCountPorte > 0 ? "FENÊTRES ET PORTES ALUMINIUM" : cadreCountPorte > 0 ? "PORTES EN ALUMINIUM" : "FENÊTRES COULISSANTES"}</h2>
       <div style="display:flex;justify-content:space-between;font-size:0.75rem;margin:10px 0 4px;"><span><b>Client :</b> ${client}</span><span><b>Date :</b> ${date}</span></div>
       <div style="font-size:0.75rem;margin-bottom:14px;"><b>Objet :</b> ${objet}</div>
       <table style="width:100%;border-collapse:collapse;font-size:0.78rem;margin-bottom:16px;">
