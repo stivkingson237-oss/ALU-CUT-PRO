@@ -4989,11 +4989,63 @@
       { name: 'Couvre joint',    barres: currentBarresMap['Couvre joint'] || 0 },
     ];
     const cadreCountPorte = currentBarresMap['CADRES_PORTE'] || 0;
+    const doorProfileDefs = [
+      {name:'Dormant', col:1, key:'dormantPorte_prix'},
+      {name:'Z-porte', col:2, key:'zPorte_prix'},
+      {name:'T-porte', col:3, key:'tPorte_prix'},
+      {name:'Traverse 75', col:4, key:'traverse75_prix'},
+      {name:'Paclose', col:5, key:'paclose_prix'},
+      {name:'Couvre joint', col:6, key:'couvreJointPorte_prix'}
+    ];
+    const doorProfileSums = doorProfileDefs.map(p => {
+      let dim=0;
+      Array.from(gridBodyPorte.children).forEach((tr,idx)=>{
+        const q=Math.max(1,parseInt(dimRowsPorte.children[idx]?.querySelector('.frame-qty-porte')?.value)||1);
+        dim += (parseFloat(getCell(tr,p.col)?.value)||0)*q;
+      });
+      return {...p,dim};
+    });
+    const doorPetitActif = cadreCountPorte > 0 && doorProfileSums.some(p=>p.dim>0 && calcBars(p.dim/585)<=0.5);
+    let doorPetitRows = '';
+    let doorPetitTotal = 0;
+    let doorPetitMarkup = '';
+    if (doorPetitActif) {
+      doorPetitRows += '<tr><td colspan="4" style="background:#f0f0f0;font-weight:700;padding:6px 8px;">Profils — Portes</td></tr>';
+      doorProfileSums.forEach(p=>{
+        if(p.dim<=0)return;
+        const unit=Number(prixState[p.key])||0;
+        const total=Math.round(unit*p.dim/585+500);
+        doorPetitTotal+=total;
+        doorPetitRows+='<tr><td style="padding:5px 8px;">'+p.name+'</td><td style="text-align:center;padding:5px 8px;">'+fmt(p.dim)+' mm</td><td style="text-align:right;padding:5px 8px;">'+fmt(unit)+'</td><td style="text-align:right;padding:5px 8px;font-weight:600;">'+fmt(total)+'</td></tr>';
+      });
+      const doorAccSection=SECTIONS_PRIX.find(x=>x.id==='prixPorteAccessoires');
+      if(doorAccSection){
+        doorPetitRows+='<tr><td colspan="4" style="background:#f0f0f0;font-weight:700;padding:6px 8px;">Accessoires et vitrages — Portes</td></tr>';
+        doorAccSection.items.forEach(item=>{
+          const qty=item.noQty?1:(item.autoKey?(currentBarresMap[item.autoKey]||0):(Number(prixState[item.key+'_qty'])||0));
+          const unit=Number(prixState[item.key+'_prix'])||0;
+          const total=qty*unit;
+          if(qty<=0 && total<=0)return;
+          doorPetitTotal+=total;
+          doorPetitRows+='<tr><td style="padding:5px 8px;">'+escHtml(item.name)+'</td><td style="text-align:center;padding:5px 8px;">'+fmt(qty)+'</td><td style="text-align:right;padding:5px 8px;">'+fmt(unit)+'</td><td style="text-align:right;padding:5px 8px;font-weight:600;">'+fmt(total)+'</td></tr>';
+        });
+      }
+      const doorTransport=Number(prixState['transport_prix'])||0;
+      if(doorTransport>0){doorPetitTotal+=doorTransport;doorPetitRows+='<tr><td style="padding:5px 8px;">Transport</td><td></td><td></td><td style="text-align:right;padding:5px 8px;font-weight:600;">'+fmt(doorTransport)+'</td></tr>';}
+      const doorMoBase=doorPetitTotal;
+      const doorMoPct=Number(prixState['mainOeuvre_percent'])||45;
+      const doorMo=prixState['mainOeuvre_manual']?(Number(prixState['mainOeuvre_prix'])||0):Math.round(doorMoBase*doorMoPct/100);
+      doorPetitTotal+=doorMo;
+      doorPetitRows+='<tr><td style="padding:5px 8px;">Main d’œuvre ('+doorMoPct+'%)</td><td></td><td></td><td style="text-align:right;padding:5px 8px;font-weight:600;">'+fmt(doorMo)+'</td></tr>';
+      doorPetitMarkup = '<h3 style="font-size:.85rem;text-transform:uppercase;border-bottom:1px solid #ccc;padding-bottom:4px;margin-top:16px;">Ajustement petit chantier — Portes</h3>'
+        + '<table style="width:100%;border-collapse:collapse;font-size:.78rem;margin-bottom:16px;"><thead><tr style="background:#1a1a1a;color:#fff;"><th style="text-align:left;padding:8px;">Désignation</th><th style="text-align:center;padding:8px;">Qté / longueur</th><th style="text-align:right;padding:8px;">Prix unit.</th><th style="text-align:right;padding:8px;">Total</th></tr></thead><tbody>'
+        + doorPetitRows + '</tbody><tfoot><tr style="background:#222;color:#fff;"><td colspan="3" style="text-align:right;padding:8px;font-weight:700;">TOTAL PETIT CHANTIER PORTES</td><td style="text-align:right;padding:8px;font-weight:700;color:#ff6b35;">'+fmt(doorPetitTotal)+' FCFA</td></tr></tfoot></table>';
+    }
     const SKIP_SECTIONS_PDF = {
       prixList: cadreCount === 0 || window._isPetitChantierActif,
       prixAccessoires: cadreCount === 0 || window._isPetitChantierActif,
-      prixPorte: cadreCountPorte === 0,
-      prixPorteAccessoires: cadreCountPorte === 0,
+      prixPorte: cadreCountPorte === 0 || doorPetitActif,
+      prixPorteAccessoires: cadreCountPorte === 0 || doorPetitActif,
     };
 
     let subtotalBefore = 0;
@@ -5054,6 +5106,7 @@
     if (autresSection && !SKIP_SECTIONS_PDF[autresSection.id]) {
       prixRows += '<tr><td colspan="4" style="background:#f0f0f0;font-weight:700;padding:6px 8px;">Autres</td></tr>';
       autresSection.items.forEach(item => {
+        if (doorPetitActif) return;
         const prix = item.autoPercent ? mainOeuvreVal : (prixState[item.key + '_prix'] || 0);
         const qty = '';
         const st = item.autoPercent ? mainOeuvreVal : prix;
@@ -5148,6 +5201,7 @@
         <tbody>${prixRows}</tbody>
         <tfoot><tr style="background:#222;color:#fff;"><td colspan="3" style="text-align:right;padding:8px;font-weight:700;">TOTAL GÉNÉRAL</td><td style="text-align:right;padding:8px;font-weight:700;color:#ff6b35;">${grandTotal.toLocaleString('fr-FR')} FCFA</td></tr></tfoot>
       </table>
+      ${doorPetitMarkup}
       ${isPetit ? `
       <h3 style="font-size:0.85rem;text-transform:uppercase;border-bottom:1px solid #ccc;padding-bottom:4px;margin-top:16px;">Ajustement petit chantier</h3>
       <table style="width:100%;border-collapse:collapse;font-size:0.78rem;margin-bottom:16px;">
