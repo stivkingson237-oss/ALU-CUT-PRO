@@ -4598,7 +4598,7 @@
   }
 
   let SHARE_MODE = 'devis';
-  const APP_URL = ''; // lien public de l'application (à renseigner une fois hébergée)
+  const APP_URL = 'https://alu-cut-pro-app.vercel.app/'; // lien public officiel de l'application
   function setShareMode(m) {
     SHARE_MODE = m;
     document.getElementById('shareTitle').textContent = m === 'app' ? "📤 Partager l'application" : '📤 Partager le devis';
@@ -4713,7 +4713,7 @@
     return 'viewer';
   }
 
-  // Télécharge directement l'image PNG du devis
+  // Télécharge le devis en PNG avec une méthode compatible avec les navigateurs mobiles.
   async function telechargerImageDevis() {
     const key = buildPdfHtml();
     let blob = (_pdfCache.key === key && _pdfCache.blob) ? _pdfCache.blob : null;
@@ -4721,22 +4721,43 @@
       acpToast("Création de l'image du devis…");
       blob = await devisImageBlob();
       if (!blob) { acpToast("L'image n'a pas pu être créée. Réessayez."); return false; }
-      _pdfCache.blob = blob; _pdfCache.key = key; _pdfCache.url = URL.createObjectURL(blob);
+      _pdfCache.blob = blob;
+      _pdfCache.key = key;
+      _pdfCache.url = URL.createObjectURL(blob);
     }
+
     fermerPartage();
-    if (await enregistrerFichier(blob, devisNomImage())) return true;
+    const nom = devisNomImage();
+    if (window.navigator && typeof window.navigator.msSaveOrOpenBlob === 'function') {
+      window.navigator.msSaveOrOpenBlob(blob, nom);
+      acpToast('Téléchargement du devis PNG lancé.');
+      return true;
+    }
+
     const url = _pdfCache.url || URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = devisNomImage();
-    document.body.appendChild(a); a.click(); a.remove();
-    acpToast("Téléchargement de l'image…");
-    // Dans une application Android (WebView) le téléchargement peut être bloqué : on affiche l'image pour l'enregistrer
-    if (/;\s*wv\)/i.test(navigator.userAgent) || /\bwv\b/.test(navigator.userAgent)) {
+    a.href = url;
+    a.download = nom;
+    a.setAttribute('type', 'image/png');
+    a.setAttribute('aria-label', 'Télécharger le devis en image PNG');
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    try {
+      a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+    } catch (e) { a.click(); }
+    a.remove();
+    acpToast('Téléchargement du devis en image PNG…');
+
+    const ua = navigator.userAgent || '';
+    const isAndroidWebView = /Android/i.test(ua) && (/;\\s*wv\\)/i.test(ua) || /\\bwv\\b/i.test(ua));
+    if (isAndroidWebView) {
       setTimeout(() => {
-        if (!document.getElementById('devisViewer').classList.contains('open')) ouvrirViewer();
-        acpToast("Si le téléchargement n'a pas démarré : appuyez longuement sur l'image pour l'enregistrer.");
-      }, 900);
+        const viewer = document.getElementById('devisViewer');
+        if (viewer && !viewer.classList.contains('open')) ouvrirViewer();
+        acpToast("Si le fichier ne se télécharge pas, maintenez le doigt sur le devis affiché pour l'enregistrer.");
+      }, 1200);
     }
+    if (!_pdfCache.url) _pdfCache.url = url;
     return true;
   }
 
@@ -4832,8 +4853,18 @@
       if (r === false) { acpToast('Le devis n’a pas pu être converti en PNG. Réessayez.'); return; }
     }
     if (kind === 'whatsapp') {
-      // wa.me refuse les liens trop longs : on envoie un résumé court et on copie le devis complet
-      const court = txt.length > 1500 ? txt.slice(0, 1500).replace(/\n[^\n]*$/, '') + '\n…' : txt;
+      // Priorité au partage du véritable fichier PNG du devis.
+      const resultatImage = await envoyerPdf(objet, intro);
+      if (resultatImage === true || resultatImage === 'cancelled') {
+        fermerPartage();
+        return;
+      }
+      if (resultatImage === 'viewer') return;
+      if (resultatImage === false) {
+        acpToast("Le devis en image n'a pas pu être préparé. Réessayez.");
+        return;
+      }
+      const court = txt.length > 1500 ? txt.slice(0, 1500).replace(/\\n[^\\n]*$/, '') + '\\n…' : txt;
       if (txt.length > 1500) copierTexte(txt);
       ouvrirLien('https://wa.me/?text=' + enc(court), txt);
     }
