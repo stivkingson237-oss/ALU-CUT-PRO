@@ -3757,8 +3757,8 @@
     formulesUI(); formulesRecalcul(); acpToast("Formules d'origine rétablies");
   }
   /* ===== Entreprise : logo + nom + téléphone sur le devis (Premium) ===== */
-  window.ENT = { nom: '', tel: '', logo: '' };
-  try { const e = JSON.parse(localStorage.getItem('devisAlu_entreprise') || 'null'); if (e) { window.ENT.nom = String(e.nom || '').slice(0, 60); window.ENT.tel = String(e.tel || '').slice(0, 30); window.ENT.logo = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(e.logo || '') ? e.logo : ''; } } catch (e) {}
+  window.ENT = { nom: '', tel: '', logo: '', theme: null };
+  try { const e = JSON.parse(localStorage.getItem('devisAlu_entreprise') || 'null'); if (e) { window.ENT.nom = String(e.nom || '').slice(0, 60); window.ENT.tel = String(e.tel || '').slice(0, 30); window.ENT.logo = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(e.logo || '') ? e.logo : ''; window.ENT.theme = e.theme && ['accent','dark','soft','line'].every(k => /^#[0-9a-f]{6}$/i.test(e.theme[k] || '')) ? e.theme : null; } } catch (e) {}
   function entUI() {
     const g = id => document.getElementById(id); if (!g('entNom')) return;
     g('entNom').value = ENT.nom; g('entTel').value = ENT.tel;
@@ -3778,7 +3778,7 @@
     ENT.tel = document.getElementById('entTel').value.replace(/[^\d+ ()\-.]/g, '').trim().slice(0, 30);
     if (entStore()) { entUI(); updatePdfPreview(); acpToast('Entreprise enregistrée ✓'); }
   }
-  function entSupprimerLogo() { entLireChamps(); ENT.logo = ''; if (entStore()) { entUI(); updatePdfPreview(); } }
+  function entSupprimerLogo() { entLireChamps(); ENT.logo = ''; ENT.theme = null; if (entStore()) { entUI(); updatePdfPreview(); } }
   (function () {
     const f = document.getElementById('entLogoFile'); if (!f) return;
     f.addEventListener('change', () => {
@@ -3792,7 +3792,7 @@
           const k = Math.min(1, 320 / Math.max(im.width, im.height));
           const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
           const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
-          entLireChamps(); ENT.logo = c.toDataURL('image/png');
+          entLireChamps(); ENT.theme = extractLogoPdfTheme(c); ENT.logo = c.toDataURL('image/png');
           if (entStore()) { entUI(); updatePdfPreview(); acpToast('Logo ajouté ✓ — appuyez sur Enregistrer'); }
         };
         im.onerror = () => acpToast('Image illisible');
@@ -4996,20 +4996,23 @@
     }
   }
 
-  // Extrait une palette cohérente à partir du logo téléversé.
-  function getLogoPdfTheme(){
+  // Calcule la palette sur le canvas déjà chargé lors de l'import du logo.
+  function extractLogoPdfTheme(canvas){
     const fallback={accent:'#b58b42',dark:'#25211a',soft:'#f7f2e8',line:'#e8dfcd'};
     try{
-      if(!window.ENT||!ENT.logo)return fallback;
-      const img=new Image();img.src=ENT.logo;if(!img.complete||!img.naturalWidth)return fallback;
       const c=document.createElement('canvas');c.width=36;c.height=36;
-      const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,36,36);
+      const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(canvas,0,0,36,36);
       const d=x.getImageData(0,0,36,36).data,bins=Object.create(null);
-      for(let i=0;i<d.length;i+=4){const a=d[i+3]/255;if(a<.35)continue;const r=d[i],g=d[i+1],b=d[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=mx?(mx-mn)/mx:0;if(mx>246||mx<35||sat<.2)continue;const k=[r,g,b].map(v=>Math.min(255,Math.round(v/24)*24)).join(',');bins[k]=(bins[k]||0)+sat*a;}
-      const best=Object.keys(bins).sort((a,b)=>bins[b]-bins[a])[0];if(!best)return fallback;
+      for(let i=0;i<d.length;i+=4){const alpha=d[i+3]/255;if(alpha<.35)continue;const r=d[i],g=d[i+1],b=d[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=mx?(mx-mn)/mx:0;if(mx>246||mx<35||sat<.2)continue;const key=[r,g,b].map(v=>Math.min(255,Math.round(v/24)*24)).join(',');bins[key]=(bins[key]||0)+sat*alpha;}
+      const best=Object.keys(bins).sort((u,v)=>bins[v]-bins[u])[0];if(!best)return fallback;
       const rgb=best.split(',').map(Number),hex=v=>Math.max(0,Math.min(255,v)).toString(16).padStart(2,'0');
-      return{accent:'#'+rgb.map(hex).join(''),dark:'#'+rgb.map(v=>hex(Math.round(v*.48))).join(''),soft:'#'+rgb.map(v=>hex(Math.round(248-(248-v)*.13))).join(''),line:'#'+rgb.map(v=>hex(Math.round(226+(v-226)*.2))).join('')};
+      return{accent:'#'+rgb.map(hex).join(''),dark:'#'+rgb.map(v=>hex(Math.round(v*.48))).join(''),soft:'#'+rgb.map(v=>hex(Math.round(248-(248-v)*.13)).join(''),line:'#'+rgb.map(v=>hex(Math.round(226+(v-226)*.2))).join('')};
     }catch(e){return fallback;}
+  }
+  function getLogoPdfTheme(){
+    const t=window.ENT&&ENT.theme;
+    if(t&&/^#[0-9a-f]{6}$/i.test(t.accent||'')&&/^#[0-9a-f]{6}$/i.test(t.dark||'')&&/^#[0-9a-f]{6}$/i.test(t.soft||'')&&/^#[0-9a-f]{6}$/i.test(t.line||''))return t;
+    return{accent:'#b58b42',dark:'#25211a',soft:'#f7f2e8',line:'#e8dfcd'};
   }
 
   function buildPdfHtml() {
