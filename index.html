@@ -1115,8 +1115,12 @@
       <div class="kerf-note" style="margin-bottom:10px;">Logo, nom et numéro de téléphone affichés en haut du devis (PDF, image, impression).</div>
       <label style="font-size:0.75rem;color:var(--muted);">Nom de l'entreprise</label>
       <input type="text" id="entNom" placeholder="Ex : Alu Services Douala" maxlength="60" style="margin-bottom:8px;">
+      <label style="font-size:0.75rem;color:var(--muted);">Slogan de l'entreprise</label>
+      <input type="text" id="entSlogan" placeholder="Ex. Qualité • Élégance • Durabilité" maxlength="90" style="margin-bottom:8px;">
       <label style="font-size:0.75rem;color:var(--muted);">Numéro de téléphone</label>
       <input type="tel" id="entTel" placeholder="Ex : 6XX XX XX XX" maxlength="30" style="margin-bottom:8px;">
+      <label style="font-size:0.75rem;color:var(--muted);">Nom du directeur / responsable (signature)</label>
+      <input type="text" id="entDirecteur" placeholder="Ex. Jean Dupont" maxlength="60" style="margin-bottom:8px;">
       <div id="entLogoBox" style="display:none;background:#fff;border-radius:8px;padding:8px;margin-bottom:8px;text-align:center;"><img id="entLogoImg" alt="Logo" style="max-width:100%;max-height:90px;"></div>
       <input type="file" id="entLogoFile" accept="image/*" style="display:none;">
       <button type="button" class="settings-btn" onclick="entChoisirLogo()">🖼 CHOISIR MON LOGO</button>
@@ -1435,18 +1439,12 @@
         Le PDF contiendra le devis complet.
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
-        <div>
-          <label>Client</label>
-          <input type="text" id="pdfClient" placeholder="Nom du client">
-        </div>
-        <div>
-          <label>Date</label>
-          <input type="date" id="pdfDate">
-        </div>
-      </div>
-      <div style="margin-bottom:18px;">
-        <label>Objet</label>
-        <input type="text" id="pdfObjet" placeholder="ex: Fenêtres coulissantes">
+        <div><label>Nom du client</label><input type="text" id="pdfClient" placeholder="Nom complet du client"></div>
+        <div><label>Téléphone du client</label><input type="tel" id="pdfClientTel" placeholder="Téléphone"></div>
+        <div><label>Adresse du client</label><input type="text" id="pdfClientAdresse" placeholder="Ville / quartier / adresse"></div>
+        <div><label>Référence du devis</label><input type="text" id="pdfRef" placeholder="Ex. ACP-2026-001"></div>
+        <div><label>Date</label><input type="date" id="pdfDate"></div>
+        <div><label>Objet du devis</label><input type="text" id="pdfObjet" placeholder="Ex. Fenêtres coulissantes"></div>
       </div>
       <button class="send-btn" data-lock="gold" onclick="genererPDF()">🖨 IMPRIMER / ENREGISTRER EN PDF</button>
     </div>
@@ -3435,9 +3433,7 @@
 
   const today = new Date().toISOString().split('T')[0];
   document.getElementById('pdfDate').value = today;
-  document.getElementById('pdfClient').addEventListener('input', updatePdfPreview);
-  document.getElementById('pdfDate').addEventListener('input', updatePdfPreview);
-  document.getElementById('pdfObjet').addEventListener('input', updatePdfPreview);
+  ['pdfClient','pdfClientTel','pdfClientAdresse','pdfRef','pdfDate','pdfObjet'].forEach(id => document.getElementById(id).addEventListener('input', updatePdfPreview));
 
   const VITRE_TYPES = {
     '36000':    { label: 'VIP — 320×225 cm',    surface: 72000, w: 320,   h: 225 },
@@ -3757,25 +3753,29 @@
     formulesUI(); formulesRecalcul(); acpToast("Formules d'origine rétablies");
   }
   /* ===== Entreprise : logo + nom + téléphone sur le devis (Premium) ===== */
-  window.ENT = { nom: '', tel: '', logo: '', theme: null };
-  try { const e = JSON.parse(localStorage.getItem('devisAlu_entreprise') || 'null'); if (e) { window.ENT.nom = String(e.nom || '').slice(0, 60); window.ENT.tel = String(e.tel || '').slice(0, 30); window.ENT.logo = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(e.logo || '') ? e.logo : ''; window.ENT.theme = e.theme && ['accent','dark','soft','line'].every(k => /^#[0-9a-f]{6}$/i.test(e.theme[k] || '')) ? e.theme : null; } } catch (e) {}
+  window.ENT = { nom: '', slogan: '', tel: '', directeur: '', logo: '', theme: null };
+  try { const e = JSON.parse(localStorage.getItem('devisAlu_entreprise') || 'null'); if (e) { window.ENT.nom = String(e.nom || '').slice(0, 60); window.ENT.slogan = String(e.slogan || '').slice(0, 90); window.ENT.tel = String(e.tel || '').slice(0, 30); window.ENT.directeur = String(e.directeur || '').slice(0, 60); window.ENT.logo = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(e.logo || '') ? e.logo : ''; window.ENT.theme = e.theme && ['accent','dark','soft','line'].every(k => /^#[0-9a-f]{6}$/i.test(e.theme[k] || '')) ? e.theme : null; } } catch (e) {}
   function entUI() {
     const g = id => document.getElementById(id); if (!g('entNom')) return;
-    g('entNom').value = ENT.nom; g('entTel').value = ENT.tel;
+    g('entNom').value = ENT.nom; g('entSlogan').value = ENT.slogan; g('entTel').value = ENT.tel; g('entDirecteur').value = ENT.directeur;
     g('entLogoBox').style.display = ENT.logo ? '' : 'none'; g('entLogoDel').style.display = ENT.logo ? '' : 'none';
     if (ENT.logo) g('entLogoImg').src = ENT.logo;
   }
   function entLireChamps() {
-    const n = document.getElementById('entNom'), t = document.getElementById('entTel');
+    const n = document.getElementById('entNom'), t = document.getElementById('entTel'), sl = document.getElementById('entSlogan'), dr = document.getElementById('entDirecteur');
     if (n) ENT.nom = n.value.trim().slice(0, 60);
+    if (sl) ENT.slogan = sl.value.trim().slice(0, 90);
     if (t) ENT.tel = t.value.replace(/[^\d+ ()\-.]/g, '').trim().slice(0, 30);
+    if (dr) ENT.directeur = dr.value.trim().slice(0, 60);
   }
   function entStore() { try { localStorage.setItem('devisAlu_entreprise', JSON.stringify(ENT)); return true; } catch (e) { acpToast('Stockage plein : logo non enregistré'); return false; } }
   function entChoisirLogo() { if (!window.exigerPremium('Logo de votre entreprise')) return; document.getElementById('entLogoFile').click(); }
   function entEnregistrer() {
     if (!window.exigerPremium('Logo et téléphone sur le devis')) return;
     ENT.nom = document.getElementById('entNom').value.trim().slice(0, 60);
+    ENT.slogan = document.getElementById('entSlogan').value.trim().slice(0, 90);
     ENT.tel = document.getElementById('entTel').value.replace(/[^\d+ ()\-.]/g, '').trim().slice(0, 30);
+    ENT.directeur = document.getElementById('entDirecteur').value.trim().slice(0, 60);
     if (entStore()) { entUI(); updatePdfPreview(); acpToast('Entreprise enregistrée ✓'); }
   }
   function entSupprimerLogo() { entLireChamps(); ENT.logo = ''; ENT.theme = null; if (entStore()) { entUI(); updatePdfPreview(); } }
@@ -3828,7 +3828,7 @@
       customProducts: window._customProducts || [],
       carreaux: document.getElementById('porteCarreauxGlobal').value,
       vt: document.getElementById('vitreType').value,
-      pdf: { c: document.getElementById('pdfClient').value, d: document.getElementById('pdfDate').value, o: document.getElementById('pdfObjet').value },
+      pdf: { c: document.getElementById('pdfClient').value, ct: document.getElementById('pdfClientTel').value, ca: document.getElementById('pdfClientAdresse').value, ref: document.getElementById('pdfRef').value, d: document.getElementById('pdfDate').value, o: document.getElementById('pdfObjet').value },
       prix: window._prixState, pm: window._piecesManuelles || []
     };
   }
@@ -3860,7 +3860,7 @@
     fill(vitrePorteRows, ['.vitre-porte-w', '.vitre-porte-h', '.vitre-porte-qty'], d.vp);
     if (d.prix) safeMerge(window._prixState, d.prix);
     if (Array.isArray(d.customProducts)) { window._customProducts=d.customProducts; window._prixState.customProducts=window._customProducts; }
-    if (d.pdf) { setV('pdfClient', d.pdf.c); if (d.pdf.d) setV('pdfDate', d.pdf.d); setV('pdfObjet', d.pdf.o); }
+    if (d.pdf) { setV('pdfClient', d.pdf.c); setV('pdfClientTel', d.pdf.ct || ''); setV('pdfClientAdresse', d.pdf.ca || ''); setV('pdfRef', d.pdf.ref || ''); if (d.pdf.d) setV('pdfDate', d.pdf.d); setV('pdfObjet', d.pdf.o); }
     buildAllPrix(); updateVitrePanelVisualisation(); updatePdfPreview();
     const tb = Array.from(tabs).find(t => t.dataset.tab === d.tab);
     if (tb) tb.click();
@@ -5021,6 +5021,9 @@
     const currentBarresMap = window._currentBarresMap || {};
     const dimRows = document.getElementById('dimRows');
     const client = escHtml(document.getElementById('pdfClient').value || '—');
+    const clientTel = escHtml(document.getElementById('pdfClientTel')?.value || '—');
+    const clientAdresse = escHtml(document.getElementById('pdfClientAdresse')?.value || '—');
+    const reference = escHtml(document.getElementById('pdfRef')?.value || ('ACP-' + new Date().getFullYear() + '-001'));
     const date = document.getElementById('pdfDate').value
       ? new Date(document.getElementById('pdfDate').value).toLocaleDateString('fr-FR') : '—';
     const objet = escHtml(document.getElementById('pdfObjet').value || '—');
@@ -5197,21 +5200,24 @@
 
     const quoteTheme=getLogoPdfTheme();
     const quoteVars='--brand-accent:'+quoteTheme.accent+';--brand-dark:'+quoteTheme.dark+';--brand-soft:'+quoteTheme.soft+';--brand-line:'+quoteTheme.line+';';
-    let entete='',structureName='ALU CUT PRO';
-    try{if(hasTier('premium')&&window.ENT){structureName=ENT.nom||'ALU CUT PRO';if(ENT.logo||ENT.nom||ENT.tel){entete='<div class="business-identity">'+(ENT.logo?'<div class="business-logo-wrap"><img class="business-logo" src="'+ENT.logo+'" alt="Logo de '+escHtml(structureName)+'"></div>':'')+'<div class="business-name">'+escHtml(structureName)+'</div>'+(ENT.tel?'<div class="business-phone">Tél : '+escHtml(ENT.tel)+'</div>':'')+'</div>';}}}catch(e){}
+    let structureName='ALU CUT PRO', businessLogo='', businessSlogan='', businessPhone='', directorName='';
+    try{if(hasTier('premium')&&window.ENT){structureName=ENT.nom||'Votre entreprise';businessLogo=ENT.logo||'';businessSlogan=ENT.slogan||'';businessPhone=ENT.tel||'';directorName=ENT.directeur||'';}}catch(e){}
+    const entete='<div class="business-head">'+(businessLogo?'<div class="business-logo-wrap"><img class="business-logo" src="'+businessLogo+'" alt="Logo de '+escHtml(structureName)+'"></div>':'<div class="business-logo-placeholder"></div>')+'<div class="business-copy"><div class="business-name">'+escHtml(structureName)+'</div>'+(businessSlogan?'<div class="business-slogan">'+escHtml(businessSlogan)+'</div>':'')+(businessPhone?'<div class="business-phone">Tél : '+escHtml(businessPhone)+'</div>':'')+'</div></div>';
     return `<div class="acp-quote" style="${quoteVars}">
       <style>
       .acp-quote{font-family:Arial,Helvetica,sans-serif;color:#252525;max-width:760px;margin:0 auto;background:#fff;border:1px solid var(--brand-line);box-shadow:0 5px 24px rgba(30,24,12,.08);padding:30px 34px;box-sizing:border-box}
       .acp-quote *{box-sizing:border-box}.acp-quote .goldline{height:6px;background:linear-gradient(90deg,var(--brand-dark),var(--brand-accent),var(--brand-soft),var(--brand-accent));margin:-30px -34px 24px}
-      .acp-quote .brand{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(150px,.8fr);align-items:center;gap:20px;border-bottom:2px solid var(--brand-line);padding-bottom:17px;margin-bottom:20px}
-      .acp-quote .brandname{font-size:21px;font-weight:800;letter-spacing:1.2px;color:var(--brand-dark)}.acp-quote .brandname span{color:var(--brand-accent)}
-      .acp-quote .doctitle{font-size:22px;line-height:1.15;letter-spacing:1px;font-weight:800;color:var(--brand-dark);margin:0;text-align:right}
-      .acp-quote .subtitle{font-size:9px;color:#777;text-align:right;margin-top:5px}
-      .acp-quote .business-identity{display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;padding:4px 8px;min-width:0}
-      .acp-quote .business-logo-wrap{width:100%;display:flex;align-items:center;justify-content:center;min-height:54px}
-      .acp-quote .business-logo{display:block;width:auto;height:auto;max-width:min(100%,190px);max-height:88px;object-fit:contain}
-      .acp-quote .business-name{width:100%;font-size:clamp(14px,2.4vw,20px);font-weight:800;line-height:1.18;letter-spacing:.35px;color:var(--brand-dark);overflow-wrap:anywhere;text-align:center}
-      .acp-quote .business-phone{font-size:10px;color:#555;overflow-wrap:anywhere}
+      .acp-quote .brand{display:block;border-bottom:2px solid var(--brand-line);padding-bottom:14px;margin-bottom:16px}
+      .acp-quote .business-head{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center;gap:18px;min-height:96px}
+      .acp-quote .business-logo-wrap{width:112px;height:88px;display:flex;align-items:center;justify-content:flex-start}
+      .acp-quote .business-logo{display:block;width:108px;height:84px;object-fit:contain;object-position:left center}
+      .acp-quote .business-logo-placeholder{width:108px;height:70px}
+      .acp-quote .business-copy{text-align:center;min-width:0;padding:0 8px}
+      .acp-quote .business-name{font-size:23px;font-weight:800;line-height:1.15;letter-spacing:.45px;color:var(--brand-dark);overflow-wrap:anywhere;text-align:center}
+      .acp-quote .business-slogan{font-size:11px;font-style:italic;color:var(--brand-accent);margin-top:5px;overflow-wrap:anywhere}
+      .acp-quote .business-phone{font-size:10px;color:#555;margin-top:5px;overflow-wrap:anywhere}
+      .acp-quote .doctitle{font-size:23px;line-height:1.15;letter-spacing:1px;font-weight:800;color:var(--brand-dark);margin:0;text-align:center}
+      .acp-quote .subtitle{font-size:9px;color:#777;text-align:center;margin-top:5px}
       .acp-quote .meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
       .acp-quote .meta>div{background:var(--brand-soft);border:1px solid var(--brand-line);border-left:3px solid var(--brand-accent);padding:10px 12px;font-size:11px}
       .acp-quote .meta b,.acp-quote .object b{color:var(--brand-dark)}
@@ -5223,22 +5229,28 @@
       .acp-quote tbody tr:nth-child(even){background:#fcfbf8}.acp-quote tbody td[style*="background"]{background:var(--brand-soft)!important;color:var(--brand-dark);font-weight:700;border-color:var(--brand-line)}
       .acp-quote tfoot td{background:var(--brand-dark)!important;color:#fff!important;padding:13px 10px!important;border:0}
       .acp-quote tfoot td:last-child{color:#fff!important;font-size:13px;border-left:3px solid var(--brand-accent)}
-      .acp-quote .foot{display:flex;justify-content:space-between;gap:16px;border-top:1px solid var(--brand-line);padding-top:12px;margin-top:20px;color:#777;font-size:9px}
-      .acp-quote .foot strong,.acp-quote h3{color:var(--brand-accent)}
-      @media(max-width:520px){.acp-quote{padding:20px 14px}.acp-quote .goldline{margin:-20px -14px 18px}.acp-quote .brand{grid-template-columns:1fr;gap:12px}.acp-quote .business-logo{max-height:76px}.acp-quote .doctitle,.acp-quote .subtitle{text-align:center}.acp-quote table{font-size:9px}.acp-quote tbody td{padding:6px 5px!important}}
+      .acp-quote .signature-row{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;border-top:1px solid var(--brand-line);padding-top:18px;margin-top:22px;min-height:110px}
+      .acp-quote .thanks{font-size:14px;font-weight:700;color:var(--brand-dark);align-self:center}
+      .acp-quote .signature{width:220px;text-align:center;color:#444;font-size:10px}
+      .acp-quote .signature-label{font-weight:700;color:var(--brand-dark)}
+      .acp-quote .signature-line{height:32px;border-bottom:1px solid #777;margin:0 8px 5px}
+      .acp-quote .signature-role{font-weight:700;color:var(--brand-accent)}
+      .acp-quote .signature-name{font-weight:800;color:var(--brand-dark);font-size:12px;margin-top:3px}
+      .acp-quote h3{color:var(--brand-accent)}
+      @media(max-width:520px){.acp-quote{padding:20px 14px}.acp-quote .goldline{margin:-20px -14px 18px}.acp-quote .business-head{grid-template-columns:78px minmax(0,1fr);gap:8px;min-height:76px}.acp-quote .business-logo-wrap,.acp-quote .business-logo{width:76px;height:68px}.acp-quote .business-name{font-size:17px}.acp-quote .doctitle,.acp-quote .subtitle{text-align:center}.acp-quote .signature-row{flex-direction:column;align-items:stretch}.acp-quote .signature{align-self:flex-end;max-width:100%}.acp-quote table{font-size:9px}.acp-quote tbody td{padding:6px 5px!important}}
       @media print{.acp-quote{max-width:none;border:0;box-shadow:none;padding:0}.acp-quote .goldline{margin:0 0 18px}tr{break-inside:avoid;page-break-inside:avoid}}
       </style>
       <div class="goldline"></div>
-      <div class="brand"><div>${entete || '<div class="business-identity"><div class="brandname">ALU CUT <span>PRO</span></div></div>'}</div><div><h2 class="doctitle">DEVIS PROFESSIONNEL</h2><div class="subtitle">FENÊTRES · PORTES · VITRAGES</div></div></div>
+      <div class="brand">${entete}<h2 class="doctitle">DEVIS PROFESSIONNEL</h2><div class="subtitle">FENÊTRES · PORTES · VITRAGES</div></div>
       ${watermark}
-      <div class="meta"><div><b>CLIENT</b><br>${client}</div><div><b>DATE DU DEVIS</b><br>${date}</div></div>
+      <div class="meta"><div><b>RÉFÉRENCE DU DEVIS</b><br>${reference}<br><b>DATE</b> : ${date}</div><div><b>CLIENT</b><br>${client}<br><b>TÉLÉPHONE</b> : ${clientTel}<br><b>ADRESSE</b> : ${clientAdresse}</div></div>
       <div class="object"><b>OBJET :</b> ${objet}</div>
       <table><thead><tr><th>Désignation</th><th>Qté</th><th>Prix unit.</th><th>Total FCFA</th></tr></thead><tbody>${prixRows}</tbody>
       <tfoot><tr><td colspan="3" style="text-align:right;font-weight:700;">TOTAL GÉNÉRAL</td><td style="text-align:right;font-weight:800;">${grandTotal.toLocaleString('fr-FR')} FCFA</td></tr></tfoot></table>
       ${isPetit ? `<h3 style="font-size:12px;text-transform:uppercase;border-bottom:1px solid #d8c69f;padding-bottom:7px;margin-top:18px;">Ajustement petit chantier</h3>
       <table><thead><tr><th>Désignation</th><th>Qté</th><th>Prix unit.</th><th>Total FCFA</th></tr></thead><tbody>${petitRows}</tbody>
       <tfoot><tr><td colspan="3" style="text-align:right;font-weight:700;">TOTAL PETIT CHANTIER</td><td style="text-align:right;font-weight:800;">${fmt(petitTotal)} FCFA</td></tr></tfoot></table>` : ''}
-      <div class="foot"><span><strong>ALU CUT PRO</strong><br>Précision · Qualité · Professionnalisme</span><span>Merci pour votre confiance.</span></div>
+      <div class="signature-row"><div class="thanks">Merci pour votre confiance.</div><div class="signature"><div class="signature-label">Pour ${escHtml(structureName)}</div><div class="signature-line"></div><div class="signature-role">Le Directeur</div><div class="signature-name">${escHtml(directorName)}</div></div></div>
     </div>`;
   }
 
