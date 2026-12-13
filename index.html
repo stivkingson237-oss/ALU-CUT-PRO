@@ -5006,7 +5006,7 @@
       for(let i=0;i<d.length;i+=4){const alpha=d[i+3]/255;if(alpha<.35)continue;const r=d[i],g=d[i+1],b=d[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=mx?(mx-mn)/mx:0;if(mx>246||mx<35||sat<.2)continue;const key=[r,g,b].map(v=>Math.min(255,Math.round(v/24)*24)).join(',');bins[key]=(bins[key]||0)+sat*alpha;}
       const best=Object.keys(bins).sort((u,v)=>bins[v]-bins[u])[0];if(!best)return fallback;
       const rgb=best.split(',').map(Number),hex=v=>Math.max(0,Math.min(255,v)).toString(16).padStart(2,'0');
-      return{accent:'#'+rgb.map(hex).join(''),dark:'#'+rgb.map(v=>hex(Math.round(v*.48))).join(''),soft:'#'+rgb.map(v=>hex(Math.round(248-(248-v)*.13)).join(''),line:'#'+rgb.map(v=>hex(Math.round(226+(v-226)*.2))).join('')};
+      return{accent:'#'+rgb.map(hex).join(''),dark:'#'+rgb.map(v=>hex(Math.round(v*.48))).join(''),soft:'#'+rgb.map(v=>hex(Math.round(248-(248-v)*.13))).join(''),line:'#'+rgb.map(v=>hex(Math.round(226+(v-226)*.2))).join('')};
     }catch(e){return fallback;}
   }
   function getLogoPdfTheme(){
