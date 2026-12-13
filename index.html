@@ -5224,6 +5224,11 @@
       petitRows += `<tr><td style="padding:5px 8px;">Main d'œuvre (${pMo}%)</td><td></td><td></td><td style="text-align:right;padding:5px 8px;font-weight:600;">${fmt(moV)}</td></tr>`;
     }
 
+    const doorDetailNode = document.getElementById('detailPorte');
+    const doorDetailHtml = cadreCountPorte > 0 && doorDetailNode && doorDetailNode.innerHTML.trim()
+      ? '<h3 style="font-size:.85rem;text-transform:uppercase;border-bottom:1px solid #ccc;padding-bottom:4px;margin-top:16px;">Dimensions et détails des portes</h3>' + doorDetailNode.innerHTML
+      : '';
+
     const watermark = (typeof hasTier === 'function' && !hasTier('gold'))
       ? '<div style="text-align:center;color:#ccc;font-size:0.7rem;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:4px;">Généré avec ALU CUT PRO — Version Standard</div>'
       : '';
@@ -5233,6 +5238,7 @@
       <h2 style="text-align:center;font-size:1rem;text-transform:uppercase;border-bottom:2px solid #ff6b35;padding-bottom:6px;">DEVIS — ${cadreCount > 0 && cadreCountPorte > 0 ? "FENÊTRES ET PORTES ALUMINIUM" : cadreCountPorte > 0 ? "PORTES EN ALUMINIUM" : "FENÊTRES COULISSANTES"}</h2>
       <div style="display:flex;justify-content:space-between;font-size:0.75rem;margin:10px 0 4px;"><span><b>Client :</b> ${client}</span><span><b>Date :</b> ${date}</span></div>
       <div style="font-size:0.75rem;margin-bottom:14px;"><b>Objet :</b> ${objet}</div>
+      ${doorDetailHtml}
       <table style="width:100%;border-collapse:collapse;font-size:0.78rem;margin-bottom:16px;">
         <thead><tr style="background:#1a1a1a;color:#ffffff;"><th style="text-align:left;padding:8px;">Désignation</th><th style="text-align:center;padding:8px;">Qté</th><th style="text-align:right;padding:8px;">Prix unit.</th><th style="text-align:right;padding:8px;">Total</th></tr></thead>
         <tbody>${prixRows}</tbody>
