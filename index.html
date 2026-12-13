@@ -975,7 +975,7 @@
       <h1>ALU <span>CUT PRO</span></h1>
       <div class="subtitle">profilés aluminium — calcul de pièces</div>
     </div>
-    <button type="button" class="gear-btn" id="gearBtn" title="Paramètres" aria-label="Ouvrir les paramètres" onclick="openSettings()">⚙</button>
+    <button type="button" class="gear-btn" id="gearBtn" title="Paramètres" aria-label="Ouvrir les paramètres">⚙</button>
   </header>
 
   <div class="trial-banner" id="trialBanner" style="display:none"></div>
@@ -4547,7 +4547,10 @@
   }
 
   async function devisPdfBlob() {
-    if (!window.html2canvas || !window.jspdf) return null;
+    if (!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF) {
+      try { await ensurePdfLibraries(); } catch (e) { console.warn('Bibliothèques PDF indisponibles:', e); return null; }
+    }
+    if (typeof window.html2canvas !== 'function' || !window.jspdf || !window.jspdf.jsPDF) return null;
     const host = document.createElement('div');
     host.className = 'pdfhost';
     host.style.cssText = 'position:absolute;left:0;top:0;z-index:-1;pointer-events:none;width:794px;background:#fff;padding:30px 34px;box-sizing:border-box;color:#111;font-family:Arial,Helvetica,sans-serif;';
