@@ -975,7 +975,7 @@
       <h1>ALU <span>CUT PRO</span></h1>
       <div class="subtitle">profilés aluminium — calcul de pièces</div>
     </div>
-    <button class="gear-btn" id="gearBtn" title="Paramètres">⚙</button>
+    <button type="button" class="gear-btn" id="gearBtn" title="Paramètres" aria-label="Ouvrir les paramètres" onclick="openSettings()">⚙</button>
   </header>
 
   <div class="trial-banner" id="trialBanner" style="display:none"></div>
@@ -2771,19 +2771,19 @@
 
   }
 
-  // Synchronise automatiquement les deux vitres de chaque porte vers l'onglet Vitre.
-  // Formule validée : largeur = L - 23 ; hauteur = (H - 11,5 - 4) / 2 ;
-  // quantité = 2 vitres par porte × quantité de portes.
+  // Synchronise automatiquement les deux vitrages de chaque porte avec le plan de découpe.
   function syncVitresPortesDepuisDimensions() {
     if (!vitrePorteRows) return;
     const portes = [];
+    const battant = document.getElementById('porteBattantGlobal')?.value || 'int';
     Array.from(dimRowsPorte.children).forEach((row, idx) => {
       const L = parseFloat(row.querySelector('.frame-width-porte')?.value);
       const H = parseFloat(row.querySelector('.frame-height-porte')?.value);
-      const nb = Math.max(1, parseInt(row.querySelector('.frame-qty-porte')?.value) || 1);
-      if (Number.isFinite(L) && Number.isFinite(H) && L > 23 && H > 15.5) {
-        portes.push({ index: idx + 1, w: roundHalf(L - 23), h: roundHalf((H - 11.5 - 4) / 2), qty: 2 * nb });
-      }
+      const nb = Math.max(1, parseInt(row.querySelector('.frame-qty-porte')?.value, 10) || 1);
+      if (!Number.isFinite(L) || !Number.isFinite(H) || L <= 23 || H <= 15.5) return;
+      const w = roundHalf(L - 23);
+      const h = roundHalf((H - 15.5) / 2);
+      if (w > 0 && h > 0) portes.push({ index: idx + 1, w, h, qty: 2 * nb, battant });
     });
     vitrePorteRows.innerHTML = '';
     portes.forEach(p => {
@@ -2794,11 +2794,15 @@
       row.querySelector('.vitre-porte-h').value = p.h;
       row.querySelector('.vitre-porte-qty').value = p.qty;
       row.dataset.doorIndex = String(p.index);
-      row.querySelectorAll('input').forEach(input => { input.readOnly = true; input.style.opacity = '.85'; });
+      row.dataset.battant = p.battant;
+      row.querySelectorAll('input').forEach(input => { input.readOnly = true; input.style.opacity = '.95'; });
     });
     addVitrePorteRow();
     renumberVitrePorteRows();
+    if (typeof updateVitreSummary === 'function') updateVitreSummary();
+    if (typeof updateVitrePanelVisualisation === 'function') updateVitrePanelVisualisation();
     if (typeof buildAllPrix === 'function') buildAllPrix();
+    if (typeof updatePdfPreview === 'function') updatePdfPreview();
   }
 
   const PORTE_PROFIL_NAMES = ['Dormant Porte', 'Z-porte', 'T-porte', 'Traverse 75', 'Paclose', 'Couvre joint Porte'];
@@ -3922,15 +3926,23 @@
   } catch (e) {}
 
   function openSettings() {
-    buildSettingsPrix();
-    document.getElementById('settingsPanel').classList.add('open');
-    document.getElementById('settingsOverlay').classList.add('open');
+    const panel = document.getElementById('settingsPanel');
+    const overlay = document.getElementById('settingsOverlay');
+    if (!panel || !overlay) return;
+    try { if (typeof buildSettingsPrix === 'function') buildSettingsPrix(); }
+    catch (err) { console.error('Chargement paramètres:', err); }
+    panel.classList.add('open'); overlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
   }
-
+  window.openSettings = openSettings;
   function closeSettings() {
-    document.getElementById('settingsPanel').classList.remove('open');
-    document.getElementById('settingsOverlay').classList.remove('open');
+    const panel = document.getElementById('settingsPanel');
+    const overlay = document.getElementById('settingsOverlay');
+    if (panel) panel.classList.remove('open');
+    if (overlay) overlay.classList.remove('open');
+    document.body.style.overflow = '';
   }
+  window.closeSettings = closeSettings;
 
   const TIER_LEVELS = { standard: 0, gold: 1, premium: 2 };
   const TIER_LABELS = { standard: 'Standard', gold: 'Gold', premium: 'Premium' };
@@ -5236,16 +5248,41 @@
     </div>`;
   }
 
-  function genererPDF() {
-    if (!window.exigerGold('Impression PDF')) return;
+  async function genererPDF() {
+    if (typeof window.exigerGold === 'function' && !window.exigerGold('Impression PDF')) return;
     const content = buildPdfHtml();
     const preview = document.getElementById('pdfPreview');
     if (preview) preview.innerHTML = content;
-    const win = window.open('', '_blank');
-    if (!win) { alert('Autorisez les popups pour générer le PDF'); return; }
-    win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Devis</title><style>body{margin:20px;font-family:sans-serif;}@media print{body{margin:10mm;}}</style></head><body>' + content + '<scr' + 'ipt>window.onload=function(){window.print();}<\/scr' + 'ipt></body></html>');
-    win.document.close();
+    const button = document.querySelector('#tab-pdf [onclick="genererPDF()"]');
+    const oldText = button ? button.textContent : '';
+    if (button) { button.disabled = true; button.textContent = '⏳ Préparation du PDF…'; }
+    try {
+      if (typeof devisPdfBlob === 'function' && window.html2canvas && window.jspdf) {
+        const blob = await devisPdfBlob();
+        if (blob && blob.size) {
+          if (typeof enregistrerFichier === 'function' && await enregistrerFichier(blob, devisNomFichier())) {
+            acpToast('PDF enregistré ✓'); return;
+          }
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a'); a.href = url; a.download = devisNomFichier();
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 20000);
+          acpToast('Téléchargement du PDF lancé ✓'); return;
+        }
+      }
+      const win = window.open('', '_blank');
+      if (!win) { acpToast('Autorisez les fenêtres contextuelles ou ouvrez ALU CUT PRO dans Chrome.'); return; }
+      win.document.open();
+      win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Devis ALU CUT PRO</title><style>body{margin:20px;font-family:Arial,sans-serif;}@media print{body{margin:10mm;}}</style></head><body>' + content + '<scr' + 'ipt>window.onload=function(){setTimeout(function(){window.print();},300)};<\\/scr' + 'ipt></body></html>');
+      win.document.close();
+    } catch (err) {
+      console.error('Génération PDF:', err);
+      acpToast('Erreur PDF : vérifiez la connexion puis réessayez.');
+    } finally {
+      if (button) { button.disabled = false; button.textContent = oldText; }
+    }
   }
+  window.genererPDF = genererPDF;
 </script>
 </body>
 </html>
