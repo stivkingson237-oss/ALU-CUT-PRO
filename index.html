@@ -975,7 +975,7 @@
       <h1>ALU <span>CUT PRO</span></h1>
       <div class="subtitle">profilés aluminium — calcul de pièces</div>
     </div>
-    <button type="button" class="gear-btn" id="gearBtn" title="Paramètres" aria-label="Ouvrir les paramètres">⚙</button>
+    <button class="gear-btn" id="gearBtn" title="Paramètres">⚙</button>
   </header>
 
   <div class="trial-banner" id="trialBanner" style="display:none"></div>
@@ -1002,20 +1002,16 @@
     <div class="settings-section" id="sectionAbonnements" style="border-top:none;">
       <div class="settings-title">Abonnement</div>
       <div class="kerf-note" id="licenceTierNote" style="margin-bottom:12px;">Offre actuelle : Standard</div>
-      <div id="subscriptionStatus" style="background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:14px;margin:0 0 16px;">
-        <div style="font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px;">Mon abonnement</div>
-        <div style="font-weight:700;font-size:1rem;">Vérification du statut…</div>
-      </div>
       <div class="plan-grid">
         <div class="plan-card active" id="planGold" onclick="choisirForfait('gold')">
           <div class="plan-name">Gold</div>
           <div class="plan-price">3 250 F<span>/mois</span></div>
-          <ul><li>Prix personnalisables</li><li>Ajustement petit chantier</li><li>Plan de découpe vitre</li></ul>
+          <ul><li>Prix personnalisables</li><li>Ajustement petit chantier</li><li>Plan de découpe vitre</li><li>Envoyer par WhatsApp</li><li>Impression PDF</li><li>Projets illimités</li><li>Devis sans mention ALU CUT PRO</li></ul>
         </div>
         <div class="plan-card" id="planPremium" onclick="choisirForfait('premium')">
           <div class="plan-name">Premium</div>
           <div class="plan-price">5 600 F<span>/mois</span></div>
-          <ul><li>Tout Gold</li><li>Plateau le plus économique</li><li>Combiner plusieurs plateaux</li><li>Envoyer par WhatsApp</li><li>Impression PDF</li></ul>
+          <ul><li>Tout Gold</li><li>Plateau le plus économique</li><li>Combiner plusieurs plateaux</li><li>Logo et téléphone sur le devis</li><li>Bénéfice estimé</li></ul>
         </div>
       </div>
       <label class="abo-label">Payer avec</label>
@@ -1093,7 +1089,7 @@
     <div class="spane" id="spane-gen">
       <div class="settings-section" style="border-top:none;">
         <div class="settings-title">Projets</div>
-        <div class="proj-bar" style="margin-bottom:8px;"><button type="button" onclick="closeSettings();nouveauProjet()">➕ Nouveau</button><button type="button" data-lock="gold" onclick="closeSettings();sauvegarderProjet()">💾 Sauvegarder</button><button type="button" data-lock="gold" onclick="closeSettings();ouvrirProjets()">📁 Projets</button></div>
+        <div class="proj-bar" style="margin-bottom:8px;"><button type="button" onclick="closeSettings();nouveauProjet()">➕ Nouveau</button><button type="button" onclick="closeSettings();sauvegarderProjet()">💾 Sauvegarder</button><button type="button" onclick="closeSettings();ouvrirProjets()">📁 Projets</button></div>
         <div class="kerf-note" id="projCur">Projet non sauvegardé</div>
       </div>
       <div class="settings-section">
@@ -1114,6 +1110,25 @@
       </select>
       <button class="settings-btn" style="margin-top:14px;" onclick="sauvegarderPrix()">💾 SAUVEGARDER LES PRIX</button>
       </div>
+    <div class="settings-section">
+      <div class="settings-title">Mon entreprise <span style="font-size:.7rem;color:var(--accent);">(Premium)</span></div>
+      <div class="kerf-note" style="margin-bottom:10px;">Logo, nom et numéro de téléphone affichés en haut du devis (PDF, image, impression).</div>
+      <label style="font-size:0.75rem;color:var(--muted);">Nom de l'entreprise</label>
+      <input type="text" id="entNom" placeholder="Ex : Alu Services Douala" maxlength="60" style="margin-bottom:8px;">
+      <label style="font-size:0.75rem;color:var(--muted);">Numéro de téléphone</label>
+      <input type="tel" id="entTel" placeholder="Ex : 6XX XX XX XX" maxlength="30" style="margin-bottom:8px;">
+      <div id="entLogoBox" style="display:none;background:#fff;border-radius:8px;padding:8px;margin-bottom:8px;text-align:center;"><img id="entLogoImg" alt="Logo" style="max-width:100%;max-height:90px;"></div>
+      <input type="file" id="entLogoFile" accept="image/*" style="display:none;">
+      <button type="button" class="settings-btn" onclick="entChoisirLogo()">🖼 CHOISIR MON LOGO</button>
+      <button type="button" class="settings-btn" id="entLogoDel" style="display:none;margin-top:8px;" onclick="entSupprimerLogo()">🗑 RETIRER LE LOGO</button>
+      <button type="button" class="settings-btn accent" style="margin-top:8px;" onclick="entEnregistrer()">💾 ENREGISTRER</button>
+    </div>
+    <div class="settings-section">
+      <div class="settings-title">Formules de calcul (cm)</div>
+      <div class="kerf-note" style="margin-bottom:10px;">Si une mesure ne correspond pas à votre atelier, corrigez-la ici : tout est recalculé aussitôt.</div>
+      <div id="formulesBox"></div>
+      <button type="button" class="settings-btn" style="margin-top:10px;" onclick="formulesReset()">↺ VALEURS D'ORIGINE</button>
+    </div>
     <div class="settings-section">
       <div class="settings-title">Sauvegardes</div>
       <button class="settings-btn" data-lock="gold" onclick="genererPDF()">🖨 IMPRIMER / PDF</button>
@@ -1307,30 +1322,22 @@
   <div class="tab-panel" id="tab-porte">
     <div class="panel">
       <div class="panel-title">Options portes</div>
-      <div style="margin-bottom:14px;">
+      <div>
         <label>Carreaux</label>
         <select id="porteCarreauxGlobal" style="background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:10px 12px;font-size:0.9rem;width:100%;font-family:'Inter',sans-serif;">
           <option value="sans">Sans carreaux</option>
           <option value="avec" selected>Avec carreaux</option>
         </select>
       </div>
-      <div>
-        <label>Type d'ouverture (battant)</label>
-        <select id="porteBattantGlobal" style="background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:10px 12px;font-size:0.9rem;width:100%;font-family:'Inter',sans-serif;">
-          <option value="int" selected>Battant simple — ouverture intérieure</option>
-          <option value="ext">Battant simple — ouverture extérieure</option>
-          <option value="double">Double battant</option>
-        </select>
-      </div>
     </div>
 
     <div class="panel">
-      <div class="panel-title">Dimensions des portes en aluminium</div>
+      <div class="panel-title">Dimensions des portes</div>
       <div id="dimRowsPorte"></div>
     </div>
 
     <div class="panel">
-      <div class="panel-title">Vitres des portes en aluminium</div>
+      <div class="panel-title">Vitres de porte</div>
       <div id="vitrePorteRows"></div>
     </div>
   </div>
@@ -1459,19 +1466,20 @@
 <div class="share-overlay" id="shareOverlay" onclick="if(event.target===this)fermerPartage()">
   <div class="share-sheet">
     <div class="share-head"><span id="shareTitle">📤 Partager le devis</span><button type="button" onclick="fermerPartage()">✕</button></div>
-    <button class="share-primary" data-only="devis" data-needpdf data-lock="premium" onclick="partagerVia('image')">⬇️ Télécharger l'image</button>
-    <button class="share-primary" data-only="devis" data-needdl data-lock="gold" style="background:var(--panel-light);border:2px solid var(--accent);color:var(--text);" onclick="partagerVia('pdf')">⬇️ Télécharger / voir le devis</button>
+    <button class="share-primary" data-only="devis" data-needpdf data-lock="gold" onclick="envoyerImageDevis()">🖼 Envoyer l'image</button>
+    <button class="share-primary" data-only="devis" data-needdl data-lock="gold" style="background:var(--panel-light);border:2px solid var(--accent);color:var(--text);" onclick="voirEtTelecharger()">👁 Voir et télécharger</button>
     <button class="share-primary" data-only="app" style="display:none" onclick="partagerVia('systeme')">📤 Partager l'application</button>
   </div>
 </div>
 <div class="share-overlay" id="canalOverlay" onclick="if(event.target===this)fermerCanal()">
-  <div class="share-sheet">
-    <div class="share-head"><span>🖼 Envoyer le devis (image)</span><button type="button" onclick="fermerCanal()">✕</button></div>
-    <div class="kerf-note" id="canalNote" style="margin-bottom:12px;"></div>
-    <button class="share-primary" style="background:#25D366;" onclick="envoyerCanal('whatsapp')">🟢 WhatsApp</button>
-    <button class="share-primary" style="background:#1877F2;" onclick="envoyerCanal('facebook')">🔵 Facebook</button>
-    <button class="share-primary" style="background:#EA4335;" onclick="envoyerCanal('email')">✉️ E-mail</button>
-    <button class="share-primary" style="background:var(--panel-light);border:2px solid var(--accent);color:var(--text);" onclick="voirImageCanal()">👁 Voir l'image / l'enregistrer</button>
+  <div class="share-sheet" style="max-height:92vh;overflow:auto;">
+    <div class="share-head"><span>🖼 Envoyer l'image du devis</span><button type="button" onclick="fermerCanal()">✕</button></div>
+    <div style="background:#fff;border-radius:8px;padding:4px;margin-bottom:12px;max-height:34vh;overflow:auto;"><img id="canalPreview" alt="Aperçu du devis" style="width:100%;height:auto;display:block;"></div>
+    <div class="kerf-note" id="canalNote" style="margin-bottom:12px;">Choisissez où envoyer l'image :</div>
+    <button type="button" class="share-primary" style="background:#25D366;" onclick="envoyerCanal('whatsapp')">🟢 WhatsApp</button>
+    <button type="button" class="share-primary" style="background:#1877F2;" onclick="envoyerCanal('facebook')">🔵 Facebook</button>
+    <button type="button" class="share-primary" style="background:#C13584;" onclick="envoyerCanal('instagram')">🟣 Instagram</button>
+    <button type="button" class="share-primary" style="background:#EA4335;" onclick="envoyerCanal('email')">✉️ E-mail</button>
   </div>
 </div>
 <div class="viewer-overlay" id="devisViewer">
@@ -1481,7 +1489,7 @@
     <button type="button" data-lock="gold" onclick="partagerVia('pdf')">⬇️ PDF</button>
   </div>
   <div class="viewer-hint">Faites une capture d'écran du devis, ou appuyez longuement dessus pour l'enregistrer ou le partager.</div>
-  <div style="padding:0 12px 10px;"><button type="button" data-lock="premium" onclick="partagerVia('image')" style="width:100%;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:13px;font-weight:700;font-size:.9rem;font-family:inherit;cursor:pointer;">⬇️ Télécharger l'image</button></div>
+  <div style="padding:0 12px 10px;"><button type="button" data-lock="gold" onclick="partagerVia('image')" style="width:100%;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:13px;font-weight:700;font-size:.9rem;font-family:inherit;cursor:pointer;">⬇️ Télécharger l'image</button></div>
   <div class="viewer-body"><img id="devisViewerImg" alt="Devis" style="display:none"><div id="devisViewerDoc" class="viewer-doc"></div></div>
 </div>
 <div class="acp-toast" id="acpToast"></div>
@@ -1514,6 +1522,26 @@
     return n.toLocaleString('fr-FR', { maximumFractionDigits: 2 });
   }
 
+  // ===== Formules réglables (cm) : modifiables dans Paramètres → Général → Formules de calcul =====
+  const FORM_DEF = { barLen: 585, kerf: 0, dedAvec: 6, dedSans: 11, ep: 5, retBattant: 10, retParclose: 24, retTraverse: 21, retVitreL: 23, retVitreH1: 11.5, retVitreH2: 4, ajoutCouvre: 10, retVitreFen: 15 };
+  const FORM = Object.assign({}, FORM_DEF);
+  try { const f = JSON.parse(localStorage.getItem('devisAlu_formules') || 'null'); if (f) Object.keys(FORM_DEF).forEach(k => { const v = Number(f[k]); if (isFinite(v) && v >= 0 && v < 2000) FORM[k] = v; }); } catch (e) {}
+  const floorHalf = n => Math.floor(n * 2 + 1e-9) / 2;   // vitres : toujours arrondies vers le bas au demi-cm
+  // Nombre exact de barres : on place les pièces une par une (une pièce ne chevauche jamais deux barres).
+  // Si la dernière barre est utilisée à moitié ou moins, elle compte pour une demi-barre.
+  function barresPieces(list) {
+    const L = (list || []).filter(x => x > 0).sort((a, b) => b - a);
+    if (!L.length) return 0;
+    const bars = [];
+    L.forEach(len => {
+      if (len > FORM.barLen) { const n = Math.ceil(len / FORM.barLen); for (let i = 0; i < n; i++) bars.push(FORM.barLen); return; }
+      const need = len + FORM.kerf;
+      const b = bars.findIndex(u => u + need <= FORM.barLen + 1e-9);
+      if (b >= 0) bars[b] += need; else bars.push(need);
+    });
+    const used = bars.slice().sort((a, b) => a - b)[0];
+    return bars.length - ((used <= FORM.barLen / 2 + 1e-9) ? 0.5 : 0);
+  }
   function calcBars(x) {
     if (x <= 0) return 0;
     const floor = Math.floor(x + 1e-9);
@@ -1641,8 +1669,8 @@
     const NB_PIECES = 2;
 
     if (!isNaN(w) && !isNaN(h)) {
-      const glassH = h - 15;
-      const glassW = (w - 15) / NB_PIECES;
+      const glassH = h - FORM.retVitreFen;
+      const glassW = (w - FORM.retVitreFen) / NB_PIECES;
       const totalPieces = NB_PIECES * qty;
       const surface = glassW * glassH * totalPieces;
       vW.value = fmt(glassW);
@@ -1666,7 +1694,7 @@
   function updatePetitChantier() {
     const container = document.getElementById('prixPetitChantier');
     const prixState = window._prixState || {};
-    const BAR_LEN = 585;
+    const BAR_LEN = FORM.barLen;
 
     let totalLargeur = 0, totalHauteur = 0;
     let totalCouvre = 0;
@@ -1809,37 +1837,24 @@
   }
 
   function updateVitreSummary() {
-    let totalMm2 = 0, fenetreCount = 0, piecesFen = 0, porteCount = 0, piecesPorte = 0;
+    let totalMm2 = 0;
+    let fenetreCount = 0;
+    let piecesCount = 0;
     Array.from(vitreBody.children).forEach((tr, idx) => {
       const raw = parseFloat(tr.dataset.surface);
       const rowQty = parseInt(dimRows.children[idx]?.querySelector('.frame-qty')?.value) || 1;
-      if (!isNaN(raw) && raw > 0) {
+      if (!isNaN(raw)) {
         totalMm2 += raw;
         fenetreCount += rowQty;
-        piecesFen += parseFloat(getCell(tr, 3).value) || 0;
+        piecesCount += parseFloat(getCell(tr, 3).value) || 0;
       }
     });
-    const porteRowsEl = document.getElementById('vitrePorteRows');
-    if (porteRowsEl) Array.from(porteRowsEl.children).forEach(row => {
-      const w = parseFloat(row.querySelector('.vitre-porte-w')?.value);
-      const h = parseFloat(row.querySelector('.vitre-porte-h')?.value);
-      const q = Math.max(0, parseInt(row.querySelector('.vitre-porte-qty')?.value) || 0);
-      if (w > 0 && h > 0 && q > 0) {
-        totalMm2 += w * h * q;
-        porteCount += q;
-        piecesPorte += q;
-      }
-    });
-    const totalPieces = piecesFen + piecesPorte;
-    const totalM2 = totalMm2 / 10000;
+    const totalM2 = totalMm2 / 1000000;
     const plateauSurface = window._plateauSurface || 36000;
     const plateaux = totalMm2 > 0 ? calcBarsVitre(totalMm2 / plateauSurface) : 0;
     document.getElementById('totalVitreRaw').textContent = fmt(totalMm2);
     document.getElementById('totalVitreSurface').textContent = fmt(totalM2) + ' m²';
-    document.getElementById('vitreCount').textContent =
-      fenetreCount + (fenetreCount === 1 ? ' fenêtre' : ' fenêtres') + ' · ' +
-      porteCount + (porteCount === 1 ? ' vitre de porte' : ' vitres de porte') + ' · ' +
-      totalPieces + (totalPieces === 1 ? ' pièce au total' : ' pièces au total');
+    document.getElementById('vitreCount').textContent = fenetreCount + (fenetreCount === 1 ? ' fenêtre' : ' fenêtres') + ' · ' + piecesCount + (piecesCount === 1 ? ' pièce de vitre' : ' pièces de vitre');
     document.getElementById('totalPlateaux').textContent = fmt(plateaux);
     updateVitrePanelVisualisation();
   }
@@ -2197,6 +2212,22 @@
     if (wrap) wrap.style.transform = `translate(${vpPanX}px, ${vpPanY}px) scale(${vpZoom})`;
   }
 
+  // Vitres des portes en aluminium calculées automatiquement à partir des dimensions saisies
+  function porteVitresAuto() {
+    const out = [];
+    let rowsEl, bodyEl;
+    try { rowsEl = dimRowsPorte; bodyEl = gridBodyPorte; } catch (e) { return out; }
+    if (!rowsEl || !bodyEl) return out;
+    Array.from(rowsEl.children).forEach((row, idx) => {
+      const tr = bodyEl.children[idx];
+      if (!tr) return;
+      const w = parseFloat(getCell(tr, 7).value), h = parseFloat(getCell(tr, 8).value);
+      const qty = parseInt(row.querySelector('.frame-qty-porte')?.value) || 1;
+      if (!(w > 0) || !(h > 0)) return;
+      out.push({ w, h, qty: qty * 2, idx });   // 2 vitres par porte
+    });
+    return out;
+  }
   function updateVitrePanelVisualisation() {
     const wrap = document.getElementById('vitrePanelWrap');
     if (!wrap) return;
@@ -2216,16 +2247,20 @@
         }
       }
     });
+    porteVitresAuto().forEach(pv => {
+      for (let i = 0; i < pv.qty; i++) {
+        pieces.push({ w: pv.w, h: pv.h, label: 'D' + (pv.idx + 1) + (pv.qty > 1 ? String.fromCharCode(97 + (i % 26)) : '') });
+      }
+    });
     const vitrePorteRowsEl = document.getElementById('vitrePorteRows');
     if (vitrePorteRowsEl) {
       Array.from(vitrePorteRowsEl.children).forEach((row, idx) => {
         const w = parseFloat(row.querySelector('.vitre-porte-w')?.value);
         const h = parseFloat(row.querySelector('.vitre-porte-h')?.value);
         const qty = parseInt(row.querySelector('.vitre-porte-qty')?.value) || 1;
-        if (!isNaN(w) && !isNaN(h) && w > 0 && h > 0 && qty > 0) {
-          const doorNo = row.dataset.doorIndex || String(idx + 1);
+        if (!isNaN(w) && !isNaN(h) && w > 0 && h > 0) {
           for (let i = 0; i < qty; i++) {
-            pieces.push({ w, h, label: 'Porte ' + doorNo + ' — vitre ' + (i + 1) });
+            pieces.push({ w, h, label: 'P' + (idx + 1) + (qty > 1 ? String.fromCharCode(97 + i) : '') });
           }
         }
       });
@@ -2239,7 +2274,7 @@
 
     const statIds = ['vpNbPanneaux','vpTaux','vpPerte','vpSurfaceUtilisee','vpSurfaceChutes','vpNbCoupes','vpLongueurCoupe','vpLargeurLame','vpTempsEstime','vpCoutMatiere','vpCoutPertes','totalPlateaux'];
     if (pieces.length === 0) {
-      wrap.innerHTML = '<div style="color:var(--muted);font-size:0.82rem;">Renseignez les dimensions des fenêtres ou des portes pour afficher toutes les vitres dans le plan de découpe.</div>';
+      wrap.innerHTML = '<div style="color:var(--muted);font-size:0.82rem;">Renseignez des dimensions de fenêtre ou de porte pour voir le plan de découpe.</div>';
       statIds.forEach(id => { const el = document.getElementById(id); if (el) el.textContent = (id === 'vpTaux' || id === 'vpPerte') ? '0%' : '0'; });
       return;
     }
@@ -2566,7 +2601,7 @@
 
     function onChange() {
       if (row === vitrePorteRows.lastElementChild && hasVal()) addVitrePorteRow();
-      if (typeof updateVitreSummary === 'function') updateVitreSummary();
+      if (typeof updateVitrePanelVisualisation === 'function') updateVitrePanelVisualisation();
       if (typeof buildAllPrix === 'function') buildAllPrix();
       if (typeof updatePdfPreview === 'function') updatePdfPreview();
     }
@@ -2648,12 +2683,21 @@
         </div>
         <button type="button" class="dim-row-del" title="Supprimer">✕</button>
       </div>
+      <div>
+        <label>Type de battant</label>
+        <select class="frame-battant-porte" style="background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:10px 12px;font-size:0.9rem;width:100%;font-family:'Inter',sans-serif;">
+          <option value="double">Double battant</option>
+          <option value="ext">Ouverture extérieure</option>
+          <option value="int" selected>Ouverture intérieure</option>
+        </select>
+      </div>
     `;
     dimRowsPorte.appendChild(wrap);
 
     const widthEl = wrap.querySelector('.frame-width-porte');
     const heightEl = wrap.querySelector('.frame-height-porte');
     const qtyEl = wrap.querySelector('.frame-qty-porte');
+    const battantEl = wrap.querySelector('.frame-battant-porte');
 
     function onChange() {
       const isLastRow = wrap === dimRowsPorte.lastElementChild;
@@ -2661,10 +2705,7 @@
       const gridRow = gridBodyPorte.children[idx];
       updateGridRowFromDimsPorte(gridRow, widthEl, heightEl);
       updateProfilsCountPorte();
-      syncVitresPortesDepuisDimensions();
-      if (typeof updateVitreSummary === 'function') updateVitreSummary();
-      if (typeof buildAllPrix === 'function') buildAllPrix();
-      if (typeof updatePdfPreview === 'function') updatePdfPreview();
+      try { updateVitrePanelVisualisation(); updatePdfPreview(); } catch (e) {}
 
       const hasValue = widthEl.value.trim() !== '' || heightEl.value.trim() !== '';
       if (isLastRow && hasValue) {
@@ -2677,6 +2718,7 @@
     widthEl.addEventListener('input', onChange);
     heightEl.addEventListener('input', onChange);
     qtyEl.addEventListener('input', onChange);
+    battantEl.addEventListener('change', onChange);
     wrap.querySelector('.dim-row-del').addEventListener('click', () => deleteDimRowPorte(wrap));
   }
 
@@ -2701,108 +2743,51 @@
     renumberRowsPorte();
     renumberVitrePorteRows();
     updateProfilsCountPorte();
-    syncVitresPortesDepuisDimensions();
-    if (typeof updateVitreSummary === 'function') updateVitreSummary();
-    if (typeof buildAllPrix === 'function') buildAllPrix();
-    if (typeof updatePdfPreview === 'function') updatePdfPreview();
+    if (typeof updateVitrePanelVisualisation === 'function') updateVitrePanelVisualisation();
   }
 
+  // Toutes les pièces d'une porte : [clé de profil, nom, dimension, nombre]
+  function porteLignes(L, H, type) {
+    const avec = (document.getElementById('porteCarreauxGlobal') || {}).value === 'avec';
+    const ded = avec ? FORM.dedAvec : FORM.dedSans;
+    const cj = FORM.ajoutCouvre;
+    const D = 'Dormant Porte', Z = 'Z-porte', T = 'T-porte', TR = 'Traverse 75', P = 'Paclose', C = 'Couvre joint Porte';
+    const out = [[D, 'Dormant hauteur', H, 2], [D, 'Dormant largeur', L, 1]];
+    if (type === 'double') {
+      const zU = H - ded - FORM.ep, lb = L - FORM.retBattant, pc = lb - FORM.retParclose;
+      out.push([Z, 'Z-porte hauteur', zU, 3], [Z, 'Z-porte largeur', lb, 1], [T, 'T-porte', zU, 1],
+        [TR, 'Traverse 75', pc, 2], [P, 'Parclose hauteur', zU, 4], [P, 'Parclose largeur', pc, 1],
+        [null, 'Vitre hauteur', floorHalf(zU), null], [null, 'Vitre largeur', floorHalf(pc), null]);
+    } else {
+      const zH = H - ded, zL = L - FORM.retBattant;
+      if (type === 'int') out.push([Z, 'Z-porte hauteur', zH, 2], [Z, 'Z-porte largeur', zL, 2]);
+      else out.push([T, 'T-porte hauteur', zH, 2], [T, 'T-porte largeur', zL, 1]);
+      out.push([TR, 'Traverse 75', L - FORM.retTraverse, 2], [P, 'Parclose hauteur', zH, 2], [P, 'Parclose largeur', zL, 4],
+        [null, 'Vitre hauteur', floorHalf((H - FORM.retVitreH1 - FORM.retVitreH2) / 2), null], [null, 'Vitre largeur', floorHalf(L - FORM.retVitreL), null]);
+    }
+    out.push([C, 'Couvre joint hauteur', H + cj, 2], [C, 'Couvre joint largeur', L + cj, 1]);
+    return out;
+  }
+  function battantDeLigne(el) {
+    const wrap = el && el.closest ? el.closest('#dimRowsPorte > div') : null;
+    const sel = wrap && wrap.querySelector('.frame-battant-porte');
+    return sel ? sel.value : 'int';
+  }
   function updateGridRowFromDimsPorte(gridRow, widthEl, heightEl) {
     if (!gridRow) return;
     const L = parseFloat(widthEl.value);
     const H = parseFloat(heightEl.value);
-    const carreauxGlobal = document.getElementById('porteCarreauxGlobal');
-    const battantGlobal = document.getElementById('porteBattantGlobal');
-    const deduction = (carreauxGlobal && carreauxGlobal.value === 'avec') ? 6 : 11;
-    const battantType = battantGlobal ? battantGlobal.value : 'double';
-
-    const dormantCell = getCell(gridRow, 1);
-    const zPorteCell = getCell(gridRow, 2);
-    const tPorteCell = getCell(gridRow, 3);
-    const traverse75Cell = getCell(gridRow, 4);
-    const pacloseCell = getCell(gridRow, 5);
-    const couvreCell = getCell(gridRow, 6);
-    const vitreLCell = getCell(gridRow, 7);
-    const vitreHCell = getCell(gridRow, 8);
-
-    if (!isNaN(L) && !isNaN(H)) {
-      dormantCell.value = roundHalf(H * 2 + L);
-      couvreCell.value = roundHalf((H + 10) * 2 + (L + 10));
-
-      if (battantType === 'double') {
-        const EP = 5;
-        const zUnit = H - deduction - EP;
-        const largeurBattant = L - 10;
-        zPorteCell.value = roundHalf(zUnit * 3 + largeurBattant);
-        tPorteCell.value = roundHalf(zUnit);
-        pacloseCell.value = roundHalf(zUnit * 4 + (largeurBattant - 24));
-        traverse75Cell.value = roundHalf((largeurBattant - 24) * 2);
-        vitreLCell.value = roundHalf(L - 23);
-        vitreHCell.value = roundHalf((H - 11.5 - 4) / 2);
-      } else {
-        // Porte simple (2 vitres séparées par la traverse 75) : intérieure ou extérieure
-        const zH = H - deduction;   // hauteur Z-porte
-        const zL = L - 10;          // largeur Z-porte
-        if (battantType === 'int') {
-          // Ouverture intérieure : Z-porte = 2 hauteurs + 2 largeurs
-          zPorteCell.value = roundHalf(zH * 2 + zL * 2);
-          tPorteCell.value = '';
-        } else {
-          // Ouverture extérieure : les hauteurs du Z-porte deviennent T-porte
-          // T-porte = 2 hauteurs + 1 largeur (plus de Z-porte)
-          zPorteCell.value = '';
-          tPorteCell.value = roundHalf(zH * 2 + zL);
-        }
-        traverse75Cell.value = roundHalf((L - 21) * 2);          // 2 pièces
-        pacloseCell.value = roundHalf(zH * 2 + zL * 4);          // 2 hauteurs + 4 largeurs
-        vitreLCell.value = roundHalf(L - 23);                    // largeur d'une vitre
-        vitreHCell.value = roundHalf((H - 11.5 - 4) / 2);        // hauteur d'une vitre (x2)
-      }
+    const battantType = battantDeLigne(widthEl);
+    const cells = [1, 2, 3, 4, 5, 6, 7, 8].map(i => getCell(gridRow, i));
+    if (!isNaN(L) && !isNaN(H) && L > 0 && H > 0) {
+      const lg = porteLignes(L, H, battantType);
+      const sum = key => { const r = lg.filter(l => l[0] === key); return r.length ? roundHalf(r.reduce((t, l) => t + l[2] * l[3], 0)) : ''; };
+      cells[0].value = sum('Dormant Porte'); cells[1].value = sum('Z-porte'); cells[2].value = sum('T-porte');
+      cells[3].value = sum('Traverse 75'); cells[4].value = sum('Paclose'); cells[5].value = sum('Couvre joint Porte');
+      cells[6].value = lg.find(l => l[1] === 'Vitre largeur')[2]; cells[7].value = lg.find(l => l[1] === 'Vitre hauteur')[2];
     } else {
-      dormantCell.value = '';
-      zPorteCell.value = '';
-      tPorteCell.value = '';
-      traverse75Cell.value = '';
-      pacloseCell.value = '';
-      couvreCell.value = '';
-      vitreLCell.value = '';
-      vitreHCell.value = '';
+      cells.forEach(c => { c.value = ''; });
     }
-
-  }
-
-  // Synchronise automatiquement les deux vitrages de chaque porte avec le plan de découpe.
-  function syncVitresPortesDepuisDimensions() {
-    if (!vitrePorteRows) return;
-    const portes = [];
-    const battant = document.getElementById('porteBattantGlobal')?.value || 'int';
-    Array.from(dimRowsPorte.children).forEach((row, idx) => {
-      const L = parseFloat(row.querySelector('.frame-width-porte')?.value);
-      const H = parseFloat(row.querySelector('.frame-height-porte')?.value);
-      const nb = Math.max(1, parseInt(row.querySelector('.frame-qty-porte')?.value, 10) || 1);
-      if (!Number.isFinite(L) || !Number.isFinite(H) || L <= 23 || H <= 15.5) return;
-      const w = roundHalf(L - 23);
-      const h = roundHalf((H - 15.5) / 2);
-      if (w > 0 && h > 0) portes.push({ index: idx + 1, w, h, qty: 2 * nb, battant });
-    });
-    vitrePorteRows.innerHTML = '';
-    portes.forEach(p => {
-      addVitrePorteRow();
-      const row = vitrePorteRows.lastElementChild;
-      row.querySelector('.num-badge').textContent = 'P' + p.index;
-      row.querySelector('.vitre-porte-w').value = p.w;
-      row.querySelector('.vitre-porte-h').value = p.h;
-      row.querySelector('.vitre-porte-qty').value = p.qty;
-      row.dataset.doorIndex = String(p.index);
-      row.dataset.battant = p.battant;
-      row.querySelectorAll('input').forEach(input => { input.readOnly = true; input.style.opacity = '.95'; });
-    });
-    addVitrePorteRow();
-    renumberVitrePorteRows();
-    if (typeof updateVitreSummary === 'function') updateVitreSummary();
-    if (typeof updateVitrePanelVisualisation === 'function') updateVitrePanelVisualisation();
-    if (typeof buildAllPrix === 'function') buildAllPrix();
-    if (typeof updatePdfPreview === 'function') updatePdfPreview();
   }
 
   const PORTE_PROFIL_NAMES = ['Dormant Porte', 'Z-porte', 'T-porte', 'Traverse 75', 'Paclose', 'Couvre joint Porte'];
@@ -2814,11 +2799,7 @@
     const box = document.getElementById('detailPorte');
     if (!box) return;
     const carreauxEl = document.getElementById('porteCarreauxGlobal');
-    const battantEl = document.getElementById('porteBattantGlobal');
-    const ded = (carreauxEl && carreauxEl.value === 'avec') ? 6 : 11;
-    const type = battantEl ? battantEl.value : 'double';
     const f = n => String(roundHalf(n)).replace('.', ',');
-    const battantLabel = type === 'int' ? 'Battant simple — ouverture intérieure' : type === 'ext' ? 'Battant simple — ouverture extérieure' : 'Double battant';
     const th = 'text-align:left;padding:8px 10px;font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;font-weight:700;color:var(--accent);border-bottom:1px solid var(--line);';
     const td = 'padding:8px 10px;border-bottom:1px solid var(--line);';
     let html = '';
@@ -2827,38 +2808,13 @@
       const H = parseFloat(row.querySelector('.frame-height-porte').value);
       const nb = parseInt(row.querySelector('.frame-qty-porte')?.value) || 1;
       if (isNaN(L) || isNaN(H) || L <= 0 || H <= 0) return;
-      let lignes;
-      if (type === 'double') {
-        const zU = H - ded - 5, lb = L - 10;
-        lignes = [
-          ['Dormant hauteur', H, 2], ['Dormant largeur', L, 1],
-          ['Z-porte hauteur', zU, 3], ['Z-porte largeur', lb, 1],
-          ['T-porte', zU, 1],
-          ['Traverse 75', lb - 24, 2],
-          ['Parclose hauteur', zU, 4], ['Parclose largeur', lb - 24, 1],
-          ['Vitre hauteur', (H - 11.5 - 4) / 2, 2], ['Vitre largeur', L - 23, 2],
-          ['Couvre joint hauteur', H + 10, 2], ['Couvre joint largeur', L + 10, 1]
-        ];
-      } else {
-        const zH = H - ded, zL = L - 10;
-        lignes = [['Dormant hauteur', H, 2], ['Dormant largeur', L, 1]];
-        if (type === 'int') {
-          lignes.push(['Z-porte hauteur', zH, 2], ['Z-porte largeur', zL, 2]);
-        } else {
-          // Ouverture extérieure : les hauteurs du Z-porte deviennent T-porte
-          lignes.push(['T-porte hauteur', zH, 2], ['T-porte largeur', zL, 1]);
-        }
-        lignes.push(
-          ['Traverse 75', L - 21, 2],
-          ['Parclose hauteur', zH, 2], ['Parclose largeur', zL, 4],
-          ['Vitre hauteur', (H - 11.5 - 4) / 2, 2], ['Vitre largeur', L - 23, 2],
-          ['Couvre joint hauteur', H + 10, 2], ['Couvre joint largeur', L + 10, 1]
-        );
-      }
-      html += '<div style="margin-bottom:16px;"><div class="kerf-note" style="margin-bottom:6px;"><b>Porte ' + (idx + 1) + '</b> — ' + battantLabel + ' — L ' + f(L) + ' × H ' + f(H) + (nb > 1 ? ' (× ' + nb + ' portes)' : '') + '</div>'
+      const type = row.querySelector('.frame-battant-porte') ? row.querySelector('.frame-battant-porte').value : 'int';
+      const typeLib = type === 'double' ? 'double battant' : (type === 'ext' ? 'ouverture extérieure' : 'ouverture intérieure');
+      const lignes = porteLignes(L, H, type).map(l => [l[1], l[2], l[3]]);
+      html += '<div style="margin-bottom:16px;"><div class="kerf-note" style="margin-bottom:6px;"><b>Porte ' + (idx + 1) + '</b> — L ' + f(L) + ' × H ' + f(H) + (nb > 1 ? ' (× ' + nb + ' portes)' : '') + ' — ' + typeLib + '</div>'
         + '<div style="border:1px solid var(--line);border-radius:10px;overflow:hidden;"><table style="width:100%;border-collapse:collapse;font-size:.85rem;">'
         + '<thead><tr><th style="' + th + '">Pièces</th><th style="' + th + 'text-align:right;">Dimensions (cm)</th><th style="' + th + 'text-align:right;">Quantité</th></tr></thead><tbody>'
-        + lignes.map(l => { const q = l[2] ? l[2] * nb : 0; return '<tr><td style="' + td + '">' + l[0] + '</td><td style="' + td + 'text-align:right;font-weight:600;">' + f(l[1]) + '</td><td style="' + td + 'text-align:right;font-weight:600;">' + (q ? q + (q > 1 ? ' pièces' : ' pièce') : '—') + '</td></tr>'; }).join('')
+        + lignes.map(l => '<tr><td style="' + td + '">' + l[0] + '</td><td style="' + td + 'text-align:right;font-weight:600;">' + f(l[1]) + '</td><td style="' + td + 'text-align:right;font-weight:600;">' + (l[2] ? l[2] + (l[2] > 1 ? ' pièces' : ' pièce') : '—') + '</td></tr>').join('')
         + '</tbody></table></div></div>';
     });
     box.innerHTML = html || '<div class="kerf-note">Entrez la largeur et la hauteur d\'une porte pour voir le détail.</div>';
@@ -2866,15 +2822,18 @@
 
   function updateProfilsCountPorte() {
     if (profilsListPorteMain) profilsListPorteMain.innerHTML = '';
-    const BAR_LEN = 585;
-    const sums = [0, 0, 0, 0, 0, 0];
-
-    Array.from(gridBodyPorte.children).forEach((tr, idx) => {
-      const rowQty = parseInt(dimRowsPorte.children[idx]?.querySelector('.frame-qty-porte')?.value) || 1;
-      for (let c = 1; c <= 6; c++) {
-        const v = parseFloat(getCell(tr, c).value);
-        if (!isNaN(v)) sums[c - 1] += v * rowQty;
-      }
+    const BAR_LEN = FORM.barLen;
+    const pcs = {};
+    Array.from(dimRowsPorte.children).forEach(row => {
+      const L = parseFloat(row.querySelector('.frame-width-porte').value), H = parseFloat(row.querySelector('.frame-height-porte').value);
+      const rowQty = parseInt(row.querySelector('.frame-qty-porte')?.value) || 1;
+      if (!(L > 0) || !(H > 0)) return;
+      const type = row.querySelector('.frame-battant-porte') ? row.querySelector('.frame-battant-porte').value : 'int';
+      porteLignes(L, H, type).forEach(l => {
+        if (!l[0]) return;
+        (pcs[l[0]] = pcs[l[0]] || []);
+        for (let q = 0; q < rowQty * l[3]; q++) pcs[l[0]].push(l[2]);
+      });
     });
 
     const cadreCountPorte = Array.from(dimRowsPorte.children).reduce((sum, row) => {
@@ -2884,13 +2843,17 @@
       return sum + ((w > 0 && h > 0) ? qty : 0);
     }, 0);
     currentBarresMap['CADRES_PORTE'] = cadreCountPorte;
-    const battantGlobalEl = document.getElementById('porteBattantGlobal');
-    const pomeilsParPorte = (battantGlobalEl && battantGlobalEl.value === 'double') ? 2 : 1;
-    currentBarresMap['POMEILS_QTY'] = cadreCountPorte * pomeilsParPorte;
+    currentBarresMap['POMEILS_QTY'] = Array.from(dimRowsPorte.children).reduce((sum, row) => {
+      const w = parseFloat(row.querySelector('.frame-width-porte').value) || 0;
+      const h = parseFloat(row.querySelector('.frame-height-porte').value) || 0;
+      const qty = parseInt(row.querySelector('.frame-qty-porte')?.value) || 1;
+      const b = row.querySelector('.frame-battant-porte');
+      return sum + ((w > 0 && h > 0) ? qty * ((b && b.value === 'double') ? 2 : 1) : 0);
+    }, 0);
     currentBarresMap['VIS_PORTE_QTY'] = cadreCountPorte * 6;
 
     PORTE_PROFIL_NAMES.forEach((key, i) => {
-      const barres = sums[i] > 0 ? calcBars(sums[i] / BAR_LEN) : 0;
+      const barres = barresPieces(pcs[key]);
       currentBarresMap[key] = barres;
       if (barres <= 0) return;
 
@@ -2915,9 +2878,10 @@
 
   function updateProfilsCount() {
     profilsList.innerHTML = '';
-    const BAR_LEN = 585;
+    const BAR_LEN = FORM.barLen;
 
     let totalLargeur = 0, totalHauteur = 0, totalCouvre = 0;
+    const pL = [], pH = [], pC = [];
 
     Array.from(dimRows.children).forEach(row => {
       const w = parseFloat(row.querySelector('.frame-width').value) || 0;
@@ -2925,15 +2889,20 @@
       const qty = parseInt(row.querySelector('.frame-qty')?.value) || 1;
       if (w > 0) totalLargeur += w * qty;
       if (h > 0) totalHauteur += h * qty;
-      if (w > 0 && h > 0) totalCouvre += (w + h + 20) * 2 * qty;
+      if (w > 0 && h > 0) totalCouvre += (w + h + 2 * FORM.ajoutCouvre) * 2 * qty;
+      for (let q = 0; q < qty; q++) {
+        if (w > 0) pL.push(w, w);
+        if (h > 0) pH.push(h, h);
+        if (w > 0 && h > 0) pC.push(w + FORM.ajoutCouvre, w + FORM.ajoutCouvre, h + FORM.ajoutCouvre, h + FORM.ajoutCouvre);
+      }
     });
 
-    const railBars     = calcBars(totalLargeur * 2 / BAR_LEN);
-    const traverseBars = calcBars(totalLargeur * 2 / BAR_LEN);
-    const dormantBars  = calcBars(totalHauteur * 2 / BAR_LEN);
-    const seruBars     = calcBars(totalHauteur * 2 / BAR_LEN);
-    const chicaneBars  = calcBars(totalHauteur * 2 / BAR_LEN);
-    const couvreBars   = calcBars(totalCouvre / BAR_LEN);
+    const railBars     = barresPieces(pL);
+    const traverseBars = barresPieces(pL);
+    const dormantBars  = barresPieces(pH);
+    const seruBars     = barresPieces(pH);
+    const chicaneBars  = barresPieces(pH);
+    const couvreBars   = barresPieces(pC);
 
     const profilGroups = [
       { name: 'Rail',            total: totalLargeur * 2, barres: railBars },
@@ -3457,8 +3426,6 @@
   addDimRowPorte();
   addVitrePorteRow();
   updateProfilsCountPorte();
-  syncVitresPortesDepuisDimensions();
-  updateVitreSummary();
 
   tabs.forEach(tab => {
     if (tab.dataset.tab === 'pdf') {
@@ -3515,15 +3482,9 @@
       updateGridRowFromDimsPorte(gridRow, widthEl, heightEl);
     });
     updateProfilsCountPorte();
-    syncVitresPortesDepuisDimensions();
-    if (typeof updateVitrePanelVisualisation === 'function') updateVitrePanelVisualisation();
-    if (typeof buildAllPrix === 'function') buildAllPrix();
-    if (typeof updatePdfPreview === 'function') updatePdfPreview();
   }
   const porteCarreauxGlobalEl = document.getElementById('porteCarreauxGlobal');
-  const porteBattantGlobalEl = document.getElementById('porteBattantGlobal');
-  if (porteCarreauxGlobalEl) porteCarreauxGlobalEl.addEventListener('change', recomputeAllPortes);
-  if (porteBattantGlobalEl) porteBattantGlobalEl.addEventListener('change', recomputeAllPortes);
+  if (porteCarreauxGlobalEl) porteCarreauxGlobalEl.addEventListener('change', () => { recomputeAllPortes(); try { updateVitrePanelVisualisation(); updatePdfPreview(); } catch (e) {} });
 
   document.getElementById('gearBtn').addEventListener('click', openSettings);
 
@@ -3734,6 +3695,7 @@
           pieces.push({ w, h, qty: nb, label: 'Fenêtre ' + (idx + 1) });
         }
       });
+      porteVitresAuto().forEach(pv => pieces.push({ w: pv.w, h: pv.h, qty: pv.qty, label: 'Porte ' + (pv.idx + 1) }));
       const vitrePorteRowsEl = document.getElementById('vitrePorteRows');
       if (vitrePorteRowsEl) {
         Array.from(vitrePorteRowsEl.children).forEach((row, idx) => {
@@ -3763,6 +3725,85 @@
     if (saved) safeMerge(window._prixState, JSON.parse(saved));
   } catch(e) {}
 
+  /* ===== Réglage des formules ===== */
+  const FORM_LABELS = [
+    ['barLen', 'Longueur d\'une barre'], ['kerf', 'Trait de scie entre deux pièces'],
+    ['dedAvec', 'Porte AVEC carreaux : retrait en hauteur'], ['dedSans', 'Porte SANS carreaux : retrait en hauteur'],
+    ['ep', 'Double battant : retrait en plus (hauteur)'], ['retBattant', 'Largeur battant = largeur porte −'],
+    ['retParclose', 'Double battant : largeur vitre = battant −'], ['retTraverse', 'Traverse 75 = largeur porte −'],
+    ['retVitreL', 'Vitre porte : largeur = largeur porte −'], ['retVitreH1', 'Vitre porte : hauteur = (hauteur −'],
+    ['retVitreH2', '… puis − (barre) puis ÷ 2'], ['ajoutCouvre', 'Couvre joint : on ajoute'], ['retVitreFen', 'Vitre fenêtre : retrait (largeur et hauteur)']
+  ];
+  function formulesRecalcul() {
+    try {
+      Array.from(dimRows.children).forEach(r => { const w = r.querySelector('.frame-width'); if (w && w.value !== '') w.dispatchEvent(new Event('input', { bubbles: true })); });
+      recomputeAllPortes(); updateProfilsCount(); updateVitrePanelVisualisation(); buildAllPrix(); updatePdfPreview();
+    } catch (e) { console.error(e); }
+  }
+  function formulesUI() {
+    const box = document.getElementById('formulesBox'); if (!box) return;
+    box.innerHTML = FORM_LABELS.map(([k, lab]) => '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><label style="flex:1;font-size:.78rem;color:var(--muted);">' + lab + '</label><input type="number" step="0.5" min="0" data-form="' + k + '" value="' + FORM[k] + '" style="width:84px;"></div>').join('');
+    box.querySelectorAll('input[data-form]').forEach(i => i.addEventListener('change', () => {
+      const v = parseFloat(i.value);
+      if (!isFinite(v) || v < 0 || v > 2000 || (i.dataset.form === 'barLen' && v < 50)) { i.value = FORM[i.dataset.form]; acpToast('Valeur invalide'); return; }
+      FORM[i.dataset.form] = v;
+      try { localStorage.setItem('devisAlu_formules', JSON.stringify(FORM)); } catch (e) {}
+      formulesRecalcul(); acpToast('Formule mise à jour ✓');
+    }));
+  }
+  function formulesReset() {
+    Object.assign(FORM, FORM_DEF);
+    try { localStorage.removeItem('devisAlu_formules'); } catch (e) {}
+    formulesUI(); formulesRecalcul(); acpToast("Formules d'origine rétablies");
+  }
+  /* ===== Entreprise : logo + nom + téléphone sur le devis (Premium) ===== */
+  window.ENT = { nom: '', tel: '', logo: '' };
+  try { const e = JSON.parse(localStorage.getItem('devisAlu_entreprise') || 'null'); if (e) { window.ENT.nom = String(e.nom || '').slice(0, 60); window.ENT.tel = String(e.tel || '').slice(0, 30); window.ENT.logo = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(e.logo || '') ? e.logo : ''; } } catch (e) {}
+  function entUI() {
+    const g = id => document.getElementById(id); if (!g('entNom')) return;
+    g('entNom').value = ENT.nom; g('entTel').value = ENT.tel;
+    g('entLogoBox').style.display = ENT.logo ? '' : 'none'; g('entLogoDel').style.display = ENT.logo ? '' : 'none';
+    if (ENT.logo) g('entLogoImg').src = ENT.logo;
+  }
+  function entLireChamps() {
+    const n = document.getElementById('entNom'), t = document.getElementById('entTel');
+    if (n) ENT.nom = n.value.trim().slice(0, 60);
+    if (t) ENT.tel = t.value.replace(/[^\d+ ()\-.]/g, '').trim().slice(0, 30);
+  }
+  function entStore() { try { localStorage.setItem('devisAlu_entreprise', JSON.stringify(ENT)); return true; } catch (e) { acpToast('Stockage plein : logo non enregistré'); return false; } }
+  function entChoisirLogo() { if (!window.exigerPremium('Logo de votre entreprise')) return; document.getElementById('entLogoFile').click(); }
+  function entEnregistrer() {
+    if (!window.exigerPremium('Logo et téléphone sur le devis')) return;
+    ENT.nom = document.getElementById('entNom').value.trim().slice(0, 60);
+    ENT.tel = document.getElementById('entTel').value.replace(/[^\d+ ()\-.]/g, '').trim().slice(0, 30);
+    if (entStore()) { entUI(); updatePdfPreview(); acpToast('Entreprise enregistrée ✓'); }
+  }
+  function entSupprimerLogo() { entLireChamps(); ENT.logo = ''; if (entStore()) { entUI(); updatePdfPreview(); } }
+  (function () {
+    const f = document.getElementById('entLogoFile'); if (!f) return;
+    f.addEventListener('change', () => {
+      const file = f.files && f.files[0]; f.value = '';
+      if (!file) return;
+      if (!/^image\//.test(file.type) || file.size > 8 * 1024 * 1024) { acpToast('Choisissez une image de moins de 8 Mo'); return; }
+      const rd = new FileReader();
+      rd.onload = () => {
+        const im = new Image();
+        im.onload = () => {
+          const k = Math.min(1, 320 / Math.max(im.width, im.height));
+          const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
+          const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+          entLireChamps(); ENT.logo = c.toDataURL('image/png');
+          if (entStore()) { entUI(); updatePdfPreview(); acpToast('Logo ajouté ✓ — appuyez sur Enregistrer'); }
+        };
+        im.onerror = () => acpToast('Image illisible');
+        im.src = rd.result;
+      };
+      rd.readAsDataURL(file);
+    });
+  })();
+  formulesUI(); entUI();
+  Object.assign(window, { formulesReset, entChoisirLogo, entEnregistrer, entSupprimerLogo });
+
   function updatePdfPreview() {
     const preview = document.getElementById('pdfPreview');
     if (preview) preview.innerHTML = buildPdfHtml();
@@ -3777,7 +3818,7 @@
   function collectSession() {
     const v = (r, sel) => { const e = r.querySelector(sel); return e ? e.value : ''; };
     const trim = list => { while (list.length && list[list.length - 1].w === '' && list[list.length - 1].h === '') list.pop(); return list; };
-    const porte = trim(Array.from(dimRowsPorte.children).map(r => ({ w: v(r, '.frame-width-porte'), h: v(r, '.frame-height-porte'), q: v(r, '.frame-qty-porte') })));
+    const porte = trim(Array.from(dimRowsPorte.children).map(r => ({ w: v(r, '.frame-width-porte'), h: v(r, '.frame-height-porte'), q: v(r, '.frame-qty-porte'), b: v(r, '.frame-battant-porte') })));
     return {
       v: 1, t: Date.now(),
       tab: (document.querySelector('.tab.active') || {}).dataset?.tab || 'cadre',
@@ -3786,7 +3827,6 @@
       vp: trim(Array.from(vitrePorteRows.children).map(r => ({ w: v(r, '.vitre-porte-w'), h: v(r, '.vitre-porte-h'), q: v(r, '.vitre-porte-qty') }))),
       customProducts: window._customProducts || [],
       carreaux: document.getElementById('porteCarreauxGlobal').value,
-      battant: document.getElementById('porteBattantGlobal').value,
       vt: document.getElementById('vitreType').value,
       pdf: { c: document.getElementById('pdfClient').value, d: document.getElementById('pdfDate').value, o: document.getElementById('pdfObjet').value },
       prix: window._prixState, pm: window._piecesManuelles || []
@@ -3805,18 +3845,19 @@
     const ev = el => el.dispatchEvent(new Event('input', { bubbles: true }));
     const setV = (id, val) => { const el = document.getElementById(id); if (el && val != null) el.value = val; };
     if (d.vt && VITRE_TYPES[d.vt]) { setV('vitreType', d.vt); onVitreTypeChange(); }
-    setV('porteCarreauxGlobal', d.carreaux); setV('porteBattantGlobal', d.battant);
+    setV('porteCarreauxGlobal', d.carreaux);
     window._piecesManuelles = cleanPieces(d.pm);
     const fill = (box, sel, list) => (list || []).forEach(it => {
       const row = box.lastElementChild; if (!row) return;
       const w = row.querySelector(sel[0]); w.value = it.w;
       row.querySelector(sel[1]).value = it.h; row.querySelector(sel[2]).value = it.q || 1;
+      if (sel[3] && it.b) { const bs = row.querySelector(sel[3]); if (bs) bs.value = it.b; }
       ev(w);
     });
     fill(dimRows, ['.frame-width', '.frame-height', '.frame-qty'], d.fen);
-    fill(dimRowsPorte, ['.frame-width-porte', '.frame-height-porte', '.frame-qty-porte'], d.porte);
-    syncVitresPortesDepuisDimensions();
-    if (typeof updateVitreSummary === 'function') updateVitreSummary();
+    (d.porte || []).forEach(it => { if (!it.b) it.b = d.battant || 'int'; });
+    fill(dimRowsPorte, ['.frame-width-porte', '.frame-height-porte', '.frame-qty-porte', '.frame-battant-porte'], d.porte);
+    fill(vitrePorteRows, ['.vitre-porte-w', '.vitre-porte-h', '.vitre-porte-qty'], d.vp);
     if (d.prix) safeMerge(window._prixState, d.prix);
     if (Array.isArray(d.customProducts)) { window._customProducts=d.customProducts; window._prixState.customProducts=window._customProducts; }
     if (d.pdf) { setV('pdfClient', d.pdf.c); if (d.pdf.d) setV('pdfDate', d.pdf.d); setV('pdfObjet', d.pdf.o); }
@@ -3857,8 +3898,9 @@
     if (el) el.textContent = p ? '📁 Projet en cours : ' + p.nom : 'Projet non sauvegardé';
   }
   function sauvegarderProjet() {
-    if (!window.exigerGold('Sauvegarde des projets')) return;
     const ex = projList().find(x => x.id === localStorage.getItem(CUR_KEY));
+    // Gratuit : 1 projet sauvegardé ; Gold : projets illimités
+    if (!ex && projList().length >= 1 && !window.exigerGold('Sauvegarde de plusieurs projets')) return;
     const def = (ex && ex.nom) || document.getElementById('pdfClient').value || '';
     projModal('<div class="share-head"><span>💾 Sauvegarder le projet</span><button type="button" onclick="fermerProj()">✕</button></div><label class="abo-label">Nom du client</label><input type="text" id="projNom" value="' + projEsc(def) + '" placeholder="Ex : M. Dupont"><button class="share-primary" style="margin-top:14px" onclick="confirmerSauvegarde()">Enregistrer</button>');
   }
@@ -3927,23 +3969,15 @@
   } catch (e) {}
 
   function openSettings() {
-    const panel = document.getElementById('settingsPanel');
-    const overlay = document.getElementById('settingsOverlay');
-    if (!panel || !overlay) return;
-    try { if (typeof buildSettingsPrix === 'function') buildSettingsPrix(); }
-    catch (err) { console.error('Chargement paramètres:', err); }
-    panel.classList.add('open'); overlay.classList.add('open');
-    document.body.style.overflow = 'hidden';
+    buildSettingsPrix();
+    document.getElementById('settingsPanel').classList.add('open');
+    document.getElementById('settingsOverlay').classList.add('open');
   }
-  window.openSettings = openSettings;
+
   function closeSettings() {
-    const panel = document.getElementById('settingsPanel');
-    const overlay = document.getElementById('settingsOverlay');
-    if (panel) panel.classList.remove('open');
-    if (overlay) overlay.classList.remove('open');
-    document.body.style.overflow = '';
+    document.getElementById('settingsPanel').classList.remove('open');
+    document.getElementById('settingsOverlay').classList.remove('open');
   }
-  window.closeSettings = closeSettings;
 
   const TIER_LEVELS = { standard: 0, gold: 1, premium: 2 };
   const TIER_LABELS = { standard: 'Standard', gold: 'Gold', premium: 'Premium' };
@@ -3995,9 +4029,9 @@
   }
   const ALLOW_LEGACY_CODES = false; // codes fixes de test désactivés
 
-  /* ===== ESSAI GRATUIT : 3 devis envoyés =====
-     Chaque devis effectivement envoyé consomme un essai. Après le troisième,
-     les fonctions payantes sont verrouillées jusqu'à l'activation d'un abonnement. */
+  /* ===== ESSAIS GRATUITS PREMIUM : 3 essais à la première installation =====
+     1 essai = 1 ouverture de l'application (session). Pendant un essai, toutes les
+     fonctionnalités Premium sont débloquées. Après le 3e essai, tout se reverrouille. */
   const TRIAL_MAX = 3;
   const TRIAL_KEY = 'acp_trial', TRIAL_SESS = 'acp_trial_sess', TRIAL_COOKIE = 'acp_t';
   let TRIAL_ACTIVE = false, TRIAL_NUM = 0, TRIAL_USED = 0;
@@ -4070,12 +4104,8 @@
   function rappelExpiration() {
     const s = getSubInfo();
     if (s.tier === 'standard' || s.expired || s.msLeft > 7 * 86400000) return;
-    const jours = Math.ceil(s.msLeft / 86400000);
-    // Rappels ciblés : 7 jours, 3 jours, 1 jour et moins de 24 heures.
-    if (jours > 7 || (jours > 3 && jours < 7) || (jours > 1 && jours < 3)) return;
     const day = new Date().toISOString().slice(0, 10);
-    const key = 'acp_exp_warn_' + (jours <= 1 ? 'last24h' : jours);
-    try { if (localStorage.getItem(key) === day) return; localStorage.setItem(key, day); } catch (e) {}
+    try { if (localStorage.getItem('acp_exp_warn') === day) return; localStorage.setItem('acp_exp_warn', day); } catch (e) {}
     try { acpToast(subWarnText(s)); } catch (e) {}
   }
   setTimeout(rappelExpiration, 2500);
@@ -4153,8 +4183,8 @@
 
   /* ===== PAGE DE PAIEMENT ALU CUT PRO ===== */
   const PAY_PLANS_UI = {
-    gold: { nom: 'Gold', feats: ['Prix personnalisables', 'Ajustement petit chantier', 'Plan de découpe vitre'] },
-    premium: { nom: 'Premium', feats: ['Tout Gold', 'Plateau le plus économique', 'Plusieurs plateaux combinés', 'Envoi WhatsApp et impression PDF', 'Sauvegarde des projets'] }
+    gold: { nom: 'Gold', feats: ['Prix personnalisables', 'Ajustement petit chantier', 'Plan de découpe vitre', 'Envoi du devis par WhatsApp', 'Impression PDF', 'Projets illimités', 'Devis sans mention ALU CUT PRO'] },
+    premium: { nom: 'Premium', feats: ['Tout Gold', 'Plateau le plus économique', 'Plusieurs plateaux combinés', 'Logo et téléphone sur le devis', 'Bénéfice estimé'] }
   };
   let _payPoll = null, _payTry = 0;
   const payEl = id => document.getElementById(id);
@@ -4328,38 +4358,7 @@
     }
   }
 
-  function renderSubscriptionCard() {
-    const el = document.getElementById('subscriptionStatus');
-    if (!el) return;
-    const sub = getSubInfo();
-    const paid = getPaidTier();
-    const date = sub.exp ? new Date(sub.exp).toLocaleDateString('fr-FR') : '';
-    if (paid !== 'standard' && !sub.expired) {
-      const days = Number.isFinite(sub.msLeft) ? Math.max(0, Math.ceil(sub.msLeft / 86400000)) : 0;
-      const label = TIER_LABELS[paid] || paid;
-      el.style.borderLeftColor = days <= 3 ? 'var(--warn)' : 'var(--ok)';
-      el.innerHTML = '<div style="font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px;">Mon abonnement</div>'
-        + '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;"><b style="font-size:1.05rem;">' + escHtml(label) + ' · ACTIF</b><span style="color:var(--ok);font-size:.78rem;font-weight:700;">✓ Paiement confirmé</span></div>'
-        + '<div style="font-size:.8rem;color:var(--muted);margin-top:7px;">Expire le ' + date + ' · ' + (days === 0 ? 'moins de 24 heures restantes' : days + ' jour' + (days > 1 ? 's' : '') + ' restant' + (days > 1 ? 's' : '')) + '</div>'
-        + '<button type="button" class="settings-btn accent" style="margin-top:12px;" onclick="ouvrirPaiement(\'' + paid + '\')">↻ RENOUVELER MON ABONNEMENT</button>';
-    } else if (sub.expired) {
-      el.style.borderLeftColor = '#ef4444';
-      el.innerHTML = '<div style="font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px;">Mon abonnement</div>'
-        + '<b style="color:#ef4444;">Abonnement ' + escHtml(TIER_LABELS[sub.tier] || sub.tier) + ' expiré</b>'
-        + '<div style="font-size:.8rem;color:var(--muted);margin-top:7px;">Votre accès payant est suspendu. Vos données et anciens devis restent sur cet appareil.</div>'
-        + '<button type="button" class="settings-btn accent" style="margin-top:12px;" onclick="ouvrirPaiement(\'' + sub.tier + '\')">🔄 RENOUVELER MAINTENANT</button>';
-    } else {
-      const left = Math.max(0, TRIAL_MAX - TRIAL_USED);
-      el.style.borderLeftColor = left > 0 ? 'var(--accent)' : 'var(--line)';
-      el.innerHTML = '<div style="font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px;">Mon abonnement</div>'
-        + '<b>' + (left > 0 ? '🎁 Essai gratuit en cours' : '🔒 Essai gratuit terminé') + '</b>'
-        + '<div style="font-size:.8rem;color:var(--muted);margin-top:7px;">' + left + ' devis gratuit' + (left > 1 ? 's' : '') + ' restant' + (left > 1 ? 's' : '') + ' sur ' + TRIAL_MAX + '. Choisissez une formule pour continuer à profiter de toutes les fonctions professionnelles.</div>'
-        + '<button type="button" class="settings-btn accent" style="margin-top:12px;" onclick="ouvrirPaiement(\'gold\')">VOIR LES ABONNEMENTS</button>';
-    }
-  }
-
   function updateLicenceUI() {
-    renderSubscriptionCard();
     const note = document.getElementById('licenceTierNote');
     if (note) {
       const paid = getPaidTier();
@@ -4547,10 +4546,7 @@
   }
 
   async function devisPdfBlob() {
-    if (!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF) {
-      try { await ensurePdfLibraries(); } catch (e) { console.warn('Bibliothèques PDF indisponibles:', e); return null; }
-    }
-    if (typeof window.html2canvas !== 'function' || !window.jspdf || !window.jspdf.jsPDF) return null;
+    if (!window.html2canvas || !window.jspdf) return null;
     const host = document.createElement('div');
     host.className = 'pdfhost';
     host.style.cssText = 'position:absolute;left:0;top:0;z-index:-1;pointer-events:none;width:794px;background:#fff;padding:30px 34px;box-sizing:border-box;color:#111;font-family:Arial,Helvetica,sans-serif;';
@@ -4662,8 +4658,8 @@
       try { await _dl.save({ filename: nom, data: blob }); acpToast('Fichier enregistré ✓'); return true; }
       catch (e) {
         const c = e && e.code;
-        if (c === 'declined') { acpToast('Enregistrement annulé — téléchargement classique en cours'); return false; }
-        if (c === 'host_unavailable') { acpToast("Enregistrement intégré indisponible — téléchargement classique en cours"); return false; }
+        if (c === 'declined') { acpToast('Enregistrement annulé'); return true; }
+        if (c === 'host_unavailable') { acpToast("Ouvrez l'application dans votre navigateur pour enregistrer"); return true; }
       }
     }
     return false;
@@ -4755,7 +4751,7 @@
     return 'viewer';
   }
 
-  // Télécharge directement l'image PNG du devis -> dossier Téléchargements (visible dans la Galerie)
+  // Télécharge directement l'image PNG du devis
   async function telechargerImageDevis() {
     const key = buildPdfHtml();
     let blob = (_pdfCache.key === key && _pdfCache.blob) ? _pdfCache.blob : null;
@@ -4766,32 +4762,13 @@
       _pdfCache.blob = blob; _pdfCache.key = key; _pdfCache.url = URL.createObjectURL(blob);
     }
     fermerPartage();
-    const nom = devisNomImage();
-    // 1) Application native (Capacitor) : écriture directe dans Pictures -> Galerie
-    try {
-      const P = window.Capacitor && window.Capacitor.Plugins;
-      if (P && P.Filesystem) {
-        const b64 = await blobVersBase64(blob);
-        await P.Filesystem.writeFile({ path: 'Pictures/ALU CUT PRO/' + nom, data: b64, directory: 'EXTERNAL_STORAGE', recursive: true });
-        acpToast('✅ Image enregistrée dans la Galerie (ALU CUT PRO)');
-        return true;
-      }
-    } catch (e) { console.warn('Enregistrement Galerie natif:', e); }
-    // 2) Navigateur / PWA : téléchargement direct du PNG
-    try {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = nom; a.style.display = 'none';
-      document.body.appendChild(a); a.click();
-      setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 4000);
-      acpToast('✅ Image téléchargée — retrouvez-la dans la Galerie (album Téléchargements)');
-    } catch (e) {
-      console.error('Téléchargement image:', e);
-      ouvrirViewer();
-      acpToast("Appuyez longuement sur l'image pour l'enregistrer dans la Galerie.");
-      return false;
-    }
-    // 3) WebView sans gestionnaire de téléchargement : on affiche l'image pour l'enregistrer
+    if (await enregistrerFichier(blob, devisNomImage())) return true;
+    const url = _pdfCache.url || URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = devisNomImage();
+    document.body.appendChild(a); a.click(); a.remove();
+    acpToast("Téléchargement de l'image…");
+    // Dans une application Android (WebView) le téléchargement peut être bloqué : on affiche l'image pour l'enregistrer
     if (/;\s*wv\)/i.test(navigator.userAgent) || /\bwv\b/.test(navigator.userAgent)) {
       setTimeout(() => {
         if (!document.getElementById('devisViewer').classList.contains('open')) ouvrirViewer();
@@ -4819,62 +4796,75 @@
   function fermerViewer() { document.getElementById('devisViewer').classList.remove('open'); }
   function fermerPartage() { document.getElementById('shareOverlay').classList.remove('open'); }
 
-  // Choix WhatsApp / Facebook / E-mail quand le partage direct de l'image n'est pas disponible
-  function ouvrirChoixCanal(saved) {
-    const n = document.getElementById('canalNote');
-    if (n) n.textContent = saved
-      ? "✅ Image du devis enregistrée. Choisissez l'application, puis joignez l'image depuis votre galerie."
-      : "Appuyez d'abord sur « Voir l'image / l'enregistrer » (appui long sur l'image), puis choisissez l'application et joignez l'image.";
-    document.getElementById('canalOverlay').classList.add('open');
-  }
-  function fermerCanal() { document.getElementById('canalOverlay').classList.remove('open'); }
+  // ===== Envoi de l'image du devis : WhatsApp / Facebook / Instagram / E-mail =====
   async function obtenirImageDevis() {
     const key = buildPdfHtml();
     let blob = (_pdfCache.key === key && _pdfCache.blob) ? _pdfCache.blob : null;
     if (!blob) {
-      acpToast("Création du véritable fichier PNG du devis…");
+      acpToast("Création de l'image du devis…");
       blob = await devisImageBlob();
       if (!blob) return null;
-      _pdfCache.blob = blob;
-      _pdfCache.key = key;
-      _pdfCache.url = URL.createObjectURL(blob);
+      _pdfCache.blob = blob; _pdfCache.key = key; _pdfCache.url = URL.createObjectURL(blob);
     }
     return blob;
   }
-
-  async function partagerImageDevis() {
+  async function envoyerImageDevis() {
+    if (!window.exigerGold("Envoi du devis en image")) return;
+    if (navigator.onLine === false) { acpToast("Internet est nécessaire pour envoyer le devis"); return; }
     const blob = await obtenirImageDevis();
-    if (!blob) { acpToast("Le PNG du devis n'a pas pu être créé. Réessayez."); return false; }
+    if (!blob) { acpToast("L'image n'a pas pu être créée. Réessayez."); return; }
+    fermerPartage();
+    ouvrirChoixCanal(false);
+  }
+  async function voirEtTelecharger() {
+    if (!window.exigerGold('Voir et télécharger le devis')) return;
+    const blob = await obtenirImageDevis();
+    if (!blob) { acpToast("L'image n'a pas pu être créée. Réessayez."); return; }
+    fermerPartage();
+    ouvrirViewer();
+  }
+  function ouvrirChoixCanal(saved) {
+    const n = document.getElementById('canalNote');
+    if (n) n.textContent = saved
+      ? "✅ Image enregistrée dans votre galerie. Choisissez l'application, puis joignez l'image."
+      : "Choisissez où envoyer l'image :";
+    const im = document.getElementById('canalPreview');
+    if (im) { im.src = window._devisDataUrl || _pdfCache.url || ''; }
+    document.getElementById('canalOverlay').classList.add('open');
+  }
+  function fermerCanal() { document.getElementById('canalOverlay').classList.remove('open'); }
+  async function envoyerCanal(kind) {
+    if (!window.exigerGold("Envoi du devis en image")) return;
     const clientNom = ((document.getElementById('pdfClient') || {}).value || '').trim();
     const objet = 'Devis aluminium' + (clientNom ? ' — ' + clientNom : '');
-    const intro = 'Voici le devis aluminium' + (clientNom ? ' pour ' + clientNom : '') + '.';
-    const result = await partageNatifImage(blob, objet, intro);
-    if (result === true || result === 'cancelled') {
-      fermerPartage();
-      fermerCanal();
-      return result;
+    const intro = 'Devis aluminium' + (clientNom ? ' pour ' + clientNom : '') + ' — voir l\'image ci-jointe.';
+    const blob = await obtenirImageDevis();
+    if (!blob) { acpToast("L'image n'a pas pu être créée. Réessayez."); return; }
+    // 1) Partage natif avec l'image jointe (le téléphone ouvre l'application choisie)
+    const r = await partageNatifImage(blob, objet, intro);
+    if (r === 'cancelled') return;
+    if (r === true) { fermerCanal(); trialCompterEnvoi(); return; }
+    // 2) Repli : enregistrer l'image puis ouvrir l'application choisie
+    let saved = false;
+    try { saved = await enregistrerFichier(blob, devisNomImage()); } catch (e) {}
+    if (!saved) {
+      try {
+        const a = document.createElement('a'); a.href = _pdfCache.url || URL.createObjectURL(blob); a.download = devisNomImage();
+        document.body.appendChild(a); a.click(); a.remove(); saved = true;
+      } catch (e) {}
     }
-    // Si le navigateur Android ne sait pas partager les fichiers, on sauvegarde
-    // le PNG et on affiche le devis. On ne partage jamais index.html ni un lien HTML.
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = devisNomImage(); a.style.display = 'none';
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 15000);
-    fermerPartage(); fermerCanal();
-    ouvrirViewer();
-    acpToast("Image PNG enregistrée. Dans WhatsApp, joignez le fichier PNG depuis Téléchargements.");
-    return 'downloaded';
-  }
-
-  async function envoyerCanal(kind) {
-    // WhatsApp/Facebook/e-mail doivent recevoir le fichier image réel via la feuille
-    // de partage Android, et non ouvrir un partage de texte ou le fichier HTML.
-    await partagerImageDevis();
+    const enc = encodeURIComponent;
+    acpToast(saved ? "Image enregistrée — joignez-la dans l'application" : "Appuyez longuement sur l'image pour l'enregistrer");
+    fermerCanal();
+    if (kind === 'whatsapp') ouvrirLien('https://wa.me/?text=' + enc(intro), intro);
+    else if (kind === 'facebook') ouvrirLien('https://www.facebook.com/', intro);
+    else if (kind === 'instagram') ouvrirLien('https://www.instagram.com/', intro);
+    else if (kind === 'email') { location.href = 'mailto:?subject=' + enc(objet) + '&body=' + enc(intro + '\n(Joignez l\'image du devis enregistrée dans votre galerie.)'); }
+    trialCompterEnvoi();
   }
   function voirImageCanal() { fermerCanal(); ouvrirViewer(); }
 
-  // WhatsApp et impression PDF : réservés à l'offre Premium
+  // Fonctions réservées à l'offre Premium
   window.exigerPremium = function (fonction) {
     try { if (typeof hasTier === 'function' && !hasTier('premium')) {
       if (TRIAL_USED >= TRIAL_MAX && getPaidTier() === 'standard' && typeof ouvrirPaiement === 'function') { acpToast('🔒 Essai gratuit terminé — abonnez-vous pour continuer'); ouvrirPaiement('premium'); return false; }
@@ -4888,7 +4878,7 @@
   window.exigerGold = function (fonction) {
     try { if (typeof hasTier === 'function' && !hasTier('gold')) {
       if (TRIAL_USED >= TRIAL_MAX && getPaidTier() === 'standard' && typeof ouvrirPaiement === 'function') { acpToast('🔒 Essai gratuit terminé — abonnez-vous pour continuer'); ouvrirPaiement('gold'); return false; }
-      acpToast('🔒 ' + fonction + ' : réservé à l\'offre Gold (Paramètres → Abonnements)');
+      acpToast('🔒 ' + fonction + ' : passez à Gold pour envoyer vos devis à vos clients (Paramètres → Abonnements)');
       return false;
     } } catch (e) {}
     return true;
@@ -4909,15 +4899,15 @@
   async function partagerVia(kind) {
     const app = SHARE_MODE === 'app';
     const envoi = !app && (kind === 'systeme' || kind === 'image');
-    const bloque = !app && (((kind === 'systeme' || kind === 'image') && !hasTier('premium')) || (kind === 'pdf') || (navigator.onLine === false && kind !== 'sms'));
+    const bloque = !app && (((kind === 'systeme' || kind === 'image') && !hasTier('gold')) || (kind === 'pdf') || (navigator.onLine === false && kind !== 'sms'));
     await partagerViaOriginal(kind);
     if (envoi && !bloque) trialCompterEnvoi();
   }
 
   async function partagerViaOriginal(kind) {
     const app = SHARE_MODE === 'app';
-    if (!app && (kind === 'systeme' || kind === 'image') && !window.exigerPremium(kind === 'image' ? "Téléchargement de l'image du devis" : 'Envoi du devis en image')) return;
-    if (!app && kind === 'image') { await partagerImageDevis(); return; }
+    if (!app && (kind === 'systeme' || kind === 'image') && !window.exigerGold(kind === 'image' ? "Téléchargement de l'image du devis" : 'Envoi du devis en image')) return;
+    if (!app && kind === 'image') { await telechargerImageDevis(); return; }
     if (!app && (kind === 'pdf' || kind === 'imprimer') && !window.exigerGold('Devis en PDF')) return;
     const enc = encodeURIComponent;
     const web = APP_URL || (/^https?:/.test(location.href) ? location.href : '');
@@ -4925,7 +4915,12 @@
     const objet = app ? 'Alu Cut Pro' : 'Devis aluminium' + (((document.getElementById('pdfClient') || {}).value) ? ' — ' + document.getElementById('pdfClient').value : '');
     const clientNom = ((document.getElementById('pdfClient') || {}).value || '').trim();
     const intro = 'Devis aluminium' + (clientNom ? ' pour ' + clientNom : '') + ' — voir le devis ci-joint.';
-
+    if (false) {
+      const r = await envoyerPdf(objet, intro);
+      if (r === true || r === 'cancelled' || r === 'downloaded' || r === 'copied') { fermerPartage(); return; }
+      // Ne jamais basculer vers un partage WhatsApp texte si la création PNG a échoué.
+      if (r === false) { acpToast('Le devis n’a pas pu être converti en PNG. Réessayez.'); return; }
+    }
     if (kind === 'whatsapp') {
       // wa.me refuse les liens trop longs : on envoie un résumé court et on copie le devis complet
       const court = txt.length > 1500 ? txt.slice(0, 1500).replace(/\n[^\n]*$/, '') + '\n…' : txt;
@@ -4962,7 +4957,9 @@
       return;
     }
     else if (kind === 'systeme') {
-      await partagerImageDevis();
+      const r = await envoyerPdf(objet, intro);
+      if (r === false) acpToast('Le devis n’a pas pu être converti en image. Réessayez.');
+      else if (r === true || r === 'cancelled') fermerPartage();
       return;
     }
     if (kind !== 'copier' && kind !== 'pdf' && kind !== 'systeme') fermerPartage();
@@ -4978,6 +4975,7 @@
 
   function doorGlassPlateaux() {
     let a = 0;
+    try { porteVitresAuto().forEach(pv => { a += pv.w * pv.h * pv.qty; }); } catch (e) {}
     document.querySelectorAll('#vitrePorteRows .dim-row').forEach(r => {
       const w = parseFloat(r.querySelector('.vitre-porte-w')?.value), h = parseFloat(r.querySelector('.vitre-porte-h')?.value);
       const q = parseInt(r.querySelector('.vitre-porte-qty')?.value) || 1;
@@ -5007,7 +5005,7 @@
     const date = document.getElementById('pdfDate').value
       ? new Date(document.getElementById('pdfDate').value).toLocaleDateString('fr-FR') : '—';
     const objet = escHtml(document.getElementById('pdfObjet').value || '—');
-    const BAR_LEN = 585;
+    const BAR_LEN = FORM.barLen;
     let totalLargeur = 0, totalHauteur = 0;
     Array.from(dimRows.children).forEach(row => {
       const qty = parseInt(row.querySelector('.frame-qty')?.value) || 1;
@@ -5029,63 +5027,11 @@
       { name: 'Couvre joint',    barres: currentBarresMap['Couvre joint'] || 0 },
     ];
     const cadreCountPorte = currentBarresMap['CADRES_PORTE'] || 0;
-    const doorProfileDefs = [
-      {name:'Dormant', col:1, key:'dormantPorte_prix'},
-      {name:'Z-porte', col:2, key:'zPorte_prix'},
-      {name:'T-porte', col:3, key:'tPorte_prix'},
-      {name:'Traverse 75', col:4, key:'traverse75_prix'},
-      {name:'Paclose', col:5, key:'paclose_prix'},
-      {name:'Couvre joint', col:6, key:'couvreJointPorte_prix'}
-    ];
-    const doorProfileSums = doorProfileDefs.map(p => {
-      let dim=0;
-      Array.from(gridBodyPorte.children).forEach((tr,idx)=>{
-        const q=Math.max(1,parseInt(dimRowsPorte.children[idx]?.querySelector('.frame-qty-porte')?.value)||1);
-        dim += (parseFloat(getCell(tr,p.col)?.value)||0)*q;
-      });
-      return {...p,dim};
-    });
-    const doorPetitActif = cadreCountPorte > 0 && cadreCount === 0 && doorProfileSums.some(p=>p.dim>0 && calcBars(p.dim/585)<=0.5);
-    let doorPetitRows = '';
-    let doorPetitTotal = 0;
-    let doorPetitMarkup = '';
-    if (doorPetitActif) {
-      doorPetitRows += '<tr><td colspan="4" style="background:#f0f0f0;font-weight:700;padding:6px 8px;">Profils — Portes</td></tr>';
-      doorProfileSums.forEach(p=>{
-        if(p.dim<=0)return;
-        const unit=Number(prixState[p.key])||0;
-        const total=Math.round(unit*p.dim/585+500);
-        doorPetitTotal+=total;
-        doorPetitRows+='<tr><td style="padding:5px 8px;">'+p.name+'</td><td style="text-align:center;padding:5px 8px;">'+fmt(p.dim)+' mm</td><td style="text-align:right;padding:5px 8px;">'+fmt(unit)+'</td><td style="text-align:right;padding:5px 8px;font-weight:600;">'+fmt(total)+'</td></tr>';
-      });
-      const doorAccSection=SECTIONS_PRIX.find(x=>x.id==='prixPorteAccessoires');
-      if(doorAccSection){
-        doorPetitRows+='<tr><td colspan="4" style="background:#f0f0f0;font-weight:700;padding:6px 8px;">Accessoires et vitrages — Portes</td></tr>';
-        doorAccSection.items.forEach(item=>{
-          const qty=item.noQty?1:(item.autoKey?(currentBarresMap[item.autoKey]||0):(Number(prixState[item.key+'_qty'])||0));
-          const unit=Number(prixState[item.key+'_prix'])||0;
-          const total=qty*unit;
-          if(qty<=0 && total<=0)return;
-          doorPetitTotal+=total;
-          doorPetitRows+='<tr><td style="padding:5px 8px;">'+escHtml(item.name)+'</td><td style="text-align:center;padding:5px 8px;">'+fmt(qty)+'</td><td style="text-align:right;padding:5px 8px;">'+fmt(unit)+'</td><td style="text-align:right;padding:5px 8px;font-weight:600;">'+fmt(total)+'</td></tr>';
-        });
-      }
-      const doorTransport=Number(prixState['transport_prix'])||0;
-      if(doorTransport>0){doorPetitTotal+=doorTransport;doorPetitRows+='<tr><td style="padding:5px 8px;">Transport</td><td></td><td></td><td style="text-align:right;padding:5px 8px;font-weight:600;">'+fmt(doorTransport)+'</td></tr>';}
-      const doorMoBase=doorPetitTotal;
-      const doorMoPct=Number(prixState['mainOeuvre_percent'])||45;
-      const doorMo=prixState['mainOeuvre_manual']?(Number(prixState['mainOeuvre_prix'])||0):Math.round(doorMoBase*doorMoPct/100);
-      doorPetitTotal+=doorMo;
-      doorPetitRows+='<tr><td style="padding:5px 8px;">Main d’œuvre ('+doorMoPct+'%)</td><td></td><td></td><td style="text-align:right;padding:5px 8px;font-weight:600;">'+fmt(doorMo)+'</td></tr>';
-      doorPetitMarkup = '<h3 style="font-size:.85rem;text-transform:uppercase;border-bottom:1px solid #ccc;padding-bottom:4px;margin-top:16px;">Ajustement petit chantier — Portes</h3>'
-        + '<table style="width:100%;border-collapse:collapse;font-size:.78rem;margin-bottom:16px;"><thead><tr style="background:#1a1a1a;color:#fff;"><th style="text-align:left;padding:8px;">Désignation</th><th style="text-align:center;padding:8px;">Qté / longueur</th><th style="text-align:right;padding:8px;">Prix unit.</th><th style="text-align:right;padding:8px;">Total</th></tr></thead><tbody>'
-        + doorPetitRows + '</tbody><tfoot><tr style="background:#222;color:#fff;"><td colspan="3" style="text-align:right;padding:8px;font-weight:700;">TOTAL PETIT CHANTIER PORTES</td><td style="text-align:right;padding:8px;font-weight:700;color:#ff6b35;">'+fmt(doorPetitTotal)+' FCFA</td></tr></tfoot></table>';
-    }
     const SKIP_SECTIONS_PDF = {
       prixList: cadreCount === 0 || window._isPetitChantierActif,
       prixAccessoires: cadreCount === 0 || window._isPetitChantierActif,
-      prixPorte: cadreCountPorte === 0 || doorPetitActif,
-      prixPorteAccessoires: cadreCountPorte === 0 || doorPetitActif,
+      prixPorte: cadreCountPorte === 0,
+      prixPorteAccessoires: cadreCountPorte === 0,
     };
 
     let subtotalBefore = 0;
@@ -5146,7 +5092,6 @@
     if (autresSection && !SKIP_SECTIONS_PDF[autresSection.id]) {
       prixRows += '<tr><td colspan="4" style="background:#f0f0f0;font-weight:700;padding:6px 8px;">Autres</td></tr>';
       autresSection.items.forEach(item => {
-        if (doorPetitActif) return;
         const prix = item.autoPercent ? mainOeuvreVal : (prixState[item.key + '_prix'] || 0);
         const qty = '';
         const st = item.autoPercent ? mainOeuvreVal : prix;
@@ -5227,27 +5172,31 @@
       petitRows += `<tr><td style="padding:5px 8px;">Main d'œuvre (${pMo}%)</td><td></td><td></td><td style="text-align:right;padding:5px 8px;font-weight:600;">${fmt(moV)}</td></tr>`;
     }
 
-    const doorDetailNode = document.getElementById('detailPorte');
-    const doorDetailHtml = cadreCountPorte > 0 && doorDetailNode && doorDetailNode.innerHTML.trim()
-      ? '<h3 style="font-size:.85rem;text-transform:uppercase;border-bottom:1px solid #ccc;padding-bottom:4px;margin-top:16px;">Dimensions et détails des portes</h3>' + doorDetailNode.innerHTML
-      : '';
-
     const watermark = (typeof hasTier === 'function' && !hasTier('gold'))
-      ? '<div style="text-align:center;color:#ccc;font-size:0.7rem;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:4px;">Généré avec ALU CUT PRO — Version Standard</div>'
+      ? '<div style="text-align:center;color:#ccc;font-size:0.7rem;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:4px;">Devis généré avec ALU CUT PRO — version gratuite</div>'
       : '';
 
+    let entete = '';
+    try {
+      if (hasTier('premium') && window.ENT && (ENT.logo || ENT.nom || ENT.tel)) {
+        entete = '<div style="text-align:center;margin-bottom:10px;">'
+          + (ENT.logo ? '<img src="' + ENT.logo + '" alt="" style="max-height:70px;max-width:60%;object-fit:contain;display:block;margin:0 auto 4px;">' : '')
+          + (ENT.nom ? '<div style="font-weight:700;font-size:.95rem;">' + escHtml(ENT.nom) + '</div>' : '')
+          + (ENT.tel ? '<div style="font-size:.8rem;color:#333;">Tél : ' + escHtml(ENT.tel) + '</div>' : '')
+          + '</div>';
+      }
+    } catch (e) {}
     return `<div style="font-family:sans-serif;color:#111;max-width:700px;margin:0 auto;">
+      ${entete}
       ${watermark}
-      <h2 style="text-align:center;font-size:1rem;text-transform:uppercase;border-bottom:2px solid #ff6b35;padding-bottom:6px;">DEVIS — ${cadreCount > 0 && cadreCountPorte > 0 ? "FENÊTRES ET PORTES ALUMINIUM" : cadreCountPorte > 0 ? "PORTES EN ALUMINIUM" : "FENÊTRES COULISSANTES"}</h2>
+      <h2 style="text-align:center;font-size:1rem;text-transform:uppercase;border-bottom:2px solid #ff6b35;padding-bottom:6px;">DEVIS — FENÊTRES COULISSANTES</h2>
       <div style="display:flex;justify-content:space-between;font-size:0.75rem;margin:10px 0 4px;"><span><b>Client :</b> ${client}</span><span><b>Date :</b> ${date}</span></div>
       <div style="font-size:0.75rem;margin-bottom:14px;"><b>Objet :</b> ${objet}</div>
-      ${doorDetailHtml}
       <table style="width:100%;border-collapse:collapse;font-size:0.78rem;margin-bottom:16px;">
         <thead><tr style="background:#1a1a1a;color:#ffffff;"><th style="text-align:left;padding:8px;">Désignation</th><th style="text-align:center;padding:8px;">Qté</th><th style="text-align:right;padding:8px;">Prix unit.</th><th style="text-align:right;padding:8px;">Total</th></tr></thead>
         <tbody>${prixRows}</tbody>
         <tfoot><tr style="background:#222;color:#fff;"><td colspan="3" style="text-align:right;padding:8px;font-weight:700;">TOTAL GÉNÉRAL</td><td style="text-align:right;padding:8px;font-weight:700;color:#ff6b35;">${grandTotal.toLocaleString('fr-FR')} FCFA</td></tr></tfoot>
       </table>
-      ${doorPetitMarkup}
       ${isPetit ? `
       <h3 style="font-size:0.85rem;text-transform:uppercase;border-bottom:1px solid #ccc;padding-bottom:4px;margin-top:16px;">Ajustement petit chantier</h3>
       <table style="width:100%;border-collapse:collapse;font-size:0.78rem;margin-bottom:16px;">
@@ -5258,80 +5207,16 @@
     </div>`;
   }
 
-  async function ensurePdfLibraries() {
-    const loadScript = src => new Promise((resolve, reject) => {
-      const existing = Array.from(document.scripts).find(x => x.src === src);
-      if ((src.includes('html2canvas') && typeof window.html2canvas === 'function') ||
-          (src.includes('jspdf') && window.jspdf && window.jspdf.jsPDF)) return resolve();
-      const script = existing || document.createElement('script');
-      script.src = src; script.async = true;
-      script.onload = () => resolve();
-      script.onerror = () => reject(new Error('Bibliothèque PDF indisponible'));
-      if (!existing) document.head.appendChild(script);
-    });
-    if (typeof window.html2canvas !== 'function') await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
-    if (!window.jspdf || !window.jspdf.jsPDF) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
-    return typeof window.html2canvas === 'function' && !!(window.jspdf && window.jspdf.jsPDF);
-  }
-
-  async function genererPDF() {
-    if (typeof window.exigerGold === 'function' && !window.exigerGold('Impression PDF')) return;
+  function genererPDF() {
+    if (!window.exigerGold('Impression PDF')) return;
     const content = buildPdfHtml();
     const preview = document.getElementById('pdfPreview');
     if (preview) preview.innerHTML = content;
-    const button = document.querySelector('#tab-pdf [onclick="genererPDF()"]');
-    const oldText = button ? button.textContent : '';
-    if (button) { button.disabled = true; button.textContent = '⏳ Préparation du PDF…'; }
-    let printWin = null;
-    if (typeof window.html2canvas !== 'function' || !window.jspdf) {
-      try { printWin = window.open('', '_blank'); } catch (e) {}
-    }
-    try {
-      let librariesReady = typeof window.html2canvas === 'function' && !!(window.jspdf && window.jspdf.jsPDF);
-      if (!librariesReady) {
-        try { librariesReady = await ensurePdfLibraries(); }
-        catch (loadErr) { console.warn('Chargement des bibliothèques PDF:', loadErr); }
-      }
-      if (librariesReady && typeof devisPdfBlob === 'function') {
-        const blob = await devisPdfBlob();
-        if (blob && blob.size > 0) {
-          if (printWin && !printWin.closed) printWin.close();
-          const saved = typeof enregistrerFichier === 'function' ? await enregistrerFichier(blob, devisNomFichier()) : false;
-          if (saved) { acpToast('PDF enregistré ✓'); return; }
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url; a.download = devisNomFichier(); a.style.display = 'none';
-          document.body.appendChild(a); a.click(); a.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 30000);
-          acpToast('Téléchargement du PDF lancé ✓'); return;
-        }
-      }
-      if (!printWin || printWin.closed) {
-        try { printWin = window.open('', '_blank'); } catch (e) {}
-      }
-      if (!printWin || printWin.closed) {
-        acpToast('Le navigateur bloque la fenêtre PDF. Autorisez les fenêtres contextuelles puis réessayez.');
-        return;
-      }
-      printWin.document.open();
-      printWin.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Devis ALU CUT PRO</title><style>body{margin:20px;font-family:Arial,sans-serif;}@media print{body{margin:10mm;}}</style></head><body>' + content + '</body></html>');
-      printWin.document.close();
-      setTimeout(() => { try { printWin.focus(); printWin.print(); } catch (e) {} }, 500);
-    } catch (err) {
-      console.error('Génération PDF:', err);
-      if (printWin && !printWin.closed) {
-        try {
-          printWin.document.open();
-          printWin.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Devis ALU CUT PRO</title></head><body>' + content + '</body></html>');
-          printWin.document.close();
-          setTimeout(() => printWin.print(), 500);
-        } catch (printErr) { acpToast('Erreur PDF. Réessayez depuis Chrome.'); }
-      } else acpToast('Erreur PDF : vérifiez la connexion puis réessayez.');
-    } finally {
-      if (button) { button.disabled = false; button.textContent = oldText; }
-    }
+    const win = window.open('', '_blank');
+    if (!win) { alert('Autorisez les popups pour générer le PDF'); return; }
+    win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Devis</title><style>body{margin:20px;font-family:sans-serif;}@media print{body{margin:10mm;}}</style></head><body>' + content + '<scr' + 'ipt>window.onload=function(){window.print();}<\/scr' + 'ipt></body></html>');
+    win.document.close();
   }
-  window.genererPDF = genererPDF;
 </script>
 </body>
 </html>
