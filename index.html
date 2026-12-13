@@ -1330,7 +1330,7 @@
     </div>
 
     <div class="panel">
-      <div class="panel-title">Vitres de porte en métal</div>
+      <div class="panel-title">Vitres des portes en aluminium</div>
       <div id="vitrePorteRows"></div>
     </div>
   </div>
@@ -2818,6 +2818,7 @@
     const ded = (carreauxEl && carreauxEl.value === 'avec') ? 6 : 11;
     const type = battantEl ? battantEl.value : 'double';
     const f = n => String(roundHalf(n)).replace('.', ',');
+    const battantLabel = type === 'int' ? 'Battant simple — ouverture intérieure' : type === 'ext' ? 'Battant simple — ouverture extérieure' : 'Double battant';
     const th = 'text-align:left;padding:8px 10px;font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;font-weight:700;color:var(--accent);border-bottom:1px solid var(--line);';
     const td = 'padding:8px 10px;border-bottom:1px solid var(--line);';
     let html = '';
@@ -2835,7 +2836,7 @@
           ['T-porte', zU, 1],
           ['Traverse 75', lb - 24, 2],
           ['Parclose hauteur', zU, 4], ['Parclose largeur', lb - 24, 1],
-          ['Vitre hauteur', (H - 11.5 - 4) / 2, 2 * nb], ['Vitre largeur', L - 23, 2 * nb],
+          ['Vitre hauteur', (H - 11.5 - 4) / 2, 2], ['Vitre largeur', L - 23, 2],
           ['Couvre joint hauteur', H + 10, 2], ['Couvre joint largeur', L + 10, 1]
         ];
       } else {
@@ -2854,10 +2855,10 @@
           ['Couvre joint hauteur', H + 10, 2], ['Couvre joint largeur', L + 10, 1]
         );
       }
-      html += '<div style="margin-bottom:16px;"><div class="kerf-note" style="margin-bottom:6px;"><b>Porte ' + (idx + 1) + '</b> — L ' + f(L) + ' × H ' + f(H) + (nb > 1 ? ' (× ' + nb + ' portes)' : '') + '</div>'
+      html += '<div style="margin-bottom:16px;"><div class="kerf-note" style="margin-bottom:6px;"><b>Porte ' + (idx + 1) + '</b> — ' + battantLabel + ' — L ' + f(L) + ' × H ' + f(H) + (nb > 1 ? ' (× ' + nb + ' portes)' : '') + '</div>'
         + '<div style="border:1px solid var(--line);border-radius:10px;overflow:hidden;"><table style="width:100%;border-collapse:collapse;font-size:.85rem;">'
         + '<thead><tr><th style="' + th + '">Pièces</th><th style="' + th + 'text-align:right;">Dimensions (cm)</th><th style="' + th + 'text-align:right;">Quantité</th></tr></thead><tbody>'
-        + lignes.map(l => '<tr><td style="' + td + '">' + l[0] + '</td><td style="' + td + 'text-align:right;font-weight:600;">' + f(l[1]) + '</td><td style="' + td + 'text-align:right;font-weight:600;">' + (l[2] ? l[2] + (l[2] > 1 ? ' pièces' : ' pièce') : '—') + '</td></tr>').join('')
+        + lignes.map(l => { const q = l[2] ? l[2] * nb : 0; return '<tr><td style="' + td + '">' + l[0] + '</td><td style="' + td + 'text-align:right;font-weight:600;">' + f(l[1]) + '</td><td style="' + td + 'text-align:right;font-weight:600;">' + (q ? q + (q > 1 ? ' pièces' : ' pièce') : '—') + '</td></tr>'; }).join('')
         + '</tbody></table></div></div>';
     });
     box.innerHTML = html || '<div class="kerf-note">Entrez la largeur et la hauteur d\'une porte pour voir le détail.</div>';
@@ -5248,6 +5249,22 @@
     </div>`;
   }
 
+  async function ensurePdfLibraries() {
+    const loadScript = src => new Promise((resolve, reject) => {
+      const existing = Array.from(document.scripts).find(x => x.src === src);
+      if ((src.includes('html2canvas') && typeof window.html2canvas === 'function') ||
+          (src.includes('jspdf') && window.jspdf && window.jspdf.jsPDF)) return resolve();
+      const script = existing || document.createElement('script');
+      script.src = src; script.async = true;
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error('Bibliothèque PDF indisponible'));
+      if (!existing) document.head.appendChild(script);
+    });
+    if (typeof window.html2canvas !== 'function') await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+    if (!window.jspdf || !window.jspdf.jsPDF) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    return typeof window.html2canvas === 'function' && !!(window.jspdf && window.jspdf.jsPDF);
+  }
+
   async function genererPDF() {
     if (typeof window.exigerGold === 'function' && !window.exigerGold('Impression PDF')) return;
     const content = buildPdfHtml();
@@ -5256,29 +5273,51 @@
     const button = document.querySelector('#tab-pdf [onclick="genererPDF()"]');
     const oldText = button ? button.textContent : '';
     if (button) { button.disabled = true; button.textContent = '⏳ Préparation du PDF…'; }
+    let printWin = null;
+    if (typeof window.html2canvas !== 'function' || !window.jspdf) {
+      try { printWin = window.open('', '_blank'); } catch (e) {}
+    }
     try {
-      if (typeof devisPdfBlob === 'function' && window.html2canvas && window.jspdf) {
+      let librariesReady = typeof window.html2canvas === 'function' && !!(window.jspdf && window.jspdf.jsPDF);
+      if (!librariesReady) {
+        try { librariesReady = await ensurePdfLibraries(); }
+        catch (loadErr) { console.warn('Chargement des bibliothèques PDF:', loadErr); }
+      }
+      if (librariesReady && typeof devisPdfBlob === 'function') {
         const blob = await devisPdfBlob();
-        if (blob && blob.size) {
-          if (typeof enregistrerFichier === 'function' && await enregistrerFichier(blob, devisNomFichier())) {
-            acpToast('PDF enregistré ✓'); return;
-          }
+        if (blob && blob.size > 0) {
+          if (printWin && !printWin.closed) printWin.close();
+          const saved = typeof enregistrerFichier === 'function' ? await enregistrerFichier(blob, devisNomFichier()) : false;
+          if (saved) { acpToast('PDF enregistré ✓'); return; }
           const url = URL.createObjectURL(blob);
-          const a = document.createElement('a'); a.href = url; a.download = devisNomFichier();
+          const a = document.createElement('a');
+          a.href = url; a.download = devisNomFichier(); a.style.display = 'none';
           document.body.appendChild(a); a.click(); a.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 20000);
+          setTimeout(() => URL.revokeObjectURL(url), 30000);
           acpToast('Téléchargement du PDF lancé ✓'); return;
         }
       }
-      const win = window.open('', '_blank');
-      if (!win) { acpToast('Autorisez les fenêtres contextuelles ou ouvrez ALU CUT PRO dans Chrome.'); return; }
-      win.document.open();
-      win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Devis ALU CUT PRO</title><style>body{margin:20px;font-family:Arial,sans-serif;}@media print{body{margin:10mm;}}</style></head><body>' + content + '</body></html>');
-      win.document.close();
-      setTimeout(() => { try { win.focus(); win.print(); } catch (e) {} }, 500);
+      if (!printWin || printWin.closed) {
+        try { printWin = window.open('', '_blank'); } catch (e) {}
+      }
+      if (!printWin || printWin.closed) {
+        acpToast('Le navigateur bloque la fenêtre PDF. Autorisez les fenêtres contextuelles puis réessayez.');
+        return;
+      }
+      printWin.document.open();
+      printWin.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Devis ALU CUT PRO</title><style>body{margin:20px;font-family:Arial,sans-serif;}@media print{body{margin:10mm;}}</style></head><body>' + content + '</body></html>');
+      printWin.document.close();
+      setTimeout(() => { try { printWin.focus(); printWin.print(); } catch (e) {} }, 500);
     } catch (err) {
       console.error('Génération PDF:', err);
-      acpToast('Erreur PDF : vérifiez la connexion puis réessayez.');
+      if (printWin && !printWin.closed) {
+        try {
+          printWin.document.open();
+          printWin.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Devis ALU CUT PRO</title></head><body>' + content + '</body></html>');
+          printWin.document.close();
+          setTimeout(() => printWin.print(), 500);
+        } catch (printErr) { acpToast('Erreur PDF. Réessayez depuis Chrome.'); }
+      } else acpToast('Erreur PDF : vérifiez la connexion puis réessayez.');
     } finally {
       if (button) { button.disabled = false; button.textContent = oldText; }
     }
