@@ -4996,6 +4996,22 @@
     }
   }
 
+  // Extrait une palette cohérente à partir du logo téléversé.
+  function getLogoPdfTheme(){
+    const fallback={accent:'#b58b42',dark:'#25211a',soft:'#f7f2e8',line:'#e8dfcd'};
+    try{
+      if(!window.ENT||!ENT.logo)return fallback;
+      const img=new Image();img.src=ENT.logo;if(!img.complete||!img.naturalWidth)return fallback;
+      const c=document.createElement('canvas');c.width=36;c.height=36;
+      const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,36,36);
+      const d=x.getImageData(0,0,36,36).data,bins=Object.create(null);
+      for(let i=0;i<d.length;i+=4){const a=d[i+3]/255;if(a<.35)continue;const r=d[i],g=d[i+1],b=d[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=mx?(mx-mn)/mx:0;if(mx>246||mx<35||sat<.2)continue;const k=[r,g,b].map(v=>Math.min(255,Math.round(v/24)*24)).join(',');bins[k]=(bins[k]||0)+sat*a;}
+      const best=Object.keys(bins).sort((a,b)=>bins[b]-bins[a])[0];if(!best)return fallback;
+      const rgb=best.split(',').map(Number),hex=v=>Math.max(0,Math.min(255,v)).toString(16).padStart(2,'0');
+      return{accent:'#'+rgb.map(hex).join(''),dark:'#'+rgb.map(v=>hex(Math.round(v*.48))).join(''),soft:'#'+rgb.map(v=>hex(Math.round(248-(248-v)*.13))).join(''),line:'#'+rgb.map(v=>hex(Math.round(226+(v-226)*.2))).join('')};
+    }catch(e){return fallback;}
+  }
+
   function buildPdfHtml() {
     const prixState = window._prixState || {};
     const SECTIONS_PRIX = window._SECTIONS_PRIX || [];
@@ -5176,43 +5192,41 @@
       ? '<div style="text-align:center;color:#ccc;font-size:0.7rem;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:4px;">Devis généré avec ALU CUT PRO — version gratuite</div>'
       : '';
 
-    let entete = '';
-    try {
-      if (hasTier('premium') && window.ENT && (ENT.logo || ENT.nom || ENT.tel)) {
-        entete = '<div style="text-align:center;margin-bottom:10px;">'
-          + (ENT.logo ? '<img src="' + ENT.logo + '" alt="" style="max-height:70px;max-width:60%;object-fit:contain;display:block;margin:0 auto 4px;">' : '')
-          + (ENT.nom ? '<div style="font-weight:700;font-size:.95rem;">' + escHtml(ENT.nom) + '</div>' : '')
-          + (ENT.tel ? '<div style="font-size:.8rem;color:#333;">Tél : ' + escHtml(ENT.tel) + '</div>' : '')
-          + '</div>';
-      }
-    } catch (e) {}
-    return `<div class="acp-quote">
+    const quoteTheme=getLogoPdfTheme();
+    const quoteVars='--brand-accent:'+quoteTheme.accent+';--brand-dark:'+quoteTheme.dark+';--brand-soft:'+quoteTheme.soft+';--brand-line:'+quoteTheme.line+';';
+    let entete='',structureName='ALU CUT PRO';
+    try{if(hasTier('premium')&&window.ENT){structureName=ENT.nom||'ALU CUT PRO';if(ENT.logo||ENT.nom||ENT.tel){entete='<div class="business-identity">'+(ENT.logo?'<div class="business-logo-wrap"><img class="business-logo" src="'+ENT.logo+'" alt="Logo de '+escHtml(structureName)+'"></div>':'')+'<div class="business-name">'+escHtml(structureName)+'</div>'+(ENT.tel?'<div class="business-phone">Tél : '+escHtml(ENT.tel)+'</div>':'')+'</div>';}}}catch(e){}
+    return `<div class="acp-quote" style="${quoteVars}">
       <style>
-      .acp-quote{font-family:Arial,Helvetica,sans-serif;color:#202020;max-width:760px;margin:0 auto;background:#fff;border:1px solid #e8dfcd;box-shadow:0 5px 24px rgba(30,24,12,.08);padding:30px 34px;box-sizing:border-box}
-      .acp-quote *{box-sizing:border-box}.acp-quote .goldline{height:6px;background:linear-gradient(90deg,#8b6727,#d8b66b,#f0dfb6,#a47a32);margin:-30px -34px 24px}
-      .acp-quote .brand{display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid #e8dfcd;padding-bottom:17px;margin-bottom:20px}
-      .acp-quote .brandname{font-size:21px;font-weight:800;letter-spacing:1.6px;color:#171717}.acp-quote .brandname span{color:#ad8438}
-      .acp-quote .kicker{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#9a793d;font-weight:700;margin-bottom:6px}
-      .acp-quote .doctitle{font-size:22px;line-height:1.15;letter-spacing:1px;font-weight:800;color:#171717;margin:0;text-align:right}
-      .acp-quote .subtitle{font-size:9px;color:#8a8274;text-align:right;margin-top:5px}
+      .acp-quote{font-family:Arial,Helvetica,sans-serif;color:#252525;max-width:760px;margin:0 auto;background:#fff;border:1px solid var(--brand-line);box-shadow:0 5px 24px rgba(30,24,12,.08);padding:30px 34px;box-sizing:border-box}
+      .acp-quote *{box-sizing:border-box}.acp-quote .goldline{height:6px;background:linear-gradient(90deg,var(--brand-dark),var(--brand-accent),var(--brand-soft),var(--brand-accent));margin:-30px -34px 24px}
+      .acp-quote .brand{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(150px,.8fr);align-items:center;gap:20px;border-bottom:2px solid var(--brand-line);padding-bottom:17px;margin-bottom:20px}
+      .acp-quote .brandname{font-size:21px;font-weight:800;letter-spacing:1.2px;color:var(--brand-dark)}.acp-quote .brandname span{color:var(--brand-accent)}
+      .acp-quote .doctitle{font-size:22px;line-height:1.15;letter-spacing:1px;font-weight:800;color:var(--brand-dark);margin:0;text-align:right}
+      .acp-quote .subtitle{font-size:9px;color:#777;text-align:right;margin-top:5px}
+      .acp-quote .business-identity{display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;padding:4px 8px;min-width:0}
+      .acp-quote .business-logo-wrap{width:100%;display:flex;align-items:center;justify-content:center;min-height:54px}
+      .acp-quote .business-logo{display:block;width:auto;height:auto;max-width:min(100%,190px);max-height:88px;object-fit:contain}
+      .acp-quote .business-name{width:100%;font-size:clamp(14px,2.4vw,20px);font-weight:800;line-height:1.18;letter-spacing:.35px;color:var(--brand-dark);overflow-wrap:anywhere;text-align:center}
+      .acp-quote .business-phone{font-size:10px;color:#555;overflow-wrap:anywhere}
       .acp-quote .meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
-      .acp-quote .meta>div{background:#faf8f3;border:1px solid #eee6d7;border-left:3px solid #b58b42;padding:10px 12px;font-size:11px}
-      .acp-quote .meta b,.acp-quote .object b{color:#8e6a2e}
-      .acp-quote .object{background:#fffdf8;border:1px solid #eee6d7;padding:10px 12px;margin:0 0 18px;font-size:11px}
+      .acp-quote .meta>div{background:var(--brand-soft);border:1px solid var(--brand-line);border-left:3px solid var(--brand-accent);padding:10px 12px;font-size:11px}
+      .acp-quote .meta b,.acp-quote .object b{color:var(--brand-dark)}
+      .acp-quote .object{background:var(--brand-soft);border:1px solid var(--brand-line);border-left:3px solid var(--brand-accent);padding:10px 12px;margin:0 0 18px;font-size:11px}
       .acp-quote table{width:100%;border-collapse:collapse;font-size:10.5px;margin:0 0 18px}
-      .acp-quote thead th{background:#191919!important;color:#e4c47f!important;text-transform:uppercase;letter-spacing:.6px;font-size:9px;padding:11px 9px!important;border:1px solid #292929;text-align:left}
+      .acp-quote thead th{background:var(--brand-dark)!important;color:#fff!important;text-transform:uppercase;letter-spacing:.6px;font-size:9px;padding:11px 9px!important;border:1px solid var(--brand-dark);text-align:left}
       .acp-quote thead th:not(:first-child){text-align:right}.acp-quote thead th:nth-child(2){text-align:center}
-      .acp-quote tbody td{padding:8px 9px!important;border-bottom:1px solid #eee9df;vertical-align:top}
-      .acp-quote tbody tr:nth-child(even){background:#fcfbf8}.acp-quote tbody td[style*="background"]{background:#f4efe4!important;color:#785b28;font-weight:700;border-color:#e6d9bf}
-      .acp-quote tfoot td{background:#191919!important;color:#fff!important;padding:13px 10px!important;border:0}
-      .acp-quote tfoot td:last-child{color:#e4c47f!important;font-size:13px}
-      .acp-quote .foot{display:flex;justify-content:space-between;gap:16px;border-top:1px solid #e8dfcd;padding-top:12px;margin-top:20px;color:#8a8274;font-size:9px}
-      .acp-quote .foot strong,.acp-quote h3{color:#8e6a2e}
-      @media(max-width:520px){.acp-quote{padding:20px 14px}.acp-quote .goldline{margin:-20px -14px 18px}.acp-quote .brand{align-items:flex-start;flex-direction:column}.acp-quote .doctitle,.acp-quote .subtitle{text-align:left}.acp-quote table{font-size:9px}.acp-quote tbody td{padding:6px 5px!important}}
+      .acp-quote tbody td{padding:8px 9px!important;border-bottom:1px solid var(--brand-line);vertical-align:top}
+      .acp-quote tbody tr:nth-child(even){background:#fcfbf8}.acp-quote tbody td[style*="background"]{background:var(--brand-soft)!important;color:var(--brand-dark);font-weight:700;border-color:var(--brand-line)}
+      .acp-quote tfoot td{background:var(--brand-dark)!important;color:#fff!important;padding:13px 10px!important;border:0}
+      .acp-quote tfoot td:last-child{color:#fff!important;font-size:13px;border-left:3px solid var(--brand-accent)}
+      .acp-quote .foot{display:flex;justify-content:space-between;gap:16px;border-top:1px solid var(--brand-line);padding-top:12px;margin-top:20px;color:#777;font-size:9px}
+      .acp-quote .foot strong,.acp-quote h3{color:var(--brand-accent)}
+      @media(max-width:520px){.acp-quote{padding:20px 14px}.acp-quote .goldline{margin:-20px -14px 18px}.acp-quote .brand{grid-template-columns:1fr;gap:12px}.acp-quote .business-logo{max-height:76px}.acp-quote .doctitle,.acp-quote .subtitle{text-align:center}.acp-quote table{font-size:9px}.acp-quote tbody td{padding:6px 5px!important}}
       @media print{.acp-quote{max-width:none;border:0;box-shadow:none;padding:0}.acp-quote .goldline{margin:0 0 18px}tr{break-inside:avoid;page-break-inside:avoid}}
       </style>
       <div class="goldline"></div>
-      <div class="brand"><div><div class="kicker">Votre partenaire aluminium &amp; vitrerie</div><div class="brandname">ALU CUT <span>PRO</span></div>${entete}</div><div><h2 class="doctitle">DEVIS PROFESSIONNEL</h2><div class="subtitle">FENÊTRES · PORTES · VITRAGES</div></div></div>
+      <div class="brand"><div>${entete || '<div class="business-identity"><div class="brandname">ALU CUT <span>PRO</span></div></div>'}</div><div><h2 class="doctitle">DEVIS PROFESSIONNEL</h2><div class="subtitle">FENÊTRES · PORTES · VITRAGES</div></div></div>
       ${watermark}
       <div class="meta"><div><b>CLIENT</b><br>${client}</div><div><b>DATE DU DEVIS</b><br>${date}</div></div>
       <div class="object"><b>OBJET :</b> ${objet}</div>
