@@ -5273,8 +5273,9 @@
       const win = window.open('', '_blank');
       if (!win) { acpToast('Autorisez les fenêtres contextuelles ou ouvrez ALU CUT PRO dans Chrome.'); return; }
       win.document.open();
-      win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Devis ALU CUT PRO</title><style>body{margin:20px;font-family:Arial,sans-serif;}@media print{body{margin:10mm;}}</style></head><body>' + content + '<scr' + 'ipt>window.onload=function(){setTimeout(function(){window.print();},300)};<\\/scr' + 'ipt></body></html>');
+      win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Devis ALU CUT PRO</title><style>body{margin:20px;font-family:Arial,sans-serif;}@media print{body{margin:10mm;}}</style></head><body>' + content + '</body></html>');
       win.document.close();
+      setTimeout(() => { try { win.focus(); win.print(); } catch (e) {} }, 500);
     } catch (err) {
       console.error('Génération PDF:', err);
       acpToast('Erreur PDF : vérifiez la connexion puis réessayez.');
