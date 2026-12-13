@@ -1831,7 +1831,7 @@
       }
     });
     const totalPieces = piecesFen + piecesPorte;
-    const totalM2 = totalMm2 / 1000000;
+    const totalM2 = totalMm2 / 10000;
     const plateauSurface = window._plateauSurface || 36000;
     const plateaux = totalMm2 > 0 ? calcBarsVitre(totalMm2 / plateauSurface) : 0;
     document.getElementById('totalVitreRaw').textContent = fmt(totalMm2);
