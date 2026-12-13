@@ -5186,24 +5186,42 @@
           + '</div>';
       }
     } catch (e) {}
-    return `<div style="font-family:sans-serif;color:#111;max-width:700px;margin:0 auto;">
-      ${entete}
+    return `<div class="acp-quote">
+      <style>
+      .acp-quote{font-family:Arial,Helvetica,sans-serif;color:#202020;max-width:760px;margin:0 auto;background:#fff;border:1px solid #e8dfcd;box-shadow:0 5px 24px rgba(30,24,12,.08);padding:30px 34px;box-sizing:border-box}
+      .acp-quote *{box-sizing:border-box}.acp-quote .goldline{height:6px;background:linear-gradient(90deg,#8b6727,#d8b66b,#f0dfb6,#a47a32);margin:-30px -34px 24px}
+      .acp-quote .brand{display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid #e8dfcd;padding-bottom:17px;margin-bottom:20px}
+      .acp-quote .brandname{font-size:21px;font-weight:800;letter-spacing:1.6px;color:#171717}.acp-quote .brandname span{color:#ad8438}
+      .acp-quote .kicker{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#9a793d;font-weight:700;margin-bottom:6px}
+      .acp-quote .doctitle{font-size:22px;line-height:1.15;letter-spacing:1px;font-weight:800;color:#171717;margin:0;text-align:right}
+      .acp-quote .subtitle{font-size:9px;color:#8a8274;text-align:right;margin-top:5px}
+      .acp-quote .meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
+      .acp-quote .meta>div{background:#faf8f3;border:1px solid #eee6d7;border-left:3px solid #b58b42;padding:10px 12px;font-size:11px}
+      .acp-quote .meta b,.acp-quote .object b{color:#8e6a2e}
+      .acp-quote .object{background:#fffdf8;border:1px solid #eee6d7;padding:10px 12px;margin:0 0 18px;font-size:11px}
+      .acp-quote table{width:100%;border-collapse:collapse;font-size:10.5px;margin:0 0 18px}
+      .acp-quote thead th{background:#191919!important;color:#e4c47f!important;text-transform:uppercase;letter-spacing:.6px;font-size:9px;padding:11px 9px!important;border:1px solid #292929;text-align:left}
+      .acp-quote thead th:not(:first-child){text-align:right}.acp-quote thead th:nth-child(2){text-align:center}
+      .acp-quote tbody td{padding:8px 9px!important;border-bottom:1px solid #eee9df;vertical-align:top}
+      .acp-quote tbody tr:nth-child(even){background:#fcfbf8}.acp-quote tbody td[style*="background"]{background:#f4efe4!important;color:#785b28;font-weight:700;border-color:#e6d9bf}
+      .acp-quote tfoot td{background:#191919!important;color:#fff!important;padding:13px 10px!important;border:0}
+      .acp-quote tfoot td:last-child{color:#e4c47f!important;font-size:13px}
+      .acp-quote .foot{display:flex;justify-content:space-between;gap:16px;border-top:1px solid #e8dfcd;padding-top:12px;margin-top:20px;color:#8a8274;font-size:9px}
+      .acp-quote .foot strong,.acp-quote h3{color:#8e6a2e}
+      @media(max-width:520px){.acp-quote{padding:20px 14px}.acp-quote .goldline{margin:-20px -14px 18px}.acp-quote .brand{align-items:flex-start;flex-direction:column}.acp-quote .doctitle,.acp-quote .subtitle{text-align:left}.acp-quote table{font-size:9px}.acp-quote tbody td{padding:6px 5px!important}}
+      @media print{.acp-quote{max-width:none;border:0;box-shadow:none;padding:0}.acp-quote .goldline{margin:0 0 18px}tr{break-inside:avoid;page-break-inside:avoid}}
+      </style>
+      <div class="goldline"></div>
+      <div class="brand"><div><div class="kicker">Votre partenaire aluminium &amp; vitrerie</div><div class="brandname">ALU CUT <span>PRO</span></div>${entete}</div><div><h2 class="doctitle">DEVIS PROFESSIONNEL</h2><div class="subtitle">FENÊTRES · PORTES · VITRAGES</div></div></div>
       ${watermark}
-      <h2 style="text-align:center;font-size:1rem;text-transform:uppercase;border-bottom:2px solid #ff6b35;padding-bottom:6px;">DEVIS — FENÊTRES COULISSANTES</h2>
-      <div style="display:flex;justify-content:space-between;font-size:0.75rem;margin:10px 0 4px;"><span><b>Client :</b> ${client}</span><span><b>Date :</b> ${date}</span></div>
-      <div style="font-size:0.75rem;margin-bottom:14px;"><b>Objet :</b> ${objet}</div>
-      <table style="width:100%;border-collapse:collapse;font-size:0.78rem;margin-bottom:16px;">
-        <thead><tr style="background:#1a1a1a;color:#ffffff;"><th style="text-align:left;padding:8px;">Désignation</th><th style="text-align:center;padding:8px;">Qté</th><th style="text-align:right;padding:8px;">Prix unit.</th><th style="text-align:right;padding:8px;">Total</th></tr></thead>
-        <tbody>${prixRows}</tbody>
-        <tfoot><tr style="background:#222;color:#fff;"><td colspan="3" style="text-align:right;padding:8px;font-weight:700;">TOTAL GÉNÉRAL</td><td style="text-align:right;padding:8px;font-weight:700;color:#ff6b35;">${grandTotal.toLocaleString('fr-FR')} FCFA</td></tr></tfoot>
-      </table>
-      ${isPetit ? `
-      <h3 style="font-size:0.85rem;text-transform:uppercase;border-bottom:1px solid #ccc;padding-bottom:4px;margin-top:16px;">Ajustement petit chantier</h3>
-      <table style="width:100%;border-collapse:collapse;font-size:0.78rem;margin-bottom:16px;">
-        <thead><tr style="background:#1a1a1a;color:#fff;"><th style="text-align:left;padding:8px;">Désignation</th><th style="text-align:center;padding:8px;">Qté</th><th style="text-align:right;padding:8px;">Prix unit.</th><th style="text-align:right;padding:8px;">Total</th></tr></thead>
-        <tbody>${petitRows}</tbody>
-        <tfoot><tr style="background:#222;color:#fff;"><td colspan="3" style="text-align:right;padding:8px;font-weight:700;">TOTAL PETIT CHANTIER</td><td style="text-align:right;padding:8px;font-weight:700;color:#ff6b35;">${fmt(petitTotal)} FCFA</td></tr></tfoot>
-      </table>` : ''}
+      <div class="meta"><div><b>CLIENT</b><br>${client}</div><div><b>DATE DU DEVIS</b><br>${date}</div></div>
+      <div class="object"><b>OBJET :</b> ${objet}</div>
+      <table><thead><tr><th>Désignation</th><th>Qté</th><th>Prix unit.</th><th>Total FCFA</th></tr></thead><tbody>${prixRows}</tbody>
+      <tfoot><tr><td colspan="3" style="text-align:right;font-weight:700;">TOTAL GÉNÉRAL</td><td style="text-align:right;font-weight:800;">${grandTotal.toLocaleString('fr-FR')} FCFA</td></tr></tfoot></table>
+      ${isPetit ? `<h3 style="font-size:12px;text-transform:uppercase;border-bottom:1px solid #d8c69f;padding-bottom:7px;margin-top:18px;">Ajustement petit chantier</h3>
+      <table><thead><tr><th>Désignation</th><th>Qté</th><th>Prix unit.</th><th>Total FCFA</th></tr></thead><tbody>${petitRows}</tbody>
+      <tfoot><tr><td colspan="3" style="text-align:right;font-weight:700;">TOTAL PETIT CHANTIER</td><td style="text-align:right;font-weight:800;">${fmt(petitTotal)} FCFA</td></tr></tfoot></table>` : ''}
+      <div class="foot"><span><strong>ALU CUT PRO</strong><br>Précision · Qualité · Professionnalisme</span><span>Merci pour votre confiance.</span></div>
     </div>`;
   }
 
@@ -5214,7 +5232,7 @@
     if (preview) preview.innerHTML = content;
     const win = window.open('', '_blank');
     if (!win) { alert('Autorisez les popups pour générer le PDF'); return; }
-    win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Devis</title><style>body{margin:20px;font-family:sans-serif;}@media print{body{margin:10mm;}}</style></head><body>' + content + '<scr' + 'ipt>window.onload=function(){window.print();}<\/scr' + 'ipt></body></html>');
+    win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Devis ALU CUT PRO</title><style>@page{size:A4;margin:14mm}html,body{margin:0;padding:0;background:#fff;font-family:Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}.acp-quote{max-width:none!important;width:100%!important;border:0!important;box-shadow:none!important;padding:0!important}tr{break-inside:avoid;page-break-inside:avoid}@media screen{body{padding:18px;background:#f2f0eb}.acp-quote{max-width:800px!important;margin:0 auto!important;padding:28px!important;border:1px solid #e5dccb!important;box-shadow:0 8px 30px rgba(0,0,0,.1)!important}}</style></head><body>' + content + '<scr' + 'ipt>window.onload=function(){setTimeout(function(){window.print();},250);}<\\/scr' + 'ipt></body></html>');
     win.document.close();
   }
 </script>
