@@ -2851,7 +2851,7 @@
         lignes.push(
           ['Traverse 75', L - 21, 2],
           ['Parclose hauteur', zH, 2], ['Parclose largeur', zL, 4],
-          ['Vitre hauteur', (H - 11.5 - 4) / 2, 2 * nb], ['Vitre largeur', L - 23, 2 * nb],
+          ['Vitre hauteur', (H - 11.5 - 4) / 2, 2], ['Vitre largeur', L - 23, 2],
           ['Couvre joint hauteur', H + 10, 2], ['Couvre joint largeur', L + 10, 1]
         );
       }
@@ -4659,8 +4659,8 @@
       try { await _dl.save({ filename: nom, data: blob }); acpToast('Fichier enregistré ✓'); return true; }
       catch (e) {
         const c = e && e.code;
-        if (c === 'declined') { acpToast('Enregistrement annulé'); return true; }
-        if (c === 'host_unavailable') { acpToast("Ouvrez l'application dans votre navigateur pour enregistrer"); return true; }
+        if (c === 'declined') { acpToast('Enregistrement annulé — téléchargement classique en cours'); return false; }
+        if (c === 'host_unavailable') { acpToast("Enregistrement intégré indisponible — téléchargement classique en cours"); return false; }
       }
     }
     return false;
