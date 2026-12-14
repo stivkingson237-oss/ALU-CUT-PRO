@@ -1128,12 +1128,6 @@
       <button type="button" class="settings-btn accent" style="margin-top:8px;" onclick="entEnregistrer()">💾 ENREGISTRER</button>
     </div>
     <div class="settings-section">
-      <div class="settings-title">Formules de calcul (cm)</div>
-      <div class="kerf-note" style="margin-bottom:10px;">Si une mesure ne correspond pas à votre atelier, corrigez-la ici : tout est recalculé aussitôt.</div>
-      <div id="formulesBox"></div>
-      <button type="button" class="settings-btn" style="margin-top:10px;" onclick="formulesReset()">↺ VALEURS D'ORIGINE</button>
-    </div>
-    <div class="settings-section">
       <div class="settings-title">Sauvegardes</div>
       <button class="settings-btn" data-lock="gold" onclick="genererPDF()">🖨 IMPRIMER / PDF</button>
       <button class="settings-btn accent" onclick="partagerDevis()">📤 PARTAGER LE DEVIS</button>
@@ -1521,7 +1515,6 @@
   // ===== Formules réglables (cm) : modifiables dans Paramètres → Général → Formules de calcul =====
   const FORM_DEF = { barLen: 585, kerf: 0, dedAvec: 6, dedSans: 11, ep: 5, retBattant: 10, retParclose: 24, retTraverse: 21, retVitreL: 23, retVitreH1: 11.5, retVitreH2: 4, ajoutCouvre: 10, retVitreFen: 15 };
   const FORM = Object.assign({}, FORM_DEF);
-  try { const f = JSON.parse(localStorage.getItem('devisAlu_formules') || 'null'); if (f) Object.keys(FORM_DEF).forEach(k => { const v = Number(f[k]); if (isFinite(v) && v >= 0 && v < 2000) FORM[k] = v; }); } catch (e) {}
   const floorHalf = n => Math.floor(n * 2 + 1e-9) / 2;   // vitres : toujours arrondies vers le bas au demi-cm
   // Nombre exact de barres : on place les pièces une par une (une pièce ne chevauche jamais deux barres).
   // Si la dernière barre est utilisée à moitié ou moins, elle compte pour une demi-barre.
@@ -2277,9 +2270,11 @@
 
     function prixPourType(bestKeyOrType) {
       const t = typeof bestKeyOrType === 'string' ? bestKeyOrType : (bestKeyOrType.w === 320 ? 'vip' : (bestKeyOrType.w === 112.5 || bestKeyOrType.w === 107) ? 'q' : 'd');
-      if (t === 'vip') return 48000;
-      if (t === 'q') return 10500;
-      return 24000;
+      const p = window._prixState || {};
+      const read = (key, fallback) => Number.isFinite(Number(p[key])) ? Number(p[key]) : fallback;
+      if (t === 'vip') return read('vitreFen_vip_prix', 24000);
+      if (t === 'q') return read('vitreFen_q_prix', 12000);
+      return read('vitreFen_prix', 48000);
     }
 
     const optMixPlateauxEl = document.getElementById('optMixPlateaux');
@@ -2325,7 +2320,6 @@
           window._plateauSurface = type.surface;
           window._plateauDims = { w: type.w, h: type.h };
           window._vitreType = bestKey === '36000' ? 'vip' : (bestKey === '36000_qa' || bestKey === '36000_qb') ? 'q' : 'd';
-          if (window._prixState) window._prixState['vitreFen_prix'] = prixPourType(window._vitreType);
           const noteEl = document.getElementById('vitreTypeNote');
           if (noteEl) noteEl.textContent = `Plateau (auto) : ${type.label}`;
           const plateauLabelEl = document.getElementById('plateauLabel');
@@ -3003,8 +2997,9 @@
     'montantChicane_prix': 10,
     'traverses_prix': 12200,
     'couvreJoint_prix': 4500,
-    'vitreFen_prix': 24000,
-    'vitreFen_vip_prix': 48000,
+    'vitreFen_prix': 48000,
+    'vitreFen_vip_prix': 24000,
+    'vitreFen_q_prix': 12000,
     'serrures_prix': 1500,
     'joinsVitrage_prix': 300,
     'jointBrousse_prix': 10000,
@@ -3129,7 +3124,7 @@
     currentBarresMap['PLATEAUX_VITRE_PORTE'] = doorGlassPlateaux();
     if (!prixState['vitrePorte_manual']) {
       prixState['vitrePorte_prix'] = (window._vitreType === 'vip' ? prixState['vitreFen_vip_prix']
-        : window._vitreType === 'q' ? 10500 : prixState['vitreFen_prix']) || 0;
+        : window._vitreType === 'q' ? prixState['vitreFen_q_prix'] : prixState['vitreFen_prix']) || 0;
     }
     const portePlateaux = currentBarresMap['PLATEAUX_VITRE_PORTE'] || 0;
     const portePlateauPrice = prixState['vitrePorte_prix'] || 0;
@@ -3170,7 +3165,9 @@
         const qty = item.noQty ? 1 : (prixState[item.key + '_qty'] !== undefined
           ? prixState[item.key + '_qty']
           : (item.autoKey ? (currentBarresMap[item.autoKey] || 0) : 0));
-        const prix = prixState[item.key + '_prix'] || 0;
+        const prix = item.key === 'vitreFen'
+          ? (window._vitreType === 'vip' ? prixState['vitreFen_vip_prix'] : window._vitreType === 'q' ? prixState['vitreFen_q_prix'] : prixState['vitreFen_prix']) || 0
+          : (prixState[item.key + '_prix'] || 0);
         subtotalBeforeMainOeuvre += item.noQty ? prix : qty * prix;
       });
     });
@@ -3214,7 +3211,7 @@
         const prix = item.autoPercent ? moVal
           : item.key === 'vitreFen'
             ? (window._vitreType === 'vip' ? prixState['vitreFen_vip_prix']
-               : window._vitreType === 'q' ? 10500
+               : window._vitreType === 'q' ? prixState['vitreFen_q_prix']
                : prixState['vitreFen_prix']) || 0
             : (prixState[item.key + '_prix'] || 0);
         const subtotal = item.noQty ? prix : qty * prix;
@@ -3452,9 +3449,6 @@
     window._vitreType = vitreTypeEl.value === '36000' ? 'vip'
       : (vitreTypeEl.value === '36000_qa' || vitreTypeEl.value === '36000_qb') ? 'q' : 'd';
     if (window._prixState) {
-      if (window._vitreType === 'vip') window._prixState['vitreFen_prix'] = 48000;
-      else if (window._vitreType === 'q') window._prixState['vitreFen_prix'] = 10500;
-      else window._prixState['vitreFen_prix'] = 24000;
     }
     if (window._prixState) window._prixState['vitrePorte_manual'] = false;
     vitreTypeNote.textContent = `Plateau : ${type.label}`;
@@ -3718,38 +3712,14 @@
     const saved = localStorage.getItem('devisAlu_prix');
     if (saved) safeMerge(window._prixState, JSON.parse(saved));
   } catch(e) {}
+  // Migration des anciens tarifs par défaut (D=24 000 / VIP=48 000) vers la grille corrigée.
+  if (Number(prixState.vitreFen_prix) === 24000 && Number(prixState.vitreFen_vip_prix) === 48000) {
+    prixState.vitreFen_prix = 48000;
+    prixState.vitreFen_vip_prix = 24000;
+  }
+  if (!Number.isFinite(Number(prixState.vitreFen_q_prix))) prixState.vitreFen_q_prix = 12000;
 
   /* ===== Réglage des formules ===== */
-  const FORM_LABELS = [
-    ['barLen', 'Longueur d\'une barre'], ['kerf', 'Trait de scie entre deux pièces'],
-    ['dedAvec', 'Porte AVEC carreaux : retrait en hauteur'], ['dedSans', 'Porte SANS carreaux : retrait en hauteur'],
-    ['ep', 'Double battant : retrait en plus (hauteur)'], ['retBattant', 'Largeur battant = largeur porte −'],
-    ['retParclose', 'Double battant : largeur vitre = battant −'], ['retTraverse', 'Traverse 75 = largeur porte −'],
-    ['retVitreL', 'Vitre porte : largeur = largeur porte −'], ['retVitreH1', 'Vitre porte : hauteur = (hauteur −'],
-    ['retVitreH2', '… puis − (barre) puis ÷ 2'], ['ajoutCouvre', 'Couvre joint : on ajoute'], ['retVitreFen', 'Vitre fenêtre : retrait (largeur et hauteur)']
-  ];
-  function formulesRecalcul() {
-    try {
-      Array.from(dimRows.children).forEach(r => { const w = r.querySelector('.frame-width'); if (w && w.value !== '') w.dispatchEvent(new Event('input', { bubbles: true })); });
-      recomputeAllPortes(); updateProfilsCount(); updateVitrePanelVisualisation(); buildAllPrix(); updatePdfPreview();
-    } catch (e) { console.error(e); }
-  }
-  function formulesUI() {
-    const box = document.getElementById('formulesBox'); if (!box) return;
-    box.innerHTML = FORM_LABELS.map(([k, lab]) => '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><label style="flex:1;font-size:.78rem;color:var(--muted);">' + lab + '</label><input type="number" step="0.5" min="0" data-form="' + k + '" value="' + FORM[k] + '" style="width:84px;"></div>').join('');
-    box.querySelectorAll('input[data-form]').forEach(i => i.addEventListener('change', () => {
-      const v = parseFloat(i.value);
-      if (!isFinite(v) || v < 0 || v > 2000 || (i.dataset.form === 'barLen' && v < 50)) { i.value = FORM[i.dataset.form]; acpToast('Valeur invalide'); return; }
-      FORM[i.dataset.form] = v;
-      try { localStorage.setItem('devisAlu_formules', JSON.stringify(FORM)); } catch (e) {}
-      formulesRecalcul(); acpToast('Formule mise à jour ✓');
-    }));
-  }
-  function formulesReset() {
-    Object.assign(FORM, FORM_DEF);
-    try { localStorage.removeItem('devisAlu_formules'); } catch (e) {}
-    formulesUI(); formulesRecalcul(); acpToast("Formules d'origine rétablies");
-  }
   /* ===== Entreprise : logo + nom + téléphone sur le devis (Premium) ===== */
   window.ENT = { nom: '', slogan: '', tel: '', directeur: '', logo: '', theme: null };
   try { const e = JSON.parse(localStorage.getItem('devisAlu_entreprise') || 'null'); if (e) { window.ENT.nom = String(e.nom || '').slice(0, 60); window.ENT.slogan = String(e.slogan || '').slice(0, 90); window.ENT.tel = String(e.tel || '').slice(0, 30); window.ENT.directeur = String(e.directeur || '').slice(0, 60); window.ENT.logo = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(e.logo || '') ? e.logo : ''; window.ENT.theme = e.theme && ['accent','dark','soft','line'].every(k => /^#[0-9a-f]{6}$/i.test(e.theme[k] || '')) ? e.theme : null; } } catch (e) {}
@@ -3799,8 +3769,8 @@
       rd.readAsDataURL(file);
     });
   })();
-  formulesUI(); entUI();
-  Object.assign(window, { formulesReset, entChoisirLogo, entEnregistrer, entSupprimerLogo });
+  entUI();
+  Object.assign(window, { entChoisirLogo, entEnregistrer, entSupprimerLogo });
 
   function updatePdfPreview() {
     const preview = document.getElementById('pdfPreview');
@@ -4440,7 +4410,9 @@
       visPorte_prix:'Vis (porte, unité)'
     };
     const PRIX_VITRE = {
-      vitreFen_prix:'Plateaux de vitre'
+      vitreFen_prix:'Plateau D — 160×225 cm',
+      vitreFen_vip_prix:'Plateau VIP — 320×225 cm',
+      vitreFen_q_prix:'Plateau 1/4 — 112,5×160 cm'
     };
 
     function addRow(container, key, label) {
