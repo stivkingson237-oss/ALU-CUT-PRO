@@ -1512,8 +1512,8 @@
     return n.toLocaleString('fr-FR', { maximumFractionDigits: 2 });
   }
 
-  // ===== Formules réglables (cm) : modifiables dans Paramètres → Général → Formules de calcul =====
-  const FORM_DEF = { barLen: 585, kerf: 0, dedAvec: 6, dedSans: 11, ep: 5, retBattant: 10, retParclose: 24, retTraverse: 21, retVitreL: 23, retVitreH1: 11.5, retVitreH2: 4, ajoutCouvre: 10, retVitreFen: 15 };
+  // ===== Constantes internes de calcul (cm) =====
+  const FORM_DEF = { barLen: 585, kerf: 0, dedAvec: 6, dedSans: 11, ep: 5, retBattant: 10, retParclose: 24, retTraverse: 0, retVitreL: 23, retVitreH1: 11.5, retVitreH2: 4, ajoutCouvre: 10, retVitreFen: 15 };
   const FORM = Object.assign({}, FORM_DEF);
   const floorHalf = n => Math.floor(n * 2 + 1e-9) / 2;   // vitres : toujours arrondies vers le bas au demi-cm
   // Nombre exact de barres : on place les pièces une par une (une pièce ne chevauche jamais deux barres).
