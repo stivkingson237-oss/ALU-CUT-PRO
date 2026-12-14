@@ -5126,38 +5126,64 @@
     }
   }
 
-  // Détection de la couleur dominante du logo pour personnaliser chaque devis.
+  // Extraction de trois couleurs du logo pour une identité visuelle harmonisée.
   window._pdfLogoPalette = window._pdfLogoPalette || null;
+  window._pdfLogoSource = window._pdfLogoSource || '';
   function getPdfBrandPalette() {
-    if (window._pdfLogoPalette) return window._pdfLogoPalette;
-    const fallback = { primary:'#d5a51b', dark:'#062b45', soft:'#f8f1dc', text:'#26313a' };
+    const fallback = { primary:'#d5a51b', secondary:'#062b45', accent:'#f1c75b', dark:'#062b45', soft:'#f8f1dc', text:'#26313a' };
     if (!window.ENT || !ENT.logo) return fallback;
-    const img = new Image();
-    img.onload = () => {
-      try {
-        const c = document.createElement('canvas'); c.width = 32; c.height = 32;
-        const ctx = c.getContext('2d', {willReadFrequently:true}); ctx.drawImage(img,0,0,32,32);
-        const data = ctx.getImageData(0,0,32,32).data; const buckets = {};
-        for(let i=0;i<data.length;i+=4){
-          const a=data[i+3]/255, r=data[i],g=data[i+1],b=data[i+2];
-          if(a<.65 || Math.max(r,g,b)>242 || Math.max(r,g,b)-Math.min(r,g,b)<28) continue;
-          const key=[Math.round(r/24)*24,Math.round(g/24)*24,Math.round(b/24)*24].join(',');
-          buckets[key]=(buckets[key]||0)+1;
-        }
-        const ranked=Object.entries(buckets).sort((a,b)=>b[1]-a[1]);
-        if(ranked.length){
-          const rgb=ranked[0][0].split(',').map(Number);
-          const hex='#'+rgb.map(v=>Math.max(0,Math.min(255,v)).toString(16).padStart(2,'0')).join('');
-          const dark='#'+rgb.map(v=>Math.round(v*.34).toString(16).padStart(2,'0')).join('');
-          const soft='#'+rgb.map(v=>Math.round(245+(v-245)*.12).toString(16).padStart(2,'0')).join('');
-          window._pdfLogoPalette={primary:hex,dark,soft,text:'#26313a'};
+    if (window._pdfLogoPalette && window._pdfLogoSource === ENT.logo) return window._pdfLogoPalette;
+    if (window._pdfLogoSource !== ENT.logo) { window._pdfLogoSource = ENT.logo; window._pdfLogoPalette = null; }
+    if (!window._pdfPaletteLoading) {
+      window._pdfPaletteLoading = true;
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+          const ctx = c.getContext('2d', {willReadFrequently:true});
+          ctx.drawImage(img,0,0,64,64);
+          const data=ctx.getImageData(0,0,64,64).data, buckets=new Map();
+          for(let i=0;i<data.length;i+=4){
+            const alpha=data[i+3]/255, r=data[i],g=data[i+1],b=data[i+2];
+            const max=Math.max(r,g,b), min=Math.min(r,g,b), sat=max ? (max-min)/max : 0;
+            if(alpha<.7 || max<42 || (max>246 && sat<.12) || sat<.16) continue;
+            const key=[Math.round(r/16)*16,Math.round(g/16)*16,Math.round(b/16)*16].map(v=>Math.max(0,Math.min(255,v))).join(',');
+            buckets.set(key,(buckets.get(key)||0)+1);
+          }
+          const ranked=[...buckets.entries()].sort((a,b)=>b[1]-a[1]).map(([key,count])=>({rgb:key.split(',').map(Number),count}));
+          const chosen=[];
+          const hueOf=([r,g,b])=>{
+            r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;
+            if(!d)return 0;let h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;
+            return (h*60+360)%360;
+          };
+          const hueGap=(a,b)=>{const d=Math.abs(a-b);return Math.min(d,360-d);};
+          for(const item of ranked){
+            const h=hueOf(item.rgb);
+            if(chosen.every(c=>hueGap(h,c.hue)>24)){
+              chosen.push({...item,hue:h});
+              if(chosen.length===3)break;
+            }
+          }
+          if(!chosen.length) throw new Error('Aucune couleur exploitable dans le logo');
+          const toHex=rgb=>'#'+rgb.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+          const blend=(rgb,f)=>toHex(rgb.map(v=>v*f));
+          const p=chosen[0].rgb, sec=(chosen[1]||chosen[0]).rgb, acc=(chosen[2]||chosen[1]||chosen[0]).rgb;
+          const mix=(x,y,t)=>x.map((v,i)=>v*(1-t)+y[i]*t);
+          const darkRgb=mix(p,[12,22,34],.72);
+          const softRgb=mix(p,[255,255,255],.91);
+          window._pdfLogoPalette={
+            primary:toHex(p),secondary:toHex(sec),accent:toHex(acc),
+            dark:toHex(darkRgb),soft:toHex(softRgb),text:'#26313a'
+          };
           if(typeof updatePdfPreview==='function') updatePdfPreview();
-        }
-      } catch(e) { console.warn('Palette du logo indisponible',e); }
-    };
-    img.onerror=()=>{};
-    img.src=ENT.logo;
-    return fallback;
+        } catch(e) { console.warn('Couleurs du logo non analysables',e); }
+        finally { window._pdfPaletteLoading=false; }
+      };
+      img.onerror=()=>{window._pdfPaletteLoading=false;};
+      img.src=ENT.logo;
+    }
+    return window._pdfLogoPalette || fallback;
   }
 
   function buildPdfHtml() {
@@ -5359,21 +5385,22 @@
     const dateDuJour = date;
     const clientBlock = '<div class="meta-label">FACTURÉ À</div><div class="meta-value">' + client + '</div>';
     const telEntreprise = entrepriseTel ? '<div class="contact-line">☎ ' + entrepriseTel + '</div>' : '';
-    const piedContacts = '<div class="footer-contact">' + telEntreprise
-      + '<div class="contact-line">Devis réalisé avec ALU CUT PRO</div></div>';
+    const piedContacts = telEntreprise
+      ? '<div class="footer-contact"><div class="contact-line">☎ ' + entrepriseTel + '</div></div>'
+      : '';
 
     return `
-    <div class="acp-invoice" style="--brand:${palette.primary};--brand-dark:${palette.dark};--brand-soft:${palette.soft};--brand-text:${palette.text};">
+    <div class="acp-invoice" style="--brand:${palette.primary};--brand-secondary:${palette.secondary || palette.dark};--brand-accent:${palette.accent || palette.primary};--brand-dark:${palette.dark};--brand-soft:${palette.soft};--brand-text:${palette.text};">
       <style>
         .acp-invoice{position:relative;width:100%;max-width:760px;min-height:980px;margin:0 auto;padding:0;background:#fff;color:#20242a;font-family:Arial,Helvetica,sans-serif;overflow:hidden;border:1px solid #e8e4da;box-shadow:0 8px 30px rgba(18,30,44,.12);-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
         .acp-invoice *{box-sizing:border-box}
         .acp-invoice .top-wave,.acp-invoice .footer-wave,.acp-invoice thead th,.acp-invoice tfoot td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-        .acp-invoice .top-wave{height:205px;position:relative;background:var(--brand-dark);overflow:hidden}
+        .acp-invoice .top-wave{height:205px;position:relative;background:linear-gradient(118deg,var(--brand-dark) 0%,var(--brand-secondary) 58%,var(--brand-dark) 100%);overflow:hidden}
         .acp-invoice .top-wave svg{position:absolute;left:0;bottom:-1px;width:100%;height:100%;display:block}
-        .acp-invoice .top-wave .gold-line{fill:var(--brand)}
+        .acp-invoice .top-wave .gold-line{fill:var(--brand)}\n        .acp-invoice .top-wave .secondary-line{fill:var(--brand-accent)}
         .acp-invoice .top-wave .white-wave{fill:#fff}
         .acp-invoice .brand-area{position:absolute;right:38px;top:25px;width:225px;text-align:center;color:#fff;z-index:2}
-        .acp-invoice .brand-logo{display:block;max-width:138px;max-height:86px;object-fit:contain;margin:0 auto 7px;background:rgba(255,255,255,.94);padding:5px;border-radius:5px}
+        .acp-invoice .brand-logo{display:block;width:148px;height:88px;max-width:100%;object-fit:contain;object-position:center;margin:0 auto 7px;background:#fff;padding:7px;border-radius:7px;box-shadow:0 3px 12px rgba(0,0,0,.14)}
         .acp-invoice .brand-placeholder{width:58px;height:58px;margin:0 auto 8px;border:2px solid var(--brand);border-radius:50%;display:grid;place-items:center;color:var(--brand);font-weight:800;font-size:18px}
         .acp-invoice .company-name{font-weight:800;font-size:17px;letter-spacing:.8px;text-transform:uppercase}
         .acp-invoice .company-tag{font-size:9px;letter-spacing:1.6px;opacity:.82;margin-top:4px}
@@ -5398,13 +5425,13 @@
         .acp-invoice .terms{margin:18px 0 0 auto;max-width:390px;text-align:right}
         .acp-invoice .terms-title{font-size:18px;font-weight:800;color:var(--brand);text-transform:uppercase;margin-bottom:7px}
         .acp-invoice .terms-text{font-size:9px;line-height:1.55;color:#69717a}
-        .acp-invoice .footer-wave{height:155px;position:relative;background:var(--brand-dark);margin-top:30px;color:#fff}
+        .acp-invoice .footer-wave{height:155px;position:relative;background:linear-gradient(118deg,var(--brand-dark) 0%,var(--brand-secondary) 58%,var(--brand-dark) 100%);margin-top:30px;color:#fff}
         .acp-invoice .footer-wave svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
-        .acp-invoice .footer-wave .gold-line{fill:var(--brand)}
+        .acp-invoice .footer-wave .gold-line{fill:var(--brand)}\n        .acp-invoice .footer-wave .secondary-line{fill:var(--brand-accent)}
         .acp-invoice .footer-wave .white-wave{fill:#fff}
-        .acp-invoice .footer-contact{position:absolute;left:42px;bottom:22px;z-index:2;color:#fff;font-size:10px;line-height:1.8}
-        .acp-invoice .contact-line{white-space:normal}
-        .acp-invoice .footer-note{position:absolute;right:30px;bottom:25px;z-index:2;text-align:right;font-size:9px;color:#fff;opacity:.85}
+        .acp-invoice .footer-contact{position:absolute;left:42px;bottom:24px;z-index:2;color:#fff;font-size:12px;line-height:1.5;max-width:calc(100% - 84px);font-weight:700;letter-spacing:.25px}
+        .acp-invoice .contact-line{white-space:normal;overflow-wrap:anywhere;word-break:normal;display:block;max-width:100%}
+        .acp-invoice .footer-note{display:none}
         .acp-invoice .section-row td{background:var(--brand-soft)!important;color:var(--brand-dark)!important;font-weight:800!important}
         .acp-invoice tbody tr,.acp-invoice thead,.acp-invoice tfoot{break-inside:avoid;page-break-inside:avoid}
         .acp-invoice table{break-inside:auto;page-break-inside:auto}
@@ -5419,7 +5446,7 @@
       </style>
       <div class="top-wave">
         <svg viewBox="0 0 760 190" preserveAspectRatio="none" aria-hidden="true">
-          <path class="gold-line" d="M0 65 C145 -5 250 42 365 98 C505 165 640 175 760 128 L760 138 C640 185 505 175 365 108 C250 52 145 5 0 75 Z"/>
+          <path class="secondary-line" d="M0 56 C145 -14 250 34 365 90 C505 157 640 167 760 120 L760 132 C640 179 505 169 365 100 C250 44 145 -4 0 68 Z"/>\n          <path class="gold-line" d="M0 65 C145 -5 250 42 365 98 C505 165 640 175 760 128 L760 138 C640 185 505 175 365 108 C250 52 145 5 0 75 Z"/>
           <path class="white-wave" d="M0 75 C145 5 250 52 365 108 C505 175 640 185 760 138 L760 190 L0 190 Z"/>
         </svg>
         <div class="brand-area">${logoHtml}<div class="company-name">${entrepriseNom}</div><div class="company-tag">FENÊTRES · PORTES · VITRAGES</div></div>
@@ -5444,7 +5471,7 @@
       </div>
       <div class="footer-wave">
         <svg viewBox="0 0 760 145" preserveAspectRatio="none" aria-hidden="true">
-          <path class="gold-line" d="M0 0 C145 20 230 95 370 112 C520 132 645 130 760 80 L760 90 C645 140 520 142 370 122 C230 105 145 30 0 10 Z"/>
+          <path class="secondary-line" d="M0 0 C145 10 230 85 370 102 C520 122 645 120 760 70 L760 82 C645 132 520 134 370 112 C230 95 145 20 0 0 Z"/>\n          <path class="gold-line" d="M0 0 C145 20 230 95 370 112 C520 132 645 130 760 80 L760 90 C645 140 520 142 370 122 C230 105 145 30 0 10 Z"/>
           <path class="white-wave" d="M0 0 L760 0 L760 80 C645 130 520 132 370 112 C230 95 145 20 0 0 Z"/>
         </svg>
         ${piedContacts}<div class="footer-note">ALU CUT PRO<br>Le savoir-faire professionnel</div>
