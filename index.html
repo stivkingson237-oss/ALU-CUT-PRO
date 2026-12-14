@@ -5161,6 +5161,8 @@
   }
 
   function buildPdfHtml() {
+    const palette = (typeof getPdfBrandPalette === 'function')
+      ? getPdfBrandPalette() : { primary:'#d5a51b', dark:'#062b45', soft:'#f8f1dc', text:'#26313a' };
     const prixState = window._prixState || {};
     const SECTIONS_PRIX = window._SECTIONS_PRIX || [];
     const currentBarresMap = window._currentBarresMap || {};
@@ -5341,8 +5343,6 @@
       : '';
 
     // Palette de marque extraite automatiquement du logo de l'entreprise.
-    const palette = (typeof getPdfBrandPalette === 'function')
-      ? getPdfBrandPalette() : { primary:'#d5a51b', dark:'#062b45', soft:'#f8f1dc', text:'#26313a' };
     if (!window._activePdfReference) {
       const d = new Date();
       window._activePdfReference = 'ACP-' + d.getFullYear().toString().slice(-2)
