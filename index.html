@@ -997,7 +997,6 @@
       <button class="stab" data-st="gen" onclick="settingsTab('gen')">Général</button>
       <button class="stab" data-st="abo" onclick="settingsTab('abo')">Abonnements</button>
     </div>
-
     <div class="spane" id="spane-abo">
     <div class="settings-section" id="sectionAbonnements" style="border-top:none;">
       <div class="settings-title">Abonnement</div>
@@ -1030,6 +1029,16 @@
       <input type="text" id="licenceCodeInput" placeholder="Ex: ACP-GOLD-XXXXX" style="text-transform:uppercase;">
       <button class="settings-btn accent" style="margin-top:10px;" onclick="debloquerLicence()">🔓 DÉBLOQUER</button>
 
+    </div>
+    <div class="settings-section" id="sectionParrainage">
+      <div class="settings-title">🎁 Parrainage</div>
+      <div class="kerf-note" style="margin-bottom:10px;">Invitez un ami : il reçoit 7 jours d'essai en plus. Quand il paie son premier abonnement, vous recevez 7 jours de Gold offerts.</div>
+      <div id="parrainCodeBox" style="background:var(--panel-light);border:1px dashed var(--accent);border-radius:8px;padding:12px;text-align:center;font-family:monospace;font-size:1.15rem;margin-bottom:8px;user-select:all;">…</div>
+      <button type="button" class="settings-btn accent" onclick="parrainagePartager()">💬 INVITER UN AMI SUR WHATSAPP</button>
+      <div class="kerf-note" id="parrainStatut" style="margin-top:8px;"></div>
+      <label style="font-size:0.75rem;color:var(--muted);margin-top:12px;display:block;">J'ai reçu le code d'un ami</label>
+      <input type="text" id="parrainCodeInput" placeholder="Ex : ACPXXXXX" maxlength="12" style="text-transform:uppercase;margin-bottom:8px;">
+      <button type="button" class="settings-btn" onclick="parrainageUtiliser()">✅ VALIDER LE CODE</button>
     </div>
 
     </div>
@@ -1115,17 +1124,19 @@
       <div class="kerf-note" style="margin-bottom:10px;">Logo, nom et numéro de téléphone affichés en haut du devis (PDF, image, impression).</div>
       <label style="font-size:0.75rem;color:var(--muted);">Nom de l'entreprise</label>
       <input type="text" id="entNom" placeholder="Ex : Alu Services Douala" maxlength="60" style="margin-bottom:8px;">
-      <label style="font-size:0.75rem;color:var(--muted);">Slogan de l'entreprise</label>
-      <input type="text" id="entSlogan" placeholder="Ex. Qualité • Élégance • Durabilité" maxlength="90" style="margin-bottom:8px;">
       <label style="font-size:0.75rem;color:var(--muted);">Numéro de téléphone</label>
       <input type="tel" id="entTel" placeholder="Ex : 6XX XX XX XX" maxlength="30" style="margin-bottom:8px;">
-      <label style="font-size:0.75rem;color:var(--muted);">Nom du directeur / responsable (signature)</label>
-      <input type="text" id="entDirecteur" placeholder="Ex. Jean Dupont" maxlength="60" style="margin-bottom:8px;">
       <div id="entLogoBox" style="display:none;background:#fff;border-radius:8px;padding:8px;margin-bottom:8px;text-align:center;"><img id="entLogoImg" alt="Logo" style="max-width:100%;max-height:90px;"></div>
       <input type="file" id="entLogoFile" accept="image/*" style="display:none;">
       <button type="button" class="settings-btn" onclick="entChoisirLogo()">🖼 CHOISIR MON LOGO</button>
       <button type="button" class="settings-btn" id="entLogoDel" style="display:none;margin-top:8px;" onclick="entSupprimerLogo()">🗑 RETIRER LE LOGO</button>
       <button type="button" class="settings-btn accent" style="margin-top:8px;" onclick="entEnregistrer()">💾 ENREGISTRER</button>
+    </div>
+    <div class="settings-section">
+      <div class="settings-title">Formules de calcul (cm)</div>
+      <div class="kerf-note" style="margin-bottom:10px;">Si une mesure ne correspond pas à votre atelier, corrigez-la ici : tout est recalculé aussitôt.</div>
+      <div id="formulesBox"></div>
+      <button type="button" class="settings-btn" style="margin-top:10px;" onclick="formulesReset()">↺ VALEURS D'ORIGINE</button>
     </div>
     <div class="settings-section">
       <div class="settings-title">Sauvegardes</div>
@@ -1433,12 +1444,18 @@
         Le PDF contiendra le devis complet.
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
-        <div><label>Nom du client</label><input type="text" id="pdfClient" placeholder="Nom complet du client"></div>
-        <div><label>Téléphone du client</label><input type="tel" id="pdfClientTel" placeholder="Téléphone"></div>
-        <div><label>Adresse du client</label><input type="text" id="pdfClientAdresse" placeholder="Ville / quartier / adresse"></div>
-        <div><label>Référence du devis</label><input type="text" id="pdfRef" placeholder="Ex. ACP-2026-001"></div>
-        <div><label>Date</label><input type="date" id="pdfDate"></div>
-        <div><label>Objet du devis</label><input type="text" id="pdfObjet" placeholder="Ex. Fenêtres coulissantes"></div>
+        <div>
+          <label>Client</label>
+          <input type="text" id="pdfClient" placeholder="Nom du client">
+        </div>
+        <div>
+          <label>Date</label>
+          <input type="date" id="pdfDate">
+        </div>
+      </div>
+      <div style="margin-bottom:18px;">
+        <label>Objet</label>
+        <input type="text" id="pdfObjet" placeholder="ex: Fenêtres coulissantes">
       </div>
       <button class="send-btn" data-lock="gold" onclick="genererPDF()">🖨 IMPRIMER / ENREGISTRER EN PDF</button>
     </div>
@@ -1460,7 +1477,7 @@
     <div class="share-head"><span id="shareTitle">📤 Partager le devis</span><button type="button" onclick="fermerPartage()">✕</button></div>
     <button class="share-primary" data-only="devis" data-needpdf data-lock="gold" onclick="envoyerImageDevis()">🖼 Envoyer l'image</button>
     <button class="share-primary" data-only="devis" data-needdl data-lock="gold" style="background:var(--panel-light);border:2px solid var(--accent);color:var(--text);" onclick="voirEtTelecharger()">👁 Voir et télécharger</button>
-    <button class="share-primary" data-only="app" style="display:none" onclick="partagerVia('systeme')">📤 Partager l'application</button>
+    <button class="share-primary" data-only="app" style="display:none" onclick="partagerApp()">📤 Partager l'application</button>
   </div>
 </div>
 <div class="share-overlay" id="canalOverlay" onclick="if(event.target===this)fermerCanal()">
@@ -1478,7 +1495,9 @@
   <div class="viewer-bar">
     <button type="button" onclick="fermerViewer()">✕ Fermer</button>
     <span>Devis</span>
+    <button type="button" data-lock="gold" onclick="partagerVia('pdf')">⬇️ PDF</button>
   </div>
+  <div class="viewer-hint">Faites une capture d'écran du devis, ou appuyez longuement dessus pour l'enregistrer ou le partager.</div>
   <div style="padding:0 12px 10px;"><button type="button" data-lock="gold" onclick="partagerVia('image')" style="width:100%;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:13px;font-weight:700;font-size:.9rem;font-family:inherit;cursor:pointer;">⬇️ Télécharger l'image</button></div>
   <div class="viewer-body"><img id="devisViewerImg" alt="Devis" style="display:none"><div id="devisViewerDoc" class="viewer-doc"></div></div>
 </div>
@@ -1512,9 +1531,10 @@
     return n.toLocaleString('fr-FR', { maximumFractionDigits: 2 });
   }
 
-  // ===== Constantes internes de calcul (cm) =====
-  const FORM_DEF = { barLen: 585, kerf: 0, dedAvec: 6, dedSans: 11, ep: 5, retBattant: 10, retParclose: 24, retTraverse: 0, retVitreL: 23, retVitreH1: 11.5, retVitreH2: 4, ajoutCouvre: 10, retVitreFen: 15 };
+  // ===== Formules réglables (cm) : modifiables dans Paramètres → Général → Formules de calcul =====
+  const FORM_DEF = { barLen: 585, kerf: 0, dedAvec: 6, dedSans: 11, ep: 5, retBattant: 10, retParclose: 24, retTraverse: 21, retVitreL: 23, retVitreH1: 11.5, retVitreH2: 4, ajoutCouvre: 10, retVitreFen: 15 };
   const FORM = Object.assign({}, FORM_DEF);
+  try { const f = JSON.parse(localStorage.getItem('devisAlu_formules') || 'null'); if (f) Object.keys(FORM_DEF).forEach(k => { const v = Number(f[k]); if (isFinite(v) && v >= 0 && v < 2000) FORM[k] = v; }); } catch (e) {}
   const floorHalf = n => Math.floor(n * 2 + 1e-9) / 2;   // vitres : toujours arrondies vers le bas au demi-cm
   // Nombre exact de barres : on place les pièces une par une (une pièce ne chevauche jamais deux barres).
   // Si la dernière barre est utilisée à moitié ou moins, elle compte pour une demi-barre.
@@ -1976,8 +1996,7 @@
       else for (let i = 0; i < key.length; i++) {
         if (Math.abs(key[i] - bestKey[i]) > 1e-6) { better = key[i] > bestKey[i]; break; }
       }
-      if (better) { best = r; bestKey = key; }
-    };
+      if (better) { best = r; bestKey = key; }    };
     [false, true].forEach(tr => consider(shelfPackBase(pieces, sheetW, sheetH, kerf, allowRotate, tr)));
     orders.forEach(ord => {
       const list = ord ? pieces.slice().sort(ord) : pieces;
@@ -2270,11 +2289,9 @@
 
     function prixPourType(bestKeyOrType) {
       const t = typeof bestKeyOrType === 'string' ? bestKeyOrType : (bestKeyOrType.w === 320 ? 'vip' : (bestKeyOrType.w === 112.5 || bestKeyOrType.w === 107) ? 'q' : 'd');
-      const p = window._prixState || {};
-      const read = (key, fallback) => Number.isFinite(Number(p[key])) ? Number(p[key]) : fallback;
-      if (t === 'vip') return read('vitreFen_vip_prix', 24000);
-      if (t === 'q') return read('vitreFen_q_prix', 12000);
-      return read('vitreFen_prix', 48000);
+      if (t === 'vip') return 48000;
+      if (t === 'q') return 10500;
+      return 24000;
     }
 
     const optMixPlateauxEl = document.getElementById('optMixPlateaux');
@@ -2320,6 +2337,7 @@
           window._plateauSurface = type.surface;
           window._plateauDims = { w: type.w, h: type.h };
           window._vitreType = bestKey === '36000' ? 'vip' : (bestKey === '36000_qa' || bestKey === '36000_qb') ? 'q' : 'd';
+          if (window._prixState) window._prixState['vitreFen_prix'] = prixPourType(window._vitreType);
           const noteEl = document.getElementById('vitreTypeNote');
           if (noteEl) noteEl.textContent = `Plateau (auto) : ${type.label}`;
           const plateauLabelEl = document.getElementById('plateauLabel');
@@ -2977,8 +2995,7 @@
         { key: 'silicone',       name: 'Silicone',         autoKey: null },
         { key: 'roulettes',      name: 'Roulettes',        autoKey: 'CADRES' },
         { key: 'viceAssemblage', name: 'Vis assemblage', autoKey: 'VIS_ASS' },
-        { key: 'vicePose',       name: 'Vis de pose',    autoKey: 'VIS_POSE' },
-        { key: 'chevir',         name: 'Chevir',           autoKey: 'CHEVIRS' },
+        { key: 'vicePose',       name: 'Vis de pose',    autoKey: 'VIS_POSE' },        { key: 'chevir',         name: 'Chevir',           autoKey: 'CHEVIRS' },
       ]
     },
     {
@@ -2997,9 +3014,8 @@
     'montantChicane_prix': 10,
     'traverses_prix': 12200,
     'couvreJoint_prix': 4500,
-    'vitreFen_prix': 48000,
-    'vitreFen_vip_prix': 24000,
-    'vitreFen_q_prix': 12000,
+    'vitreFen_prix': 24000,
+    'vitreFen_vip_prix': 48000,
     'serrures_prix': 1500,
     'joinsVitrage_prix': 300,
     'jointBrousse_prix': 10000,
@@ -3124,7 +3140,7 @@
     currentBarresMap['PLATEAUX_VITRE_PORTE'] = doorGlassPlateaux();
     if (!prixState['vitrePorte_manual']) {
       prixState['vitrePorte_prix'] = (window._vitreType === 'vip' ? prixState['vitreFen_vip_prix']
-        : window._vitreType === 'q' ? prixState['vitreFen_q_prix'] : prixState['vitreFen_prix']) || 0;
+        : window._vitreType === 'q' ? 10500 : prixState['vitreFen_prix']) || 0;
     }
     const portePlateaux = currentBarresMap['PLATEAUX_VITRE_PORTE'] || 0;
     const portePlateauPrice = prixState['vitrePorte_prix'] || 0;
@@ -3165,9 +3181,7 @@
         const qty = item.noQty ? 1 : (prixState[item.key + '_qty'] !== undefined
           ? prixState[item.key + '_qty']
           : (item.autoKey ? (currentBarresMap[item.autoKey] || 0) : 0));
-        const prix = item.key === 'vitreFen'
-          ? (window._vitreType === 'vip' ? prixState['vitreFen_vip_prix'] : window._vitreType === 'q' ? prixState['vitreFen_q_prix'] : prixState['vitreFen_prix']) || 0
-          : (prixState[item.key + '_prix'] || 0);
+        const prix = prixState[item.key + '_prix'] || 0;
         subtotalBeforeMainOeuvre += item.noQty ? prix : qty * prix;
       });
     });
@@ -3211,7 +3225,7 @@
         const prix = item.autoPercent ? moVal
           : item.key === 'vitreFen'
             ? (window._vitreType === 'vip' ? prixState['vitreFen_vip_prix']
-               : window._vitreType === 'q' ? prixState['vitreFen_q_prix']
+               : window._vitreType === 'q' ? 10500
                : prixState['vitreFen_prix']) || 0
             : (prixState[item.key + '_prix'] || 0);
         const subtotal = item.noQty ? prix : qty * prix;
@@ -3428,7 +3442,9 @@
 
   const today = new Date().toISOString().split('T')[0];
   document.getElementById('pdfDate').value = today;
-  ['pdfClient','pdfClientTel','pdfClientAdresse','pdfRef','pdfDate','pdfObjet'].forEach(id => document.getElementById(id).addEventListener('input', updatePdfPreview));
+  document.getElementById('pdfClient').addEventListener('input', updatePdfPreview);
+  document.getElementById('pdfDate').addEventListener('input', updatePdfPreview);
+  document.getElementById('pdfObjet').addEventListener('input', updatePdfPreview);
 
   const VITRE_TYPES = {
     '36000':    { label: 'VIP — 320×225 cm',    surface: 72000, w: 320,   h: 225 },
@@ -3449,6 +3465,9 @@
     window._vitreType = vitreTypeEl.value === '36000' ? 'vip'
       : (vitreTypeEl.value === '36000_qa' || vitreTypeEl.value === '36000_qb') ? 'q' : 'd';
     if (window._prixState) {
+      if (window._vitreType === 'vip') window._prixState['vitreFen_prix'] = 48000;
+      else if (window._vitreType === 'q') window._prixState['vitreFen_prix'] = 10500;
+      else window._prixState['vitreFen_prix'] = 24000;
     }
     if (window._prixState) window._prixState['vitrePorte_manual'] = false;
     vitreTypeNote.textContent = `Plateau : ${type.label}`;
@@ -3712,39 +3731,61 @@
     const saved = localStorage.getItem('devisAlu_prix');
     if (saved) safeMerge(window._prixState, JSON.parse(saved));
   } catch(e) {}
-  // Migration individuelle des anciens tarifs par défaut vers la grille corrigée.
-  if (Number(prixState.vitreFen_prix) === 24000) prixState.vitreFen_prix = 48000;
-  if (Number(prixState.vitreFen_vip_prix) === 48000) prixState.vitreFen_vip_prix = 24000;
-  if (!Number.isFinite(Number(prixState.vitreFen_q_prix))) prixState.vitreFen_q_prix = 12000;
 
   /* ===== Réglage des formules ===== */
+  const FORM_LABELS = [
+    ['barLen', 'Longueur d\'une barre'], ['kerf', 'Trait de scie entre deux pièces'],
+    ['dedAvec', 'Porte AVEC carreaux : retrait en hauteur'], ['dedSans', 'Porte SANS carreaux : retrait en hauteur'],
+    ['ep', 'Double battant : retrait en plus (hauteur)'], ['retBattant', 'Largeur battant = largeur porte −'],
+    ['retParclose', 'Double battant : largeur vitre = battant −'], ['retTraverse', 'Traverse 75 = largeur porte −'],
+    ['retVitreL', 'Vitre porte : largeur = largeur porte −'], ['retVitreH1', 'Vitre porte : hauteur = (hauteur −'],
+    ['retVitreH2', '… puis − (barre) puis ÷ 2'], ['ajoutCouvre', 'Couvre joint : on ajoute'], ['retVitreFen', 'Vitre fenêtre : retrait (largeur et hauteur)']
+  ];
+  function formulesRecalcul() {
+    try {
+      Array.from(dimRows.children).forEach(r => { const w = r.querySelector('.frame-width'); if (w && w.value !== '') w.dispatchEvent(new Event('input', { bubbles: true })); });
+      recomputeAllPortes(); updateProfilsCount(); updateVitrePanelVisualisation(); buildAllPrix(); updatePdfPreview();
+    } catch (e) { console.error(e); }
+  }
+  function formulesUI() {
+    const box = document.getElementById('formulesBox'); if (!box) return;
+    box.innerHTML = FORM_LABELS.map(([k, lab]) => '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><label style="flex:1;font-size:.78rem;color:var(--muted);">' + lab + '</label><input type="number" step="0.5" min="0" data-form="' + k + '" value="' + FORM[k] + '" style="width:84px;"></div>').join('');
+    box.querySelectorAll('input[data-form]').forEach(i => i.addEventListener('change', () => {
+      const v = parseFloat(i.value);
+      if (!isFinite(v) || v < 0 || v > 2000 || (i.dataset.form === 'barLen' && v < 50)) { i.value = FORM[i.dataset.form]; acpToast('Valeur invalide'); return; }
+      FORM[i.dataset.form] = v;
+      try { localStorage.setItem('devisAlu_formules', JSON.stringify(FORM)); } catch (e) {}
+      formulesRecalcul(); acpToast('Formule mise à jour ✓');
+    }));
+  }
+  function formulesReset() {
+    Object.assign(FORM, FORM_DEF);
+    try { localStorage.removeItem('devisAlu_formules'); } catch (e) {}
+    formulesUI(); formulesRecalcul(); acpToast("Formules d'origine rétablies");
+  }
   /* ===== Entreprise : logo + nom + téléphone sur le devis (Premium) ===== */
-  window.ENT = { nom: '', slogan: '', tel: '', directeur: '', logo: '', theme: null };
-  try { const e = JSON.parse(localStorage.getItem('devisAlu_entreprise') || 'null'); if (e) { window.ENT.nom = String(e.nom || '').slice(0, 60); window.ENT.slogan = String(e.slogan || '').slice(0, 90); window.ENT.tel = String(e.tel || '').slice(0, 30); window.ENT.directeur = String(e.directeur || '').slice(0, 60); window.ENT.logo = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(e.logo || '') ? e.logo : ''; window.ENT.theme = e.theme && ['accent','dark','soft','line'].every(k => /^#[0-9a-f]{6}$/i.test(e.theme[k] || '')) ? e.theme : null; } } catch (e) {}
+  window.ENT = { nom: '', tel: '', logo: '' };
+  try { const e = JSON.parse(localStorage.getItem('devisAlu_entreprise') || 'null'); if (e) { window.ENT.nom = String(e.nom || '').slice(0, 60); window.ENT.tel = String(e.tel || '').slice(0, 30); window.ENT.logo = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(e.logo || '') ? e.logo : ''; } } catch (e) {}
   function entUI() {
     const g = id => document.getElementById(id); if (!g('entNom')) return;
-    g('entNom').value = ENT.nom; g('entSlogan').value = ENT.slogan; g('entTel').value = ENT.tel; g('entDirecteur').value = ENT.directeur;
+    g('entNom').value = ENT.nom; g('entTel').value = ENT.tel;
     g('entLogoBox').style.display = ENT.logo ? '' : 'none'; g('entLogoDel').style.display = ENT.logo ? '' : 'none';
     if (ENT.logo) g('entLogoImg').src = ENT.logo;
   }
   function entLireChamps() {
-    const n = document.getElementById('entNom'), t = document.getElementById('entTel'), sl = document.getElementById('entSlogan'), dr = document.getElementById('entDirecteur');
+    const n = document.getElementById('entNom'), t = document.getElementById('entTel');
     if (n) ENT.nom = n.value.trim().slice(0, 60);
-    if (sl) ENT.slogan = sl.value.trim().slice(0, 90);
     if (t) ENT.tel = t.value.replace(/[^\d+ ()\-.]/g, '').trim().slice(0, 30);
-    if (dr) ENT.directeur = dr.value.trim().slice(0, 60);
   }
   function entStore() { try { localStorage.setItem('devisAlu_entreprise', JSON.stringify(ENT)); return true; } catch (e) { acpToast('Stockage plein : logo non enregistré'); return false; } }
   function entChoisirLogo() { if (!window.exigerPremium('Logo de votre entreprise')) return; document.getElementById('entLogoFile').click(); }
   function entEnregistrer() {
     if (!window.exigerPremium('Logo et téléphone sur le devis')) return;
     ENT.nom = document.getElementById('entNom').value.trim().slice(0, 60);
-    ENT.slogan = document.getElementById('entSlogan').value.trim().slice(0, 90);
     ENT.tel = document.getElementById('entTel').value.replace(/[^\d+ ()\-.]/g, '').trim().slice(0, 30);
-    ENT.directeur = document.getElementById('entDirecteur').value.trim().slice(0, 60);
     if (entStore()) { entUI(); updatePdfPreview(); acpToast('Entreprise enregistrée ✓'); }
   }
-  function entSupprimerLogo() { entLireChamps(); ENT.logo = ''; ENT.theme = null; if (entStore()) { entUI(); updatePdfPreview(); } }
+  function entSupprimerLogo() { entLireChamps(); ENT.logo = ''; if (entStore()) { entUI(); updatePdfPreview(); } }
   (function () {
     const f = document.getElementById('entLogoFile'); if (!f) return;
     f.addEventListener('change', () => {
@@ -3758,7 +3799,7 @@
           const k = Math.min(1, 320 / Math.max(im.width, im.height));
           const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
           const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
-          entLireChamps(); ENT.theme = extractLogoPdfTheme(c); ENT.logo = c.toDataURL('image/png');
+          entLireChamps(); ENT.logo = c.toDataURL('image/png');
           if (entStore()) { entUI(); updatePdfPreview(); acpToast('Logo ajouté ✓ — appuyez sur Enregistrer'); }
         };
         im.onerror = () => acpToast('Image illisible');
@@ -3767,8 +3808,8 @@
       rd.readAsDataURL(file);
     });
   })();
-  entUI();
-  Object.assign(window, { entChoisirLogo, entEnregistrer, entSupprimerLogo });
+  formulesUI(); entUI();
+  Object.assign(window, { formulesReset, entChoisirLogo, entEnregistrer, entSupprimerLogo });
 
   function updatePdfPreview() {
     const preview = document.getElementById('pdfPreview');
@@ -3794,7 +3835,7 @@
       customProducts: window._customProducts || [],
       carreaux: document.getElementById('porteCarreauxGlobal').value,
       vt: document.getElementById('vitreType').value,
-      pdf: { c: document.getElementById('pdfClient').value, ct: document.getElementById('pdfClientTel').value, ca: document.getElementById('pdfClientAdresse').value, ref: document.getElementById('pdfRef').value, d: document.getElementById('pdfDate').value, o: document.getElementById('pdfObjet').value },
+      pdf: { c: document.getElementById('pdfClient').value, d: document.getElementById('pdfDate').value, o: document.getElementById('pdfObjet').value },
       prix: window._prixState, pm: window._piecesManuelles || []
     };
   }
@@ -3826,7 +3867,7 @@
     fill(vitrePorteRows, ['.vitre-porte-w', '.vitre-porte-h', '.vitre-porte-qty'], d.vp);
     if (d.prix) safeMerge(window._prixState, d.prix);
     if (Array.isArray(d.customProducts)) { window._customProducts=d.customProducts; window._prixState.customProducts=window._customProducts; }
-    if (d.pdf) { setV('pdfClient', d.pdf.c); setV('pdfClientTel', d.pdf.ct || ''); setV('pdfClientAdresse', d.pdf.ca || ''); setV('pdfRef', d.pdf.ref || ''); if (d.pdf.d) setV('pdfDate', d.pdf.d); setV('pdfObjet', d.pdf.o); }
+    if (d.pdf) { setV('pdfClient', d.pdf.c); if (d.pdf.d) setV('pdfDate', d.pdf.d); setV('pdfObjet', d.pdf.o); }
     buildAllPrix(); updateVitrePanelVisualisation(); updatePdfPreview();
     const tb = Array.from(tabs).find(t => t.dataset.tab === d.tab);
     if (tb) tb.click();
@@ -3953,8 +3994,7 @@
   };
 
   // Heure « de confiance » : si l'horloge du téléphone est reculée, on garde la dernière heure vue
-  function _now() {
-    const n = Date.now();
+  function _now() {    const n = Date.now();
     try {
       const seen = Number(localStorage.getItem('acp_seen') || 0);
       if (n < seen) return seen;
@@ -3995,51 +4035,129 @@
   }
   const ALLOW_LEGACY_CODES = false; // codes fixes de test désactivés
 
-  /* ===== ESSAIS GRATUITS PREMIUM : 3 essais à la première installation =====
+  /* ===== ESSAI GRATUIT PREMIUM : 7 jours à partir du premier lancement =====
      1 essai = 1 ouverture de l'application (session). Pendant un essai, toutes les
      fonctionnalités Premium sont débloquées. Après le 3e essai, tout se reverrouille. */
-  const TRIAL_MAX = 3;
+  const TRIAL_MAX = 7;   // essai gratuit : 7 jours
   const TRIAL_KEY = 'acp_trial', TRIAL_SESS = 'acp_trial_sess', TRIAL_COOKIE = 'acp_t';
-  let TRIAL_ACTIVE = false, TRIAL_NUM = 0, TRIAL_USED = 0;
+  let TRIAL_ACTIVE = false, TRIAL_NUM = 0, TRIAL_USED = 0, TRIAL_FUTURE = 0;
+  const trialJoursRestants = () => Math.max(0, TRIAL_MAX - TRIAL_USED) + TRIAL_FUTURE;
   function _trialSig(s) {
     let h = 2166136261; s = 'acp|' + s + '|v1';
     for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
     return h.toString(36);
   }
+  const _DAY = 86400000;
+  const _today = () => Math.floor(Date.now() / _DAY);
+  // Valeur stockée : "<jour de départ>.<signature>" (ancien format "<n>.<signature>" reconnu)
   function _trialParse(raw) {
-    if (raw == null || raw === '') return null;               // jamais utilisé
-    const m = /^(\d{1,2})\.([a-z0-9]+)$/.exec(String(raw));
-    if (!m || m[2] !== _trialSig('n' + m[1])) return TRIAL_MAX; // valeur modifiée => essais épuisés
-    return Math.min(TRIAL_MAX, parseInt(m[1], 10));
+    if (raw == null || raw === '') return null;                          // jamais utilisé
+    const m = /^(\d{1,6})\.([a-z0-9]+)$/.exec(String(raw));
+    if (!m) return -1;                                                   // valeur modifiée => essai terminé
+    if (m[1].length <= 2) return (m[2] === _trialSig('n' + m[1]) && parseInt(m[1], 10) < 3) ? _today() : -1;  // ancien essai (3 devis)
+    return m[2] === _trialSig('s' + m[1]) ? parseInt(m[1], 10) : -1;
   }
   function _trialCookieGet() { const m = document.cookie.match(/(?:^|;\s*)acp_t=([^;]*)/); return m ? decodeURIComponent(m[1]) : null; }
-  function _trialStore(n) {
-    const v = n + '.' + _trialSig('n' + n);
+  function _trialStore(day) {
+    const v = day + '.' + _trialSig('s' + day);
     try { localStorage.setItem(TRIAL_KEY, v); } catch (e) {}
     try { document.cookie = TRIAL_COOKIE + '=' + v + '; max-age=63072000; path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : ''); } catch (e) {}
   }
   (function trialInit() {
-    try { localStorage.setItem('acp_probe', '1'); localStorage.removeItem('acp_probe'); } catch (e) { return; } // sans stockage : pas d'essai (évite les essais illimités)
+    try { localStorage.setItem('acp_probe', '1'); localStorage.removeItem('acp_probe'); } catch (e) { return; } // sans stockage : pas d'essai
     if (TIER_LEVELS[getPaidTier()] >= TIER_LEVELS.premium) return;                                           // déjà abonné Premium : aucun essai
     let ls = null; try { ls = localStorage.getItem(TRIAL_KEY); } catch (e) {}
     const a = _trialParse(ls), b = _trialParse(_trialCookieGet());
-    TRIAL_USED = Math.max(a == null ? 0 : a, b == null ? 0 : b);  // nombre de devis déjà envoyés
-    TRIAL_ACTIVE = TRIAL_USED < TRIAL_MAX;
+    if (a === -1 || b === -1) { TRIAL_USED = TRIAL_MAX; TRIAL_ACTIVE = false; return; }
+    let start = (a == null) ? b : (b == null ? a : Math.min(a, b));     // la date la plus ancienne gagne
+    if (start == null) start = _today();                                // premier lancement : l'essai commence
+    if (a !== start || b !== start) _trialStore(start);
+    const elapsed = Math.max(0, _today() - start);                       // nombre de jours écoulés
+    TRIAL_USED = Math.min(TRIAL_MAX, elapsed);
+    TRIAL_FUTURE = Math.max(0, start - _today());
+    TRIAL_ACTIVE = elapsed < TRIAL_MAX;
   })();
-  // Un devis envoyé = un essai consommé. Après TRIAL_MAX devis, les fonctions Premium se verrouillent.
-  function trialCompterEnvoi() {
-    if (!TRIAL_ACTIVE || TIER_LEVELS[getPaidTier()] >= TIER_LEVELS.premium) return;
-    TRIAL_USED = Math.min(TRIAL_MAX, TRIAL_USED + 1); _trialStore(TRIAL_USED);
-    TRIAL_ACTIVE = TRIAL_USED < TRIAL_MAX;
-    const left = TRIAL_MAX - TRIAL_USED;
-    try { acpToast(left > 0 ? '🎁 Essai gratuit : encore ' + left + ' devis à envoyer' : '🔒 Dernier devis gratuit envoyé — abonnez-vous pour continuer'); } catch (e) {}
-    try { updateLicenceUI(); } catch (e) {}
+  // L'essai se compte en jours : l'envoi d'un devis ne consomme plus rien.
+  function trialCompterEnvoi() { /* essai de 7 jours : rien à compter */ }
+
+  /* ===== Parrainage (serveur de paiement) ===== */
+  function acpDid() {
+    try {
+      let d = localStorage.getItem('acp_did');
+      if (!/^[a-f0-9]{32}$/.test(d || '')) {
+        const a = new Uint8Array(16); (window.crypto || window.msCrypto).getRandomValues(a);
+        d = Array.from(a, b => ('0' + b.toString(16)).slice(-2)).join(''); localStorage.setItem('acp_did', d);
+      }
+      return d;
+    } catch (e) { return ''; }
   }
+  async function refApi(action, extra) {
+    const c = new AbortController(); const t = setTimeout(() => c.abort(), 12000);
+    try {
+      const r = await fetch(PAY_API + '/api/referral', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ action, did: acpDid() }, extra || {})), signal: c.signal });
+      return await r.json();
+    } catch (e) { return { ok: false, reason: 'reseau' }; } finally { clearTimeout(t); }
+  }
+  async function parrainageRafraichir() {
+    const box = document.getElementById('parrainCodeBox'); if (!box) return;
+    const j = await refApi('bonus');
+    if (!j || !j.ok) { box.textContent = 'Connexion requise'; return; }
+    box.textContent = j.code; window._parrainCode = j.code;
+    const u = Math.floor(Number(j.gold_until_ms)) || 0;
+    if (u > Date.now()) { try { localStorage.setItem('acp_ref_gold', u + '.' + _trialSig('g' + u)); } catch (e) {} }
+    const st = document.getElementById('parrainStatut');
+    if (st) {
+      const parts = [];
+      if (Number(j.friends_paid) > 0) parts.push(j.friends_paid + ' ami' + (j.friends_paid > 1 ? 's' : '') + ' abonné' + (j.friends_paid > 1 ? 's' : ''));
+      if (u > Date.now()) parts.push('Gold offert jusqu\'au ' + new Date(u).toLocaleDateString('fr-FR'));
+      if (Number(j.claimed_days) > 0) acpToast('🎁 +' + j.claimed_days + ' jours de Gold offerts grâce à votre parrainage !');
+      st.textContent = parts.join(' — ');
+    }
+    try { updateLicenceUI(); applyFeatureGates(); } catch (e) {}
+  }
+  function parrainagePartager() {
+    const code = window._parrainCode; if (!code) { acpToast('Code indisponible : connectez-vous à internet'); return; }
+    const web = (typeof APP_URL !== 'undefined' && APP_URL) || 'https://alu-cut-pro-app.vercel.app/';
+    const msg = 'Je te recommande ALU CUT PRO : calcul des profilés aluminium et devis en quelques minutes. Utilise mon code ' + code + ' pour avoir 7 jours d\'essai en plus : ' + web;
+    ouvrirLien('https://wa.me/?text=' + encodeURIComponent(msg), msg);
+  }
+  async function parrainageUtiliser() {
+    const inp = document.getElementById('parrainCodeInput'); const code = ((inp && inp.value) || '').trim().toUpperCase();
+    if (!/^ACP[A-Z0-9]{5}$/.test(code)) { acpToast('Code invalide : il ressemble à ACPXXXXX'); return; }
+    acpToast('Vérification du code…');
+    const j = await refApi('redeem', { code });
+    if (j && j.ok) {
+      try {
+        if (TIER_LEVELS[getPaidTier()] < TIER_LEVELS.premium) {
+          const reste = TRIAL_ACTIVE ? Math.max(0, TRIAL_MAX - TRIAL_USED) + TRIAL_FUTURE : 0;
+          _trialStore(_today() + reste);               // l'essai repart avec 7 jours de plus
+          TRIAL_FUTURE = reste; TRIAL_USED = 0; TRIAL_ACTIVE = true;
+        }
+      } catch (e) {}
+      if (inp) inp.value = '';
+      acpToast('🎁 Code validé : 7 jours d\'essai en plus !');
+      try { renderTrialBanner(); updateLicenceUI(); applyFeatureGates(); } catch (e) {}
+      return;
+    }
+    const m = { code_invalide: 'Ce code n\'existe pas.', deja_utilise: 'Vous avez déjà utilisé un code de parrainage.', propre_code: 'Vous ne pouvez pas utiliser votre propre code.', circulaire: 'Ce code ne peut pas être utilisé.', reseau: 'Connexion internet requise.' };
+    acpToast(m[(j && j.reason)] || 'Code refusé.');
+  }
+  // Après un paiement confirmé : le serveur crédite le parrain de l'ami (une seule fois)
+  function parrainagePaye(p) { try { refApi('paid', { sid: p.sid, plan: p.plan, ticket: p.ticket }); } catch (e) {} }
+  Object.assign(window, { parrainagePartager, parrainageUtiliser });
 
   // Palier effectif = meilleur entre l'offre payée et l'essai Premium en cours
   function getCurrentTier() {
     const p = getPaidTier();
-    return (TRIAL_ACTIVE && TIER_LEVELS[p] < TIER_LEVELS.premium) ? 'premium' : p;
+    const t = (TRIAL_ACTIVE && TIER_LEVELS[p] < TIER_LEVELS.premium) ? 'premium' : p;
+    return (TIER_LEVELS[t] < TIER_LEVELS.gold && refGoldActif()) ? 'gold' : t;
+  }
+  // Gold offert par parrainage : date de fin confirmée par le serveur, conservée avec une signature
+  function refGoldActif() {
+    try {
+      const m = /^(\d{10,14})\.([a-z0-9]+)$/.exec(localStorage.getItem('acp_ref_gold') || '');
+      return !!m && m[2] === _trialSig('g' + m[1]) && Date.now() < Number(m[1]);
+    } catch (e) { return false; }
   }
   function renderTrialBanner() {
     const el = document.getElementById('trialBanner'); if (!el) return;
@@ -4056,12 +4174,12 @@
     // 2) Essais gratuits
     btn.addEventListener('click', () => { openSettings(); settingsTab('abo'); });
     if (TRIAL_ACTIVE) {
-      const left = TRIAL_MAX - TRIAL_USED;
-      msg.textContent = '🎁 Essai gratuit : toutes les fonctions Premium sont débloquées. Il vous reste ' + left + ' devis à envoyer.';
+      const left = trialJoursRestants();
+      msg.textContent = '🎁 Essai gratuit de 7 jours : toutes les fonctions Premium sont débloquées. Il vous reste ' + left + ' jour' + (left > 1 ? 's' : '') + '.';
       btn.textContent = 'Voir les offres';
     } else if (TRIAL_USED >= TRIAL_MAX) {
       el.classList.add('ended');
-      msg.textContent = '🔒 Vos ' + TRIAL_MAX + ' devis gratuits sont envoyés. Les fonctions Premium sont verrouillées.';
+      msg.textContent = '🔒 Votre essai gratuit de 7 jours est terminé. Les fonctions Premium sont verrouillées.';
       btn.textContent = 'Débloquer';
     } else { el.style.display = 'none'; return; }
     show();
@@ -4137,7 +4255,7 @@
   }
   window.addEventListener('online', () => { enLigne().then(ok => { if (ok) { acpToast('📶 Connexion rétablie'); verifierPaiement(true); } }); });
   window.addEventListener('offline', () => acpToast("Mode hors ligne : calculs disponibles. Le paiement et l'envoi du devis demandent internet."));
-  fetch(PAY_API + '/api/health').then(r => r.ok ? r.json() : null).then(j => { PAY_ONLINE = !!(j && j.ok); if (PAY_ONLINE) { verifierPaiement(true); revaliderLicence(); } }).catch(() => {});
+  fetch(PAY_API + '/api/health').then(r => r.ok ? r.json() : null).then(j => { PAY_ONLINE = !!(j && j.ok); if (PAY_ONLINE) { verifierPaiement(true); revaliderLicence(); try { parrainageRafraichir(); } catch (e) {} } }).catch(() => {});
   function refreshAbo() {
     ['gold', 'premium'].forEach(k => document.getElementById('plan' + k[0].toUpperCase() + k.slice(1)).classList.toggle('active', PAY_STATE.plan === k));
     document.getElementById('opMtn').classList.toggle('active', PAY_STATE.op === 'mtn');
@@ -4213,7 +4331,7 @@
     clearTimeout(_payPoll);
     try {
       const j = await (await fetch(PAY_API + '/api/status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sid: p.sid, plan: p.plan, ticket: p.ticket }) })).json();
-      if (j.state === 'paid') return paySucces(p, j);
+      if (j.state === 'paid') { parrainagePaye(p); return paySucces(p, j); }
       if (j.state === 'failed') { try { localStorage.removeItem('acp_pay_pending'); } catch (e) {} return payEchec(); }
     } catch (e) {}
     const w = payEl('ppWait'); if (!w) return;
@@ -4302,6 +4420,7 @@
       const j = await r.json();
       if (j.state === 'paid') {
         try { localStorage.removeItem('acp_pay_pending'); } catch (e) {}
+        parrainagePaye(p);
         const v = await (await fetch(PAY_API + '/api/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: j.code }) })).json();
         if (v.ok) activerOffre(v.plan, Number(v.expiresAt) || 0, j.code);
         const msg = 'Bonjour ' + p.nom + ', voici votre code de déblocage ALU CUT PRO (' + TIER_LABELS[j.plan] + ') :\n' + j.code;
@@ -4329,7 +4448,7 @@
     if (note) {
       const paid = getPaidTier();
       note.textContent = (TRIAL_ACTIVE && TIER_LEVELS[paid] < TIER_LEVELS.premium)
-        ? 'Offre actuelle : Premium — essai gratuit : ' + (TRIAL_MAX - TRIAL_USED) + ' devis restant' + ((TRIAL_MAX - TRIAL_USED) > 1 ? 's' : '')
+        ? 'Offre actuelle : Premium — essai gratuit : ' + trialJoursRestants() + ' jour' + (trialJoursRestants() > 1 ? 's' : '') + ' restant' + (trialJoursRestants() > 1 ? 's' : '')
         : 'Offre actuelle : ' + TIER_LABELS[paid] + tierExpiryText();
     }
     if (document.getElementById('aboPayBtn')) refreshAbo();
@@ -4374,6 +4493,7 @@
     document.querySelectorAll('#settingsTabs .stab').forEach(b => b.classList.toggle('active', b.dataset.st === n));
     document.querySelectorAll('#settingsPanel .spane').forEach(x => x.classList.toggle('active', x.id === 'spane-' + n));
     const sp = document.getElementById('settingsPanel'); if (sp) sp.scrollTop = 0;
+    if (n === 'abo') { try { parrainageRafraichir(); } catch (e) {} }
   }
   window.settingsTab = settingsTab;
 
@@ -4408,9 +4528,7 @@
       visPorte_prix:'Vis (porte, unité)'
     };
     const PRIX_VITRE = {
-      vitreFen_prix:'Plateau D — 160×225 cm',
-      vitreFen_vip_prix:'Plateau VIP — 320×225 cm',
-      vitreFen_q_prix:'Plateau 1/4 — 112,5×160 cm'
+      vitreFen_prix:'Plateaux de vitre'
     };
 
     function addRow(container, key, label) {
@@ -4604,7 +4722,7 @@
   }
 
   let SHARE_MODE = 'devis';
-  const APP_URL = 'https://alu-cut-pro-app.vercel.app/'; // lien public officiel de l'application
+  const APP_URL = 'https://alu-cut-pro-app.vercel.app/'; // lien public officiel de l'application)
   function setShareMode(m) {
     SHARE_MODE = m;
     document.getElementById('shareTitle').textContent = m === 'app' ? "📤 Partager l'application" : '📤 Partager le devis';
@@ -4617,12 +4735,11 @@
     return "*Alu Cut Pro* — calculez vos profilés aluminium, vos plans de découpe de vitres et vos devis en quelques secondes." + (web ? '\n' + web : '');
   }
   function partagerApp() {
-    // Ouvre directement WhatsApp avec le message promotionnel et le lien public.
-    const web = (typeof APP_URL !== 'undefined' && APP_URL)
-      ? APP_URL
-      : location.href.split('#')[0].split('?')[0];
+    const web = APP_URL || location.href.split('#')[0].split('?')[0];
     const message = appTexte(web);
-    window.location.href = 'https://wa.me/?text=' + encodeURIComponent(message);
+    const whatsappUrl = 'https://wa.me/?text=' + encodeURIComponent(message);
+    // Ouvre directement WhatsApp avec le texte et le lien de l'application préremplis.
+    ouvrirLien(whatsappUrl, message);
   }
 
   let _dl = null;
@@ -4726,7 +4843,9 @@
     return 'viewer';
   }
 
-  // Télécharge directement l'image PNG du devis
+  // Télécharge le devis sous forme d'image PNG (nommée devis-client.png).
+  // Le lien Blob est conservé assez longtemps pour les WebView Android qui
+  // traitent le clic de téléchargement de façon différée.
   async function telechargerImageDevis() {
     const key = buildPdfHtml();
     let blob = (_pdfCache.key === key && _pdfCache.blob) ? _pdfCache.blob : null;
@@ -4734,22 +4853,52 @@
       acpToast("Création de l'image du devis…");
       blob = await devisImageBlob();
       if (!blob) { acpToast("L'image n'a pas pu être créée. Réessayez."); return false; }
-      _pdfCache.blob = blob; _pdfCache.key = key; _pdfCache.url = URL.createObjectURL(blob);
+      _pdfCache.blob = blob;
+      _pdfCache.key = key;
+      _pdfCache.url = URL.createObjectURL(blob);
     }
+
     fermerPartage();
-    if (await enregistrerFichier(blob, devisNomImage())) return true;
+    const nom = devisNomImage();
+
+    // API de téléchargement de certains navigateurs intégrés, si disponible.
+    if (window.navigator && typeof window.navigator.msSaveOrOpenBlob === 'function') {
+      window.navigator.msSaveOrOpenBlob(blob, nom);
+      acpToast('Téléchargement du devis PNG lancé.');
+      return true;
+    }
+
     const url = _pdfCache.url || URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = devisNomImage();
-    document.body.appendChild(a); a.click(); a.remove();
-    acpToast("Téléchargement de l'image…");
-    // Dans une application Android (WebView) le téléchargement peut être bloqué : on affiche l'image pour l'enregistrer
-    if (/;\s*wv\)/i.test(navigator.userAgent) || /\bwv\b/.test(navigator.userAgent)) {
-      setTimeout(() => {
-        if (!document.getElementById('devisViewer').classList.contains('open')) ouvrirViewer();
-        acpToast("Si le téléchargement n'a pas démarré : appuyez longuement sur l'image pour l'enregistrer.");
-      }, 900);
+    a.href = url;
+    a.download = nom;
+    a.setAttribute('type', 'image/png');
+    a.setAttribute('aria-label', 'Télécharger le devis en image PNG');
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    try {
+      a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+    } catch (e) {
+      a.click();
     }
+    a.remove();
+    acpToast('Téléchargement du devis en image PNG…');
+
+    // Les WebView Android ignorent parfois l'attribut download. On présente
+    // alors le PNG généré pour permettre son enregistrement depuis le téléphone.
+    const ua = navigator.userAgent || '';
+    const isAndroidWebView = /Android/i.test(ua) && (/;\s*wv\)/i.test(ua) || /\bwv\b/i.test(ua));
+    if (isAndroidWebView) {
+      setTimeout(() => {
+        const viewer = document.getElementById('devisViewer');
+        if (viewer && !viewer.classList.contains('open')) ouvrirViewer();
+        acpToast('Si le fichier ne se télécharge pas, maintenez le doigt sur le devis affiché pour l’enregistrer.');
+      }, 1200);
+    }
+
+    // Ne pas révoquer immédiatement l'URL : Android peut démarrer le transfert
+    // après le retour de la fonction.
+    if (!_pdfCache.url) _pdfCache.url = url;
     return true;
   }
 
@@ -4844,8 +4993,7 @@
     try { if (typeof hasTier === 'function' && !hasTier('premium')) {
       if (TRIAL_USED >= TRIAL_MAX && getPaidTier() === 'standard' && typeof ouvrirPaiement === 'function') { acpToast('🔒 Essai gratuit terminé — abonnez-vous pour continuer'); ouvrirPaiement('premium'); return false; }
       acpToast('🔒 ' + fonction + (TRIAL_USED >= TRIAL_MAX ? ' : vos essais gratuits sont terminés — réservé à l\'offre Premium (Paramètres → Abonnements)' : ' : réservé à l\'offre Premium (Paramètres → Abonnements)'));
-      return false;
-    } } catch (e) {}
+      return false;    } } catch (e) {}
     return true;
   };
 
@@ -4897,7 +5045,20 @@
       if (r === false) { acpToast('Le devis n’a pas pu être converti en PNG. Réessayez.'); return; }
     }
     if (kind === 'whatsapp') {
-      // wa.me refuse les liens trop longs : on envoie un résumé court et on copie le devis complet
+      // Priorité au partage du vrai PNG du devis (et non à un simple texte).
+      // Si le WebView ne sait pas partager un fichier, envoyerPdf affiche le PNG
+      // et propose ensuite d'ouvrir WhatsApp pour joindre l'image enregistrée.
+      const resultatImage = await envoyerPdf(objet, intro);
+      if (resultatImage === true || resultatImage === 'cancelled') {
+        fermerPartage();
+        return;
+      }
+      if (resultatImage === 'viewer') return;
+      if (resultatImage === false) {
+        acpToast("Le devis en image n'a pas pu être préparé. Réessayez.");
+        return;
+      }
+      // Dernier recours : partage du texte si aucun mécanisme image n'est disponible.
       const court = txt.length > 1500 ? txt.slice(0, 1500).replace(/\n[^\n]*$/, '') + '\n…' : txt;
       if (txt.length > 1500) copierTexte(txt);
       ouvrirLien('https://wa.me/?text=' + enc(court), txt);
@@ -4971,34 +5132,12 @@
     }
   }
 
-  // Calcule la palette sur le canvas déjà chargé lors de l'import du logo.
-  function extractLogoPdfTheme(canvas){
-    const fallback={accent:'#b58b42',dark:'#25211a',soft:'#f7f2e8',line:'#e8dfcd'};
-    try{
-      const c=document.createElement('canvas');c.width=36;c.height=36;
-      const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(canvas,0,0,36,36);
-      const d=x.getImageData(0,0,36,36).data,bins=Object.create(null);
-      for(let i=0;i<d.length;i+=4){const alpha=d[i+3]/255;if(alpha<.35)continue;const r=d[i],g=d[i+1],b=d[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=mx?(mx-mn)/mx:0;if(mx>246||mx<35||sat<.2)continue;const key=[r,g,b].map(v=>Math.min(255,Math.round(v/24)*24)).join(',');bins[key]=(bins[key]||0)+sat*alpha;}
-      const best=Object.keys(bins).sort((u,v)=>bins[v]-bins[u])[0];if(!best)return fallback;
-      const rgb=best.split(',').map(Number),hex=v=>Math.max(0,Math.min(255,v)).toString(16).padStart(2,'0');
-      return{accent:'#'+rgb.map(hex).join(''),dark:'#'+rgb.map(v=>hex(Math.round(v*.48))).join(''),soft:'#'+rgb.map(v=>hex(Math.round(248-(248-v)*.13))).join(''),line:'#'+rgb.map(v=>hex(Math.round(226+(v-226)*.2))).join('')};
-    }catch(e){return fallback;}
-  }
-  function getLogoPdfTheme(){
-    const t=window.ENT&&ENT.theme;
-    if(t&&/^#[0-9a-f]{6}$/i.test(t.accent||'')&&/^#[0-9a-f]{6}$/i.test(t.dark||'')&&/^#[0-9a-f]{6}$/i.test(t.soft||'')&&/^#[0-9a-f]{6}$/i.test(t.line||''))return t;
-    return{accent:'#b58b42',dark:'#25211a',soft:'#f7f2e8',line:'#e8dfcd'};
-  }
-
   function buildPdfHtml() {
     const prixState = window._prixState || {};
     const SECTIONS_PRIX = window._SECTIONS_PRIX || [];
     const currentBarresMap = window._currentBarresMap || {};
     const dimRows = document.getElementById('dimRows');
     const client = escHtml(document.getElementById('pdfClient').value || '—');
-    const clientTel = escHtml(document.getElementById('pdfClientTel')?.value || '—');
-    const clientAdresse = escHtml(document.getElementById('pdfClientAdresse')?.value || '—');
-    const reference = escHtml(document.getElementById('pdfRef')?.value || ('ACP-' + new Date().getFullYear() + '-001'));
     const date = document.getElementById('pdfDate').value
       ? new Date(document.getElementById('pdfDate').value).toLocaleDateString('fr-FR') : '—';
     const objet = escHtml(document.getElementById('pdfObjet').value || '—');
@@ -5173,59 +5312,34 @@
       ? '<div style="text-align:center;color:#ccc;font-size:0.7rem;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:4px;">Devis généré avec ALU CUT PRO — version gratuite</div>'
       : '';
 
-    const quoteTheme=getLogoPdfTheme();
-    const quoteVars='--brand-accent:'+quoteTheme.accent+';--brand-dark:'+quoteTheme.dark+';--brand-soft:'+quoteTheme.soft+';--brand-line:'+quoteTheme.line+';';
-    let structureName='ALU CUT PRO', businessLogo='', businessSlogan='', businessPhone='', directorName='';
-    try{if(hasTier('premium')&&window.ENT){structureName=ENT.nom||'Votre entreprise';businessLogo=ENT.logo||'';businessSlogan=ENT.slogan||'';businessPhone=ENT.tel||'';directorName=ENT.directeur||'';}}catch(e){}
-    const entete='<div class="business-head">'+(businessLogo?'<div class="business-logo-wrap"><img class="business-logo" src="'+businessLogo+'" alt="Logo de '+escHtml(structureName)+'"></div>':'<div class="business-logo-placeholder"></div>')+'<div class="business-copy"><div class="business-name">'+escHtml(structureName)+'</div>'+(businessSlogan?'<div class="business-slogan">'+escHtml(businessSlogan)+'</div>':'')+(businessPhone?'<div class="business-phone">Tél : '+escHtml(businessPhone)+'</div>':'')+'</div></div>';
-    return `<div class="acp-quote" style="${quoteVars}">
-      <style>
-      .acp-quote{font-family:Arial,Helvetica,sans-serif;color:#252525;max-width:760px;margin:0 auto;background:#fff;border:1px solid var(--brand-line);box-shadow:0 5px 24px rgba(30,24,12,.08);padding:30px 34px;box-sizing:border-box}
-      .acp-quote *{box-sizing:border-box}.acp-quote .goldline{height:6px;background:linear-gradient(90deg,var(--brand-dark),var(--brand-accent),var(--brand-soft),var(--brand-accent));margin:-30px -34px 24px}
-      .acp-quote .brand{display:block;border-bottom:2px solid var(--brand-line);padding-bottom:14px;margin-bottom:16px}
-      .acp-quote .business-head{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center;gap:18px;min-height:96px}
-      .acp-quote .business-logo-wrap{width:112px;height:88px;display:flex;align-items:center;justify-content:flex-start}
-      .acp-quote .business-logo{display:block;width:108px;height:84px;object-fit:contain;object-position:left center}
-      .acp-quote .business-logo-placeholder{width:108px;height:70px}
-      .acp-quote .business-copy{text-align:center;min-width:0;padding:0 8px}
-      .acp-quote .business-name{font-size:23px;font-weight:800;line-height:1.15;letter-spacing:.45px;color:var(--brand-dark);overflow-wrap:anywhere;text-align:center}
-      .acp-quote .business-slogan{font-size:11px;font-style:italic;color:var(--brand-accent);margin-top:5px;overflow-wrap:anywhere}
-      .acp-quote .business-phone{font-size:10px;color:#555;margin-top:5px;overflow-wrap:anywhere}
-      .acp-quote .doctitle{font-size:23px;line-height:1.15;letter-spacing:1px;font-weight:800;color:var(--brand-dark);margin:0;text-align:center}
-      .acp-quote .subtitle{font-size:9px;color:#777;text-align:center;margin-top:5px}
-      .acp-quote .meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
-      .acp-quote .meta>div{background:var(--brand-soft);border:1px solid var(--brand-line);border-left:3px solid var(--brand-accent);padding:10px 12px;font-size:11px}
-      .acp-quote .meta b,.acp-quote .object b{color:var(--brand-dark)}
-      .acp-quote .object{background:var(--brand-soft);border:1px solid var(--brand-line);border-left:3px solid var(--brand-accent);padding:10px 12px;margin:0 0 18px;font-size:11px}
-      .acp-quote table{width:100%;border-collapse:collapse;font-size:10.5px;margin:0 0 18px}
-      .acp-quote thead th{background:var(--brand-dark)!important;color:#fff!important;text-transform:uppercase;letter-spacing:.6px;font-size:9px;padding:11px 9px!important;border:1px solid var(--brand-dark);text-align:left}
-      .acp-quote thead th:not(:first-child){text-align:right}.acp-quote thead th:nth-child(2){text-align:center}
-      .acp-quote tbody td{padding:8px 9px!important;border-bottom:1px solid var(--brand-line);vertical-align:top}
-      .acp-quote tbody tr:nth-child(even){background:#fcfbf8}.acp-quote tbody td[style*="background"]{background:var(--brand-soft)!important;color:var(--brand-dark);font-weight:700;border-color:var(--brand-line)}
-      .acp-quote tfoot td{background:var(--brand-dark)!important;color:#fff!important;padding:13px 10px!important;border:0}
-      .acp-quote tfoot td:last-child{color:#fff!important;font-size:13px;border-left:3px solid var(--brand-accent)}
-      .acp-quote .signature-row{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;border-top:1px solid var(--brand-line);padding-top:18px;margin-top:22px;min-height:110px}
-      .acp-quote .thanks{font-size:14px;font-weight:700;color:var(--brand-dark);align-self:center}
-      .acp-quote .signature{width:220px;text-align:center;color:#444;font-size:10px}
-      .acp-quote .signature-label{font-weight:700;color:var(--brand-dark)}
-      .acp-quote .signature-line{height:32px;border-bottom:1px solid #777;margin:0 8px 5px}
-      .acp-quote .signature-role{font-weight:700;color:var(--brand-accent)}
-      .acp-quote .signature-name{font-weight:800;color:var(--brand-dark);font-size:12px;margin-top:3px}
-      .acp-quote h3{color:var(--brand-accent)}
-      @media(max-width:520px){.acp-quote{padding:20px 14px}.acp-quote .goldline{margin:-20px -14px 18px}.acp-quote .business-head{grid-template-columns:78px minmax(0,1fr);gap:8px;min-height:76px}.acp-quote .business-logo-wrap,.acp-quote .business-logo{width:76px;height:68px}.acp-quote .business-name{font-size:17px}.acp-quote .doctitle,.acp-quote .subtitle{text-align:center}.acp-quote .signature-row{flex-direction:column;align-items:stretch}.acp-quote .signature{align-self:flex-end;max-width:100%}.acp-quote table{font-size:9px}.acp-quote tbody td{padding:6px 5px!important}}
-      @media print{.acp-quote{max-width:none;border:0;box-shadow:none;padding:0}.acp-quote .goldline{margin:0 0 18px}tr{break-inside:avoid;page-break-inside:avoid}}
-      </style>
-      <div class="goldline"></div>
-      <div class="brand">${entete}<h2 class="doctitle">DEVIS PROFESSIONNEL</h2><div class="subtitle">FENÊTRES · PORTES · VITRAGES</div></div>
+    let entete = '';
+    try {
+      if (hasTier('premium') && window.ENT && (ENT.logo || ENT.nom || ENT.tel)) {
+        entete = '<div style="text-align:center;margin-bottom:10px;">'
+          + (ENT.logo ? '<img src="' + ENT.logo + '" alt="" style="max-height:70px;max-width:60%;object-fit:contain;display:block;margin:0 auto 4px;">' : '')
+          + (ENT.nom ? '<div style="font-weight:700;font-size:.95rem;">' + escHtml(ENT.nom) + '</div>' : '')
+          + (ENT.tel ? '<div style="font-size:.8rem;color:#333;">Tél : ' + escHtml(ENT.tel) + '</div>' : '')
+          + '</div>';
+      }
+    } catch (e) {}
+    return `<div style="font-family:sans-serif;color:#111;max-width:700px;margin:0 auto;">
+      ${entete}
       ${watermark}
-      <div class="meta"><div><b>RÉFÉRENCE DU DEVIS</b><br>${reference}<br><b>DATE</b> : ${date}</div><div><b>CLIENT</b><br>${client}<br><b>TÉLÉPHONE</b> : ${clientTel}<br><b>ADRESSE</b> : ${clientAdresse}</div></div>
-      <div class="object"><b>OBJET :</b> ${objet}</div>
-      <table><thead><tr><th>Désignation</th><th>Qté</th><th>Prix unit.</th><th>Total FCFA</th></tr></thead><tbody>${prixRows}</tbody>
-      <tfoot><tr><td colspan="3" style="text-align:right;font-weight:700;">TOTAL GÉNÉRAL</td><td style="text-align:right;font-weight:800;">${grandTotal.toLocaleString('fr-FR')} FCFA</td></tr></tfoot></table>
-      ${isPetit ? `<h3 style="font-size:12px;text-transform:uppercase;border-bottom:1px solid #d8c69f;padding-bottom:7px;margin-top:18px;">Ajustement petit chantier</h3>
-      <table><thead><tr><th>Désignation</th><th>Qté</th><th>Prix unit.</th><th>Total FCFA</th></tr></thead><tbody>${petitRows}</tbody>
-      <tfoot><tr><td colspan="3" style="text-align:right;font-weight:700;">TOTAL PETIT CHANTIER</td><td style="text-align:right;font-weight:800;">${fmt(petitTotal)} FCFA</td></tr></tfoot></table>` : ''}
-      <div class="signature-row"><div class="thanks">Merci pour votre confiance.</div><div class="signature"><div class="signature-label">Pour ${escHtml(structureName)}</div><div class="signature-line"></div><div class="signature-role">Le Directeur</div><div class="signature-name">${escHtml(directorName)}</div></div></div>
+      <h2 style="text-align:center;font-size:1rem;text-transform:uppercase;border-bottom:2px solid #ff6b35;padding-bottom:6px;">DEVIS — FENÊTRES COULISSANTES</h2>
+      <div style="display:flex;justify-content:space-between;font-size:0.75rem;margin:10px 0 4px;"><span><b>Client :</b> ${client}</span><span><b>Date :</b> ${date}</span></div>
+      <div style="font-size:0.75rem;margin-bottom:14px;"><b>Objet :</b> ${objet}</div>
+      <table style="width:100%;border-collapse:collapse;font-size:0.78rem;margin-bottom:16px;">
+        <thead><tr style="background:#1a1a1a;color:#ffffff;"><th style="text-align:left;padding:8px;">Désignation</th><th style="text-align:center;padding:8px;">Qté</th><th style="text-align:right;padding:8px;">Prix unit.</th><th style="text-align:right;padding:8px;">Total</th></tr></thead>
+        <tbody>${prixRows}</tbody>
+        <tfoot><tr style="background:#222;color:#fff;"><td colspan="3" style="text-align:right;padding:8px;font-weight:700;">TOTAL GÉNÉRAL</td><td style="text-align:right;padding:8px;font-weight:700;color:#ff6b35;">${grandTotal.toLocaleString('fr-FR')} FCFA</td></tr></tfoot>
+      </table>
+      ${isPetit ? `
+      <h3 style="font-size:0.85rem;text-transform:uppercase;border-bottom:1px solid #ccc;padding-bottom:4px;margin-top:16px;">Ajustement petit chantier</h3>
+      <table style="width:100%;border-collapse:collapse;font-size:0.78rem;margin-bottom:16px;">
+        <thead><tr style="background:#1a1a1a;color:#fff;"><th style="text-align:left;padding:8px;">Désignation</th><th style="text-align:center;padding:8px;">Qté</th><th style="text-align:right;padding:8px;">Prix unit.</th><th style="text-align:right;padding:8px;">Total</th></tr></thead>
+        <tbody>${petitRows}</tbody>
+        <tfoot><tr style="background:#222;color:#fff;"><td colspan="3" style="text-align:right;padding:8px;font-weight:700;">TOTAL PETIT CHANTIER</td><td style="text-align:right;padding:8px;font-weight:700;color:#ff6b35;">${fmt(petitTotal)} FCFA</td></tr></tfoot>
+      </table>` : ''}
     </div>`;
   }
 
@@ -5236,7 +5350,7 @@
     if (preview) preview.innerHTML = content;
     const win = window.open('', '_blank');
     if (!win) { alert('Autorisez les popups pour générer le PDF'); return; }
-    win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Devis ALU CUT PRO</title><style>@page{size:A4 portrait;margin:14mm}html,body{margin:0;padding:0;background:#fff;font-family:Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}.acp-quote{max-width:none!important;width:100%!important;border:0!important;box-shadow:none!important;padding:0!important}tr{break-inside:avoid;page-break-inside:avoid}@media screen{body{padding:18px;background:#f2f0eb}.acp-quote{max-width:800px!important;margin:0 auto!important;padding:28px!important;border:1px solid #e5dccb!important;box-shadow:0 8px 30px rgba(0,0,0,.1)!important}}</style></head><body>' + content + '<scr' + 'ipt>window.onload=function(){setTimeout(function(){window.print();},250);}<\/scr' + 'ipt></body></html>');
+    win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Devis</title><style>body{margin:20px;font-family:sans-serif;}@media print{body{margin:10mm;}}</style></head><body>' + content + '<scr' + 'ipt>window.onload=function(){window.print();}<\/scr' + 'ipt></body></html>');
     win.document.close();
   }
 </script>
