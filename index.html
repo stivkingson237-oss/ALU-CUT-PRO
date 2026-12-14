@@ -5467,8 +5467,30 @@
         .acp-invoice .director-name{font-size:12px;font-weight:700;margin-top:5px;overflow-wrap:anywhere}
         .acp-invoice .director-sign-line{height:1px;background:rgba(255,255,255,.75);margin:18px 8px 4px}
         .acp-invoice .director-sign-caption{font-size:8px;opacity:.85}
-        .acp-invoice.pdf-template-blackgold .top-wave{height:205px;background:#fff}.acp-invoice.pdf-template-blackgold .top-wave svg{display:none}.acp-invoice.pdf-template-blackgold .top-wave:before{content:"DEVIS";position:absolute;left:0;top:0;width:67%;height:100%;background:linear-gradient(135deg,#050505 0 70%,#292929 70%);clip-path:polygon(0 0,100% 0,92% 100%,0 100%);color:#fff;font-size:38px;font-weight:900;padding:78px 0 0 48px;z-index:1}.acp-invoice.pdf-template-blackgold .brand-area{right:25px;top:28px;width:210px;color:#171717}.acp-invoice.pdf-template-blackgold .brand-logo{background:#fff;box-shadow:none}.acp-invoice.pdf-template-blackgold .company-tag{color:#555}.acp-invoice.pdf-template-blackgold .invoice-title{color:#171717}.acp-invoice.pdf-template-blackgold .top-wave:after{content:"";position:absolute;left:48%;top:0;width:3px;height:110%;background:#c8b47d;transform:rotate(-43deg);z-index:2}.acp-invoice.pdf-template-blackgold .footer-wave{height:90px;background:#111}.acp-invoice.pdf-template-blackgold .footer-wave svg{display:none}
-        .acp-invoice.pdf-template-red .top-wave{height:190px;background:#111820}.acp-invoice.pdf-template-red .top-wave svg{display:none}.acp-invoice.pdf-template-red .top-wave:before{content:"";position:absolute;left:0;right:0;bottom:0;height:74px;background:#e21e26;clip-path:polygon(0 0,50% 70%,100% 0,100% 42%,50% 100%,0 42%)}.acp-invoice.pdf-template-red .brand-area{left:38px;right:auto;top:22px;width:260px;text-align:left}.acp-invoice.pdf-template-red .brand-logo{display:inline-block;width:58px;height:48px;vertical-align:middle;margin:0 8px 0 0}.acp-invoice.pdf-template-red .company-name{display:inline-block;vertical-align:middle;max-width:180px}.acp-invoice.pdf-template-red .company-tag{margin-left:68px;text-align:left}.acp-invoice.pdf-template-red .invoice-title{color:#171a20;text-align:right}.acp-invoice.pdf-template-red thead th{background:#e21e26}.acp-invoice.pdf-template-red tfoot td{background:#15191f}.acp-invoice.pdf-template-red .footer-wave{height:75px;background:#e21e26}.acp-invoice.pdf-template-red .footer-wave svg{display:none}.acp-invoice.pdf-template-red .director-signature{border-color:#fff}
+        /* Les trois modèles conservent leur composition, mais leurs couleurs viennent du logo. */
+        .acp-invoice.pdf-template-blackgold .top-wave{height:205px;background:#fff}
+        .acp-invoice.pdf-template-blackgold .top-wave svg{display:none}
+        .acp-invoice.pdf-template-blackgold .top-wave:before{content:"DEVIS";position:absolute;left:0;top:0;width:67%;height:100%;background:linear-gradient(135deg,var(--brand-dark) 0 70%,var(--brand-secondary) 70%);clip-path:polygon(0 0,100% 0,92% 100%,0 100%);color:#fff;font-size:38px;font-weight:900;padding:78px 0 0 48px;z-index:1}
+        .acp-invoice.pdf-template-blackgold .brand-area{right:25px;top:28px;width:210px;color:var(--brand-dark)}
+        .acp-invoice.pdf-template-blackgold .brand-logo{background:#fff;box-shadow:none}
+        .acp-invoice.pdf-template-blackgold .company-tag{color:var(--brand-dark)}
+        .acp-invoice.pdf-template-blackgold .invoice-title{color:var(--brand)}
+        .acp-invoice.pdf-template-blackgold .top-wave:after{content:"";position:absolute;left:48%;top:0;width:3px;height:110%;background:var(--brand-accent);transform:rotate(-43deg);z-index:2}
+        .acp-invoice.pdf-template-blackgold .footer-wave{height:90px;background:var(--brand-dark)}
+        .acp-invoice.pdf-template-blackgold .footer-wave svg{display:none}
+        .acp-invoice.pdf-template-red .top-wave{height:190px;background:var(--brand-dark)}
+        .acp-invoice.pdf-template-red .top-wave svg{display:none}
+        .acp-invoice.pdf-template-red .top-wave:before{content:"";position:absolute;left:0;right:0;bottom:0;height:74px;background:var(--brand);clip-path:polygon(0 0,50% 70%,100% 0,100% 42%,50% 100%,0 42%)}
+        .acp-invoice.pdf-template-red .brand-area{left:38px;right:auto;top:22px;width:260px;text-align:left}
+        .acp-invoice.pdf-template-red .brand-logo{display:inline-block;width:58px;height:48px;vertical-align:middle;margin:0 8px 0 0}
+        .acp-invoice.pdf-template-red .company-name{display:inline-block;vertical-align:middle;max-width:180px}
+        .acp-invoice.pdf-template-red .company-tag{margin-left:68px;text-align:left}
+        .acp-invoice.pdf-template-red .invoice-title{color:var(--brand-dark);text-align:right}
+        .acp-invoice.pdf-template-red thead th{background:var(--brand)}
+        .acp-invoice.pdf-template-red tfoot td{background:var(--brand-dark)}
+        .acp-invoice.pdf-template-red .footer-wave{height:75px;background:var(--brand)}
+        .acp-invoice.pdf-template-red .footer-wave svg{display:none}
+        .acp-invoice.pdf-template-red .director-signature{border-color:var(--brand-accent)}
 
 
         .acp-invoice .section-row td{background:var(--brand-soft)!important;color:var(--brand-dark)!important;font-weight:800!important}
