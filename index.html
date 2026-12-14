@@ -3712,11 +3712,9 @@
     const saved = localStorage.getItem('devisAlu_prix');
     if (saved) safeMerge(window._prixState, JSON.parse(saved));
   } catch(e) {}
-  // Migration des anciens tarifs par défaut (D=24 000 / VIP=48 000) vers la grille corrigée.
-  if (Number(prixState.vitreFen_prix) === 24000 && Number(prixState.vitreFen_vip_prix) === 48000) {
-    prixState.vitreFen_prix = 48000;
-    prixState.vitreFen_vip_prix = 24000;
-  }
+  // Migration individuelle des anciens tarifs par défaut vers la grille corrigée.
+  if (Number(prixState.vitreFen_prix) === 24000) prixState.vitreFen_prix = 48000;
+  if (Number(prixState.vitreFen_vip_prix) === 48000) prixState.vitreFen_vip_prix = 24000;
   if (!Number.isFinite(Number(prixState.vitreFen_q_prix))) prixState.vitreFen_q_prix = 12000;
 
   /* ===== Réglage des formules ===== */
