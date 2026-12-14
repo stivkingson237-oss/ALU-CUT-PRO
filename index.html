@@ -4604,7 +4604,7 @@
   }
 
   let SHARE_MODE = 'devis';
-  const APP_URL = ''; // lien public de l'application (à renseigner une fois hébergée)
+  const APP_URL = 'https://alu-cut-pro-app.vercel.app/'; // lien public officiel de l'application
   function setShareMode(m) {
     SHARE_MODE = m;
     document.getElementById('shareTitle').textContent = m === 'app' ? "📤 Partager l'application" : '📤 Partager le devis';
@@ -4616,7 +4616,14 @@
   function appTexte(web) {
     return "*Alu Cut Pro* — calculez vos profilés aluminium, vos plans de découpe de vitres et vos devis en quelques secondes." + (web ? '\n' + web : '');
   }
-  function partagerApp() { setShareMode('app'); }
+  function partagerApp() {
+    // Ouvre directement WhatsApp avec le message promotionnel et le lien public.
+    const web = (typeof APP_URL !== 'undefined' && APP_URL)
+      ? APP_URL
+      : location.href.split('#')[0].split('?')[0];
+    const message = appTexte(web);
+    window.location.href = 'https://wa.me/?text=' + encodeURIComponent(message);
+  }
 
   let _dl = null;
   try { if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { _dl = d || null; }, () => {}); } catch (e) {}
