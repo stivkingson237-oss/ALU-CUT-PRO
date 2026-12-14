@@ -5365,39 +5365,40 @@
     return `
     <div class="acp-invoice" style="--brand:${palette.primary};--brand-dark:${palette.dark};--brand-soft:${palette.soft};--brand-text:${palette.text};">
       <style>
-        .acp-invoice{position:relative;width:100%;max-width:760px;min-height:980px;margin:0 auto;padding:0 0 0;background:#fff;color:#20242a;font-family:Arial,Helvetica,sans-serif;overflow:hidden;border:1px solid #e8e4da;box-shadow:0 3px 18px rgba(0,0,0,.07)}
+        .acp-invoice{position:relative;width:100%;max-width:760px;min-height:980px;margin:0 auto;padding:0;background:#fff;color:#20242a;font-family:Arial,Helvetica,sans-serif;overflow:hidden;border:1px solid #e8e4da;box-shadow:0 8px 30px rgba(18,30,44,.12);-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
         .acp-invoice *{box-sizing:border-box}
-        .acp-invoice .top-wave{height:190px;position:relative;background:var(--brand-dark);overflow:hidden}
+        .acp-invoice .top-wave,.acp-invoice .footer-wave,.acp-invoice thead th,.acp-invoice tfoot td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+        .acp-invoice .top-wave{height:205px;position:relative;background:var(--brand-dark);overflow:hidden}
         .acp-invoice .top-wave svg{position:absolute;left:0;bottom:-1px;width:100%;height:100%;display:block}
         .acp-invoice .top-wave .gold-line{fill:var(--brand)}
         .acp-invoice .top-wave .white-wave{fill:#fff}
-        .acp-invoice .brand-area{position:absolute;right:34px;top:24px;width:210px;text-align:center;color:#fff;z-index:2}
-        .acp-invoice .brand-logo{display:block;max-width:118px;max-height:76px;object-fit:contain;margin:0 auto 7px;background:rgba(255,255,255,.94);padding:5px;border-radius:5px}
+        .acp-invoice .brand-area{position:absolute;right:38px;top:25px;width:225px;text-align:center;color:#fff;z-index:2}
+        .acp-invoice .brand-logo{display:block;max-width:138px;max-height:86px;object-fit:contain;margin:0 auto 7px;background:rgba(255,255,255,.94);padding:5px;border-radius:5px}
         .acp-invoice .brand-placeholder{width:58px;height:58px;margin:0 auto 8px;border:2px solid var(--brand);border-radius:50%;display:grid;place-items:center;color:var(--brand);font-weight:800;font-size:18px}
         .acp-invoice .company-name{font-weight:800;font-size:17px;letter-spacing:.8px;text-transform:uppercase}
         .acp-invoice .company-tag{font-size:9px;letter-spacing:1.6px;opacity:.82;margin-top:4px}
-        .acp-invoice .invoice-body{position:relative;padding:0 42px 28px;margin-top:-3px}
-        .acp-invoice .invoice-title{font-size:36px;line-height:1.05;font-weight:800;color:var(--brand);letter-spacing:.5px;margin:2px 0 8px;text-transform:uppercase}
-        .acp-invoice .subtitle{font-size:10px;font-weight:700;color:#69717a;letter-spacing:1.4px;text-transform:uppercase;margin-bottom:24px}
+        .acp-invoice .invoice-body{position:relative;padding:0 46px 32px;margin-top:-3px}
+        .acp-invoice .invoice-title{font-size:39px;line-height:1.05;font-weight:800;color:var(--brand);letter-spacing:.5px;margin:2px 0 8px;text-transform:uppercase}
+        .acp-invoice .subtitle{font-size:10.5px;font-weight:700;color:#69717a;letter-spacing:1.4px;text-transform:uppercase;margin-bottom:24px}
         .acp-invoice .meta-grid{display:flex;justify-content:space-between;gap:22px;margin-bottom:22px;align-items:flex-start}
         .acp-invoice .meta-label{font-size:10px;font-weight:800;letter-spacing:1px;color:var(--brand-dark);margin-bottom:7px}
         .acp-invoice .meta-value{font-size:13px;font-weight:600;color:#343a40;line-height:1.5;overflow-wrap:anywhere}
         .acp-invoice .meta-right{text-align:right;min-width:145px}
         .acp-invoice .ref-number{font-size:12px;font-weight:800;color:#303840}
         .acp-invoice .meta-small{font-size:11px;color:#68717a;margin-top:5px}
-        .acp-invoice table{width:100%;border-collapse:collapse;font-size:11px;margin:0 0 17px}
-        .acp-invoice thead th{background:var(--brand);color:#fff;text-align:left;padding:11px 9px;font-size:10px;letter-spacing:.5px;text-transform:uppercase}
+        .acp-invoice table{width:100%;border-collapse:separate;border-spacing:0;font-size:11.5px;margin:0 0 19px;table-layout:auto}
+        .acp-invoice thead th{background:var(--brand);color:#fff;text-align:left;padding:13px 10px;font-size:10px;letter-spacing:.5px;text-transform:uppercase}
         .acp-invoice thead th:nth-child(2){text-align:center}
         .acp-invoice thead th:nth-child(3),.acp-invoice thead th:nth-child(4){text-align:right}
-        .acp-invoice tbody td{padding:9px 9px;border-bottom:1px solid #d9d9d9;vertical-align:top;color:#30363d}
+        .acp-invoice tbody td{padding:10px 10px;border-bottom:1px solid #e2e5e8;vertical-align:top;color:#30363d}
         .acp-invoice tbody tr:nth-child(even) td{background:#fcfcfb}
         .acp-invoice tbody tr td:first-child{font-weight:600}
-        .acp-invoice tfoot td{background:var(--brand-dark);color:#fff;padding:12px 9px;font-weight:800;font-size:12px}
+        .acp-invoice tfoot td{background:var(--brand-dark);color:#fff;padding:15px 10px;font-weight:800;font-size:12px}
         .acp-invoice tfoot td:last-child{color:#fff;text-align:right;font-size:14px}
         .acp-invoice .terms{margin:18px 0 0 auto;max-width:390px;text-align:right}
         .acp-invoice .terms-title{font-size:18px;font-weight:800;color:var(--brand);text-transform:uppercase;margin-bottom:7px}
         .acp-invoice .terms-text{font-size:9px;line-height:1.55;color:#69717a}
-        .acp-invoice .footer-wave{height:145px;position:relative;background:var(--brand-dark);margin-top:30px;color:#fff}
+        .acp-invoice .footer-wave{height:155px;position:relative;background:var(--brand-dark);margin-top:30px;color:#fff}
         .acp-invoice .footer-wave svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
         .acp-invoice .footer-wave .gold-line{fill:var(--brand)}
         .acp-invoice .footer-wave .white-wave{fill:#fff}
@@ -5405,7 +5406,16 @@
         .acp-invoice .contact-line{white-space:normal}
         .acp-invoice .footer-note{position:absolute;right:30px;bottom:25px;z-index:2;text-align:right;font-size:9px;color:#fff;opacity:.85}
         .acp-invoice .section-row td{background:var(--brand-soft)!important;color:var(--brand-dark)!important;font-weight:800!important}
-        @media print{.acp-invoice{box-shadow:none;border:0;max-width:none}.acp-invoice .top-wave,.acp-invoice .footer-wave,.acp-invoice thead,.acp-invoice tfoot{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+        .acp-invoice tbody tr,.acp-invoice thead,.acp-invoice tfoot{break-inside:avoid;page-break-inside:avoid}
+        .acp-invoice table{break-inside:auto;page-break-inside:auto}
+        @page{size:A4 portrait;margin:0}
+        @media print{
+          html,body{margin:0!important;padding:0!important;background:#fff!important}
+          .acp-invoice{width:210mm;max-width:210mm;min-height:297mm;margin:0;box-shadow:none;border:0;overflow:visible}
+          .acp-invoice .invoice-body{padding-left:12mm;padding-right:12mm;padding-bottom:8mm}
+          .acp-invoice .footer-wave{break-inside:avoid;page-break-inside:avoid}
+          .acp-invoice .top-wave,.acp-invoice .footer-wave,.acp-invoice thead,.acp-invoice tfoot{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+        }
       </style>
       <div class="top-wave">
         <svg viewBox="0 0 760 190" preserveAspectRatio="none" aria-hidden="true">
@@ -5431,7 +5441,6 @@
         <h3 style="font-size:12px;text-transform:uppercase;color:var(--brand-dark);border-bottom:1px solid var(--brand);padding-bottom:5px;margin:18px 0 8px;">Ajustement petit chantier</h3>
         <table><thead><tr><th>Désignation</th><th>Qté</th><th>Prix unit.</th><th>Total</th></tr></thead><tbody>${petitRows}</tbody>
           <tfoot><tr><td colspan="3" style="text-align:right">TOTAL PETIT CHANTIER</td><td>${fmt(petitTotal)} FCFA</td></tr></tfoot></table>` : ''}
-        <div class="terms"><div class="terms-title">Conditions & informations</div><div class="terms-text">Ce devis est établi sur la base des dimensions et quantités communiquées. Toute modification des mesures ou des matériaux peut entraîner une révision du montant. Merci de votre confiance.</div></div>
       </div>
       <div class="footer-wave">
         <svg viewBox="0 0 760 145" preserveAspectRatio="none" aria-hidden="true">
@@ -5451,7 +5460,7 @@
     if (preview) preview.innerHTML = content;
     const win = window.open('', '_blank');
     if (!win) { alert('Autorisez les popups pour générer le PDF'); return; }
-    win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Devis</title><style>body{margin:20px;font-family:sans-serif;}@media print{body{margin:10mm;}}</style></head><body>' + content + '<scr' + 'ipt>window.onload=function(){window.print();}<\/scr' + 'ipt></body></html>');
+    win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Devis professionnel</title><style>@page{size:A4 portrait;margin:0}html,body{margin:0;padding:0;background:#fff;font-family:Arial,Helvetica,sans-serif}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}@media screen{body{padding:18px;background:#eef0f3}.acp-invoice{margin:0 auto}}</style></head><body>' + content + '<scr' + 'ipt>window.onload=function(){setTimeout(function(){window.print();},250);}<\/scr' + 'ipt></body></html>');
     win.document.close();
   }
 </script>
