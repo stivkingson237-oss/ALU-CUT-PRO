@@ -5221,7 +5221,7 @@
     SECTIONS_PRIX.filter(section => section.id !== 'prixAutres').forEach(section => {
       if (SKIP_SECTIONS_PDF[section.id]) return;
       const sectionName = {prixList:'Matériels — Fenêtres', prixPorte:'Matériels — Portes', prixPorteAccessoires:'Accessoires — Portes', prixAccessoires:'Accessoires'}[section.id] || '';
-      prixRows += `<tr><td colspan="4" style="background:#f0f0f0;font-weight:700;padding:6px 8px;">${sectionName}</td></tr>`;
+      prixRows += `<tr><td colspan="4" style="background:'+palette.soft+';color:'+palette.dark+';font-weight:700;padding:6px 8px;">${sectionName}</td></tr>`;
       section.items.forEach(item => {
         let qty = '';
         if (!item.noQty && !item.autoPercent) {
@@ -5241,7 +5241,7 @@
       });
     });
     if (Array.isArray(window._customProducts) && window._customProducts.length) {
-      prixRows += '<tr><td colspan="4" style="background:#f0f0f0;font-weight:700;padding:6px 8px;">Produits supplémentaires</td></tr>';
+      prixRows += '<tr><td colspan="4" style="background:'+palette.soft+';color:'+palette.dark+';font-weight:700;padding:6px 8px;">Produits supplémentaires</td></tr>';
       window._customProducts.forEach(p => {
         const name=(p.name||'Produit sans nom');
         const type=p.type==='accessoire'?'Accessoire':'Profilé';
@@ -5254,7 +5254,7 @@
     // Toujours placer Transport et Main d'œuvre tout en bas, après les produits supplémentaires.
     const autresSection = SECTIONS_PRIX.find(section => section.id === 'prixAutres');
     if (autresSection && !SKIP_SECTIONS_PDF[autresSection.id]) {
-      prixRows += '<tr><td colspan="4" style="background:#f0f0f0;font-weight:700;padding:6px 8px;">Autres</td></tr>';
+      prixRows += '<tr><td colspan="4" style="background:'+palette.soft+';color:'+palette.dark+';font-weight:700;padding:6px 8px;">Autres</td></tr>';
       autresSection.items.forEach(item => {
         const prix = item.autoPercent ? mainOeuvreVal : (prixState[item.key + '_prix'] || 0);
         const qty = '';
@@ -5285,7 +5285,7 @@
     isPetit = profilsPetit.some(p => p.dim > 0 && calcBars(p.dim / BAR_LEN) <= 0.5);
 
     if (isPetit) {
-      petitRows += `<tr><td colspan="4" style="background:#f0f0f0;font-weight:700;padding:6px 8px;">Profils</td></tr>`;
+      petitRows += `<tr><td colspan="4" style="background:'+palette.soft+';color:'+palette.dark+';font-weight:700;padding:6px 8px;">Profils</td></tr>`;
       profilsPetit.forEach(p => {
         if (!p.dim) return;
         const pb = prixState[p.key] || 0;
@@ -5302,7 +5302,7 @@
         { name:'Joint vitrage (ml)', qty:cbm['METRES_JOINT']||0, key:'joinsVitrage_prix' },
         { name:'Chevirs', qty:cbm['CHEVIRS']||0, key:'chevir_prix' },
       ];
-      petitRows += `<tr><td colspan="4" style="background:#f0f0f0;font-weight:700;padding:6px 8px;">Accessoires</td></tr>`;
+      petitRows += `<tr><td colspan="4" style="background:'+palette.soft+';color:'+palette.dark+';font-weight:700;padding:6px 8px;">Accessoires</td></tr>`;
       acc.forEach(a => {
         if (!a.qty) return;
         const st = a.qty * (prixState[a.key]||0);
@@ -5312,7 +5312,7 @@
 
       const dr = document.getElementById('dimRows');
       if (dr) {
-        petitRows += `<tr><td colspan="4" style="background:#f0f0f0;font-weight:700;padding:6px 8px;">Vitres</td></tr>`;
+        petitRows += `<tr><td colspan="4" style="background:'+palette.soft+';color:'+palette.dark+';font-weight:700;padding:6px 8px;">Vitres</td></tr>`;
         Array.from(dr.children).forEach(row => {
           const w = parseFloat(row.querySelector('.frame-width').value)||0;
           const h = parseFloat(row.querySelector('.frame-height').value)||0;
@@ -5343,18 +5343,13 @@
     // Palette de marque extraite automatiquement du logo de l'entreprise.
     const palette = (typeof getPdfBrandPalette === 'function')
       ? getPdfBrandPalette() : { primary:'#d5a51b', dark:'#062b45', soft:'#f8f1dc', text:'#26313a' };
-    const refKey = 'aluCutPro_devis_reference';
-    let reference = '';
-    try {
-      reference = localStorage.getItem(refKey) || '';
-      if (!reference) {
-        const d = new Date();
-        reference = 'ACP-' + d.getFullYear().toString().slice(-2)
-          + String(d.getMonth()+1).padStart(2,'0')
-          + String(d.getDate()).padStart(2,'0') + '-' + Math.random().toString(36).slice(2,6).toUpperCase();
-        localStorage.setItem(refKey, reference);
-      }
-    } catch(e) { reference = 'ACP-' + Date.now().toString().slice(-8); }
+    if (!window._activePdfReference) {
+      const d = new Date();
+      window._activePdfReference = 'ACP-' + d.getFullYear().toString().slice(-2)
+        + String(d.getMonth()+1).padStart(2,'0')
+        + String(d.getDate()).padStart(2,'0') + '-' + Math.random().toString(36).slice(2,6).toUpperCase();
+    }
+    const reference = window._activePdfReference;
 
     const entrepriseNom = (window.ENT && ENT.nom) ? escHtml(ENT.nom) : 'ALU CUT PRO';
     const entrepriseTel = (window.ENT && ENT.tel) ? escHtml(ENT.tel) : '';
@@ -5414,8 +5409,8 @@
       </style>
       <div class="top-wave">
         <svg viewBox="0 0 760 190" preserveAspectRatio="none" aria-hidden="true">
-          <path class="gold-line" d="M0 65 C145 -5 250 42 365 98 C505 165 640 175 760 128 L760 190 L0 190 Z"/>
-          <path class="white-wave" d="M0 72 C145 7 250 49 365 106 C505 173 640 183 760 136 L760 190 L0 190 Z"/>
+          <path class="gold-line" d="M0 65 C145 -5 250 42 365 98 C505 165 640 175 760 128 L760 138 C640 185 505 175 365 108 C250 52 145 5 0 75 Z"/>
+          <path class="white-wave" d="M0 75 C145 5 250 52 365 108 C505 175 640 185 760 138 L760 190 L0 190 Z"/>
         </svg>
         <div class="brand-area">${logoHtml}<div class="company-name">${entrepriseNom}</div><div class="company-tag">FENÊTRES · PORTES · VITRAGES</div></div>
       </div>
@@ -5440,8 +5435,8 @@
       </div>
       <div class="footer-wave">
         <svg viewBox="0 0 760 145" preserveAspectRatio="none" aria-hidden="true">
-          <path class="gold-line" d="M0 0 C145 20 230 95 370 112 C520 132 645 130 760 80 L760 145 L0 145 Z"/>
-          <path class="white-wave" d="M0 0 C145 28 230 103 370 120 C520 140 645 138 760 88 L760 145 L0 145 Z"/>
+          <path class="gold-line" d="M0 0 C145 20 230 95 370 112 C520 132 645 130 760 80 L760 90 C645 140 520 142 370 122 C230 105 145 30 0 10 Z"/>
+          <path class="white-wave" d="M0 0 L760 0 L760 80 C645 130 520 132 370 112 C230 95 145 20 0 0 Z"/>
         </svg>
         ${piedContacts}<div class="footer-note">ALU CUT PRO<br>Le savoir-faire professionnel</div>
       </div>
