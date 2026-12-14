@@ -5390,11 +5390,10 @@
     const clientBlock = '<div class="meta-label">FACTURÉ À</div><div class="meta-value">' + client + '</div>';
     const telEntreprise = entrepriseTel ? '<div class="contact-line">☎ ' + entrepriseTel + '</div>' : '';
     const directeurNom = (window.ENT && ENT.directeur) ? escHtml(ENT.directeur) : '';
-    const footerLines = [
-      entrepriseTel ? '<div class="contact-line">☎ ' + entrepriseTel + '</div>' : '',
-      directeurNom ? '<div class="contact-line">Directeur : ' + directeurNom + '</div>' : ''
-    ].filter(Boolean).join('');
-    const piedContacts = footerLines ? '<div class="footer-contact">' + footerLines + '</div>' : '';
+    const piedContacts = entrepriseTel
+      ? '<div class="footer-contact"><div class="contact-line">☎ ' + entrepriseTel + '</div></div>' : '';
+    const signatureDirecteur = directeurNom
+      ? '<div class="director-signature"><div class="director-label">LE DIRECTEUR</div><div class="director-name">' + directeurNom + '</div><div class="director-sign-line"></div><div class="director-sign-caption">Signature et cachet</div></div>' : '';
 
     return `
     <div class="acp-invoice" style="--brand:${palette.primary};--brand-secondary:${palette.secondary || palette.dark};--brand-accent:${palette.accent || palette.primary};--brand-dark:${palette.dark};--brand-soft:${palette.soft};--brand-text:${palette.text};">
@@ -5439,6 +5438,12 @@
         .acp-invoice .footer-contact{position:absolute;left:42px;bottom:24px;z-index:2;color:#fff;font-size:12px;line-height:1.5;max-width:calc(100% - 84px);font-weight:700;letter-spacing:.25px}
         .acp-invoice .contact-line{white-space:normal;overflow-wrap:anywhere;word-break:normal;display:block;max-width:100%}
         .acp-invoice .footer-note{display:none}
+        .acp-invoice .director-signature{position:absolute;right:38px;bottom:15px;z-index:3;width:210px;max-width:48%;text-align:center;color:#fff;padding:6px 8px 0;border-top:2px solid var(--brand-accent)}
+        .acp-invoice .director-label{font-size:9px;font-weight:800;letter-spacing:1.5px}
+        .acp-invoice .director-name{font-size:12px;font-weight:700;margin-top:5px;overflow-wrap:anywhere}
+        .acp-invoice .director-sign-line{height:1px;background:rgba(255,255,255,.75);margin:18px 8px 4px}
+        .acp-invoice .director-sign-caption{font-size:8px;opacity:.85}
+
         .acp-invoice .section-row td{background:var(--brand-soft)!important;color:var(--brand-dark)!important;font-weight:800!important}
         .acp-invoice tbody tr,.acp-invoice thead,.acp-invoice tfoot{break-inside:avoid;page-break-inside:avoid}
         .acp-invoice table{break-inside:auto;page-break-inside:auto}
@@ -5481,7 +5486,7 @@
           <path class="secondary-line" d="M0 0 C145 10 230 85 370 102 C520 122 645 120 760 70 L760 82 C645 132 520 134 370 112 C230 95 145 20 0 0 Z"/>\n          <path class="gold-line" d="M0 0 C145 20 230 95 370 112 C520 132 645 130 760 80 L760 90 C645 140 520 142 370 122 C230 105 145 30 0 10 Z"/>
           <path class="white-wave" d="M0 0 L760 0 L760 80 C645 130 520 132 370 112 C230 95 145 20 0 0 Z"/>
         </svg>
-        ${piedContacts}<div class="footer-note">ALU CUT PRO<br>Le savoir-faire professionnel</div>
+        ${piedContacts}${signatureDirecteur}
       </div>
     </div>`;
 
