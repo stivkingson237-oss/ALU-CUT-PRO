@@ -1126,6 +1126,8 @@
       <input type="text" id="entNom" placeholder="Ex : Alu Services Douala" maxlength="60" style="margin-bottom:8px;">
       <label style="font-size:0.75rem;color:var(--muted);">Numéro de téléphone</label>
       <input type="tel" id="entTel" placeholder="Ex : 6XX XX XX XX" maxlength="30" style="margin-bottom:8px;">
+      <label style="font-size:0.75rem;color:var(--muted);">Nom du directeur / responsable</label>
+      <input type="text" id="entDirecteur" placeholder="Ex : M. Jean Dupont" maxlength="80" autocomplete="name" style="margin-bottom:8px;">
       <div id="entLogoBox" style="display:none;background:#fff;border-radius:8px;padding:8px;margin-bottom:8px;text-align:center;"><img id="entLogoImg" alt="Logo" style="max-width:100%;max-height:90px;"></div>
       <input type="file" id="entLogoFile" accept="image/*" style="display:none;">
       <button type="button" class="settings-btn" onclick="entChoisirLogo()">🖼 CHOISIR MON LOGO</button>
@@ -3758,16 +3760,16 @@
     formulesUI(); formulesRecalcul(); acpToast("Formules d'origine rétablies");
   }
   /* ===== Entreprise : logo + nom + téléphone sur le devis (Premium) ===== */
-  window.ENT = { nom: '', tel: '', logo: '' };
-  try { const e = JSON.parse(localStorage.getItem('devisAlu_entreprise') || 'null'); if (e) { window.ENT.nom = String(e.nom || '').slice(0, 60); window.ENT.tel = String(e.tel || '').slice(0, 30); window.ENT.logo = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(e.logo || '') ? e.logo : ''; } } catch (e) {}
+  window.ENT = { nom: '', tel: '', directeur: '', logo: '' };
+  try { const e = JSON.parse(localStorage.getItem('devisAlu_entreprise') || 'null'); if (e) { window.ENT.nom = String(e.nom || '').slice(0, 60); window.ENT.tel = String(e.tel || '').slice(0, 30); window.ENT.directeur = String(e.directeur || '').slice(0, 80); window.ENT.logo = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(e.logo || '') ? e.logo : ''; } } catch (e) {}
   function entUI() {
     const g = id => document.getElementById(id); if (!g('entNom')) return;
-    g('entNom').value = ENT.nom; g('entTel').value = ENT.tel;
+    g('entNom').value = ENT.nom; g('entTel').value = ENT.tel; if (g('entDirecteur')) g('entDirecteur').value = ENT.directeur || '';
     g('entLogoBox').style.display = ENT.logo ? '' : 'none'; g('entLogoDel').style.display = ENT.logo ? '' : 'none';
     if (ENT.logo) g('entLogoImg').src = ENT.logo;
   }
   function entLireChamps() {
-    const n = document.getElementById('entNom'), t = document.getElementById('entTel');
+    const n = document.getElementById('entNom'), t = document.getElementById('entTel'), d = document.getElementById('entDirecteur');
     if (n) ENT.nom = n.value.trim().slice(0, 60);
     if (t) ENT.tel = t.value.replace(/[^\d+ ()\-.]/g, '').trim().slice(0, 30);
   }
@@ -5385,9 +5387,12 @@
     const dateDuJour = date;
     const clientBlock = '<div class="meta-label">FACTURÉ À</div><div class="meta-value">' + client + '</div>';
     const telEntreprise = entrepriseTel ? '<div class="contact-line">☎ ' + entrepriseTel + '</div>' : '';
-    const piedContacts = telEntreprise
-      ? '<div class="footer-contact"><div class="contact-line">☎ ' + entrepriseTel + '</div></div>'
-      : '';
+    const directeurNom = (window.ENT && ENT.directeur) ? escHtml(ENT.directeur) : '';
+    const footerLines = [
+      entrepriseTel ? '<div class="contact-line">☎ ' + entrepriseTel + '</div>' : '',
+      directeurNom ? '<div class="contact-line">Directeur : ' + directeurNom + '</div>' : ''
+    ].filter(Boolean).join('');
+    const piedContacts = footerLines ? '<div class="footer-contact">' + footerLines + '</div>' : '';
 
     return `
     <div class="acp-invoice" style="--brand:${palette.primary};--brand-secondary:${palette.secondary || palette.dark};--brand-accent:${palette.accent || palette.primary};--brand-dark:${palette.dark};--brand-soft:${palette.soft};--brand-text:${palette.text};">
