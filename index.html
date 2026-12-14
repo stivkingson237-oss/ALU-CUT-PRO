@@ -3766,8 +3766,7 @@
   function entChoisirLogo() { if (!window.exigerPremium('Logo de votre entreprise')) return; document.getElementById('entLogoFile').click(); }
   function entEnregistrer() {
     if (!window.exigerPremium('Logo et téléphone sur le devis')) return;
-    ENT.nom = document.getElementById('entNom').value.trim().slice(0, 60);
-    ENT.tel = document.getElementById('entTel').value.replace(/[^\d+ ()\-.]/g, '').trim().slice(0, 30);
+    entLireChamps();
     if (entStore()) { entUI(); updatePdfPreview(); acpToast('Entreprise enregistrée ✓'); }
   }
   function entSupprimerLogo() { entLireChamps(); ENT.logo = ''; if (entStore()) { entUI(); updatePdfPreview(); } }
