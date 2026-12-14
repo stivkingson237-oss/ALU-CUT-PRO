@@ -3772,6 +3772,7 @@
     const n = document.getElementById('entNom'), t = document.getElementById('entTel'), d = document.getElementById('entDirecteur');
     if (n) ENT.nom = n.value.trim().slice(0, 60);
     if (t) ENT.tel = t.value.replace(/[^\d+ ()\-.]/g, '').trim().slice(0, 30);
+    if (d) ENT.directeur = d.value.trim().slice(0, 80);
   }
   function entStore() { try { localStorage.setItem('devisAlu_entreprise', JSON.stringify(ENT)); return true; } catch (e) { acpToast('Stockage plein : logo non enregistré'); return false; } }
   function entChoisirLogo() { if (!window.exigerPremium('Logo de votre entreprise')) return; document.getElementById('entLogoFile').click(); }
@@ -3779,6 +3780,7 @@
     if (!window.exigerPremium('Logo et téléphone sur le devis')) return;
     ENT.nom = document.getElementById('entNom').value.trim().slice(0, 60);
     ENT.tel = document.getElementById('entTel').value.replace(/[^\d+ ()\-.]/g, '').trim().slice(0, 30);
+    ENT.directeur = (document.getElementById('entDirecteur')?.value || '').trim().slice(0, 80);
     if (entStore()) { entUI(); updatePdfPreview(); acpToast('Entreprise enregistrée ✓'); }
   }
   function entSupprimerLogo() { entLireChamps(); ENT.logo = ''; if (entStore()) { entUI(); updatePdfPreview(); } }
