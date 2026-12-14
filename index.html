@@ -1477,8 +1477,8 @@
       <button class="send-btn" data-lock="gold" onclick="genererPDF()">🖨 IMPRIMER / ENREGISTRER EN PDF</button>
     </div>
     <div class="panel">
-      <div class="panel-title">Aperçu</div>
-      <div id="pdfPreview" style="background:#fff;color:#111;border-radius:4px;padding:16px;font-size:0.78rem;line-height:1.5;overflow-x:auto;"></div>
+      <div class="panel-title">Aperçu du devis</div>
+      <div class="pdf-preview-frame"><div id="pdfPreview" class="pdf-preview-page"></div></div>
     </div>
     <div class="panel">
       <button class="send-btn accent" onclick="partagerDevis()" style="background:var(--accent);color:#1c1d20;font-size:1rem;padding:16px;border:none;">
@@ -1510,13 +1510,15 @@
 </div>
 <div class="viewer-overlay" id="devisViewer">
   <div class="viewer-bar">
-    <button type="button" onclick="fermerViewer()">✕ Fermer</button>
-    <span>Devis</span>
+    <button type="button" class="viewer-close-btn" onclick="fermerViewer()">✕ Fermer</button>
+    <span class="viewer-title">APERÇU DU DEVIS</span>
     <button type="button" data-lock="gold" onclick="partagerVia('pdf')">⬇️ PDF</button>
   </div>
-  <div class="viewer-hint">Faites une capture d'écran du devis, ou appuyez longuement dessus pour l'enregistrer ou le partager.</div>
-  <div style="padding:0 12px 10px;"><button type="button" data-lock="gold" onclick="partagerVia('image')" style="width:100%;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:13px;font-weight:700;font-size:.9rem;font-family:inherit;cursor:pointer;">⬇️ Télécharger l'image</button></div>
   <div class="viewer-body"><img id="devisViewerImg" alt="Devis" style="display:none"><div id="devisViewerDoc" class="viewer-doc"></div></div>
+  <div class="viewer-actions">
+    <button type="button" data-lock="gold" onclick="partagerVia('image')">⬇️ Télécharger l'image</button>
+    <button type="button" class="viewer-secondary" onclick="fermerViewer()">Fermer l'aperçu</button>
+  </div>
 </div>
 <div class="acp-toast" id="acpToast"></div>
 
@@ -5548,7 +5550,38 @@
     if (preview) preview.innerHTML = content;
     const win = window.open('', '_blank');
     if (!win) { alert('Autorisez les popups pour générer le PDF'); return; }
-    win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Devis professionnel</title><style>@page{size:A4 portrait;margin:0}html,body{margin:0;padding:0;background:#fff;font-family:Arial,Helvetica,sans-serif}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}@media screen{body{padding:18px;background:#eef0f3}.acp-invoice{margin:0 auto}}</style></head><body>' + content + '<scr' + 'ipt>window.onload=function(){setTimeout(function(){window.print();},250);}<\/scr' + 'ipt></body></html>');
+    win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Devis professionnel</title><style>@page{size:A4 portrait;margin:0}html,body{margin:0;padding:0;background:#fff;font-family:Arial,Helvetica,sans-serif}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}@media screen{body{padding:18px;background:#eef0f3}.acp-invoice{margin:0 auto}} 
+  /* Présentation nette et stable des aperçus PDF sur mobile et ordinateur */
+  .pdf-preview-frame{width:100%;padding:14px;background:#17191d;border:1px solid var(--line);border-radius:14px;overflow-x:auto;overscroll-behavior-x:contain}
+  .pdf-preview-page{width:100%;min-width:0;margin:0 auto;background:#fff;color:#111;border-radius:5px;padding:12px;font-size:12px;line-height:1.5;overflow:visible;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+  .pdf-preview-page .acp-invoice{width:100%!important;max-width:100%!important;margin:0 auto!important;box-shadow:none!important}
+  .pdf-preview-page .acp-invoice table{width:100%!important;table-layout:fixed}
+  .pdf-preview-page .acp-invoice th,.pdf-preview-page .acp-invoice td{overflow-wrap:anywhere}
+  .viewer-overlay{background:#111318;padding-top:env(safe-area-inset-top,0px)}
+  .viewer-bar{position:relative;z-index:2;flex:0 0 auto;min-height:58px;padding:10px 14px;background:#24272d;border-bottom:1px solid #41454d;gap:10px}
+  .viewer-title{font-size:.82rem;letter-spacing:.08em;text-align:center;color:#fff}
+  .viewer-bar button{min-height:42px;padding:10px 14px;white-space:nowrap}
+  .viewer-bar .viewer-close-btn{background:#3a3e46;color:#fff;border:1px solid #555b65}
+  .viewer-body{flex:1;min-height:0;width:100%;overflow:auto;padding:18px 12px 22px;display:flex;flex-direction:column;align-items:center;gap:14px;overscroll-behavior:contain}
+  .viewer-doc{width:100%;max-width:850px;min-width:0;margin:0 auto;padding:0;background:#fff;color:#111;border-radius:5px;overflow:visible;box-shadow:0 10px 34px rgba(0,0,0,.38)}
+  .viewer-doc .acp-invoice{width:100%!important;max-width:100%!important;margin:0 auto!important;box-shadow:none!important}
+  .viewer-doc .acp-invoice table{width:100%!important;table-layout:fixed}
+  .viewer-doc .acp-invoice th,.viewer-doc .acp-invoice td{overflow-wrap:anywhere}
+  .viewer-body img{width:100%;max-width:850px;height:auto;object-fit:contain;margin:0 auto;border-radius:5px;box-shadow:0 10px 34px rgba(0,0,0,.38)}
+  .viewer-actions{position:relative;z-index:3;flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:#24272d;border-top:1px solid #41454d}
+  .viewer-actions button{min-height:50px;border:0;border-radius:11px;padding:12px 10px;background:var(--accent);color:#fff;font-family:inherit;font-size:.9rem;font-weight:800;cursor:pointer}
+  .viewer-actions .viewer-secondary{background:#3a3e46;border:1px solid #555b65;color:#fff}
+  @media(max-width:480px){
+    .pdf-preview-frame{padding:7px;border-radius:10px}
+    .pdf-preview-page{padding:7px;font-size:10px}
+    .viewer-bar{padding:8px 9px;gap:6px}
+    .viewer-bar button{padding:9px 10px;font-size:.8rem}
+    .viewer-title{font-size:.68rem;letter-spacing:.04em}
+    .viewer-body{padding:12px 7px 18px}
+    .viewer-actions{padding-left:9px;padding-right:9px;gap:8px}
+    .viewer-actions button{font-size:.8rem;padding:10px 6px}
+  }
+</style></head><body>' + content + '<scr' + 'ipt>window.onload=function(){setTimeout(function(){window.print();},250);}<\/scr' + 'ipt></body></html>');
     win.document.close();
   }
 </script>
