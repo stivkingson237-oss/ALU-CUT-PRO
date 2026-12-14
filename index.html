@@ -5126,6 +5126,40 @@
     }
   }
 
+  // Détection de la couleur dominante du logo pour personnaliser chaque devis.
+  window._pdfLogoPalette = window._pdfLogoPalette || null;
+  function getPdfBrandPalette() {
+    if (window._pdfLogoPalette) return window._pdfLogoPalette;
+    const fallback = { primary:'#d5a51b', dark:'#062b45', soft:'#f8f1dc', text:'#26313a' };
+    if (!window.ENT || !ENT.logo) return fallback;
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = 32; c.height = 32;
+        const ctx = c.getContext('2d', {willReadFrequently:true}); ctx.drawImage(img,0,0,32,32);
+        const data = ctx.getImageData(0,0,32,32).data; const buckets = {};
+        for(let i=0;i<data.length;i+=4){
+          const a=data[i+3]/255, r=data[i],g=data[i+1],b=data[i+2];
+          if(a<.65 || Math.max(r,g,b)>242 || Math.max(r,g,b)-Math.min(r,g,b)<28) continue;
+          const key=[Math.round(r/24)*24,Math.round(g/24)*24,Math.round(b/24)*24].join(',');
+          buckets[key]=(buckets[key]||0)+1;
+        }
+        const ranked=Object.entries(buckets).sort((a,b)=>b[1]-a[1]);
+        if(ranked.length){
+          const rgb=ranked[0][0].split(',').map(Number);
+          const hex='#'+rgb.map(v=>Math.max(0,Math.min(255,v)).toString(16).padStart(2,'0')).join('');
+          const dark='#'+rgb.map(v=>Math.round(v*.34).toString(16).padStart(2,'0')).join('');
+          const soft='#'+rgb.map(v=>Math.round(245+(v-245)*.12).toString(16).padStart(2,'0')).join('');
+          window._pdfLogoPalette={primary:hex,dark,soft,text:'#26313a'};
+          if(typeof updatePdfPreview==='function') updatePdfPreview();
+        }
+      } catch(e) { console.warn('Palette du logo indisponible',e); }
+    };
+    img.onerror=()=>{};
+    img.src=ENT.logo;
+    return fallback;
+  }
+
   function buildPdfHtml() {
     const prixState = window._prixState || {};
     const SECTIONS_PRIX = window._SECTIONS_PRIX || [];
@@ -5306,35 +5340,113 @@
       ? '<div style="text-align:center;color:#ccc;font-size:0.7rem;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:4px;">Devis généré avec ALU CUT PRO — version gratuite</div>'
       : '';
 
-    let entete = '';
+    // Palette de marque extraite automatiquement du logo de l'entreprise.
+    const palette = (typeof getPdfBrandPalette === 'function')
+      ? getPdfBrandPalette() : { primary:'#d5a51b', dark:'#062b45', soft:'#f8f1dc', text:'#26313a' };
+    const refKey = 'aluCutPro_devis_reference';
+    let reference = '';
     try {
-      if (hasTier('premium') && window.ENT && (ENT.logo || ENT.nom || ENT.tel)) {
-        entete = '<div style="text-align:center;margin-bottom:10px;">'
-          + (ENT.logo ? '<img src="' + ENT.logo + '" alt="" style="max-height:70px;max-width:60%;object-fit:contain;display:block;margin:0 auto 4px;">' : '')
-          + (ENT.nom ? '<div style="font-weight:700;font-size:.95rem;">' + escHtml(ENT.nom) + '</div>' : '')
-          + (ENT.tel ? '<div style="font-size:.8rem;color:#333;">Tél : ' + escHtml(ENT.tel) + '</div>' : '')
-          + '</div>';
+      reference = localStorage.getItem(refKey) || '';
+      if (!reference) {
+        const d = new Date();
+        reference = 'ACP-' + d.getFullYear().toString().slice(-2)
+          + String(d.getMonth()+1).padStart(2,'0')
+          + String(d.getDate()).padStart(2,'0') + '-' + Math.random().toString(36).slice(2,6).toUpperCase();
+        localStorage.setItem(refKey, reference);
       }
-    } catch (e) {}
-    return `<div style="font-family:sans-serif;color:#111;max-width:700px;margin:0 auto;">
-      ${entete}
-      ${watermark}
-      <h2 style="text-align:center;font-size:1rem;text-transform:uppercase;border-bottom:2px solid #ff6b35;padding-bottom:6px;">DEVIS — FENÊTRES COULISSANTES</h2>
-      <div style="display:flex;justify-content:space-between;font-size:0.75rem;margin:10px 0 4px;"><span><b>Client :</b> ${client}</span><span><b>Date :</b> ${date}</span></div>
-      <div style="font-size:0.75rem;margin-bottom:14px;"><b>Objet :</b> ${objet}</div>
-      <table style="width:100%;border-collapse:collapse;font-size:0.78rem;margin-bottom:16px;">
-        <thead><tr style="background:#1a1a1a;color:#ffffff;"><th style="text-align:left;padding:8px;">Désignation</th><th style="text-align:center;padding:8px;">Qté</th><th style="text-align:right;padding:8px;">Prix unit.</th><th style="text-align:right;padding:8px;">Total</th></tr></thead>
-        <tbody>${prixRows}</tbody>
-        <tfoot><tr style="background:#222;color:#fff;"><td colspan="3" style="text-align:right;padding:8px;font-weight:700;">TOTAL GÉNÉRAL</td><td style="text-align:right;padding:8px;font-weight:700;color:#ff6b35;">${grandTotal.toLocaleString('fr-FR')} FCFA</td></tr></tfoot>
-      </table>
-      ${isPetit ? `
-      <h3 style="font-size:0.85rem;text-transform:uppercase;border-bottom:1px solid #ccc;padding-bottom:4px;margin-top:16px;">Ajustement petit chantier</h3>
-      <table style="width:100%;border-collapse:collapse;font-size:0.78rem;margin-bottom:16px;">
-        <thead><tr style="background:#1a1a1a;color:#fff;"><th style="text-align:left;padding:8px;">Désignation</th><th style="text-align:center;padding:8px;">Qté</th><th style="text-align:right;padding:8px;">Prix unit.</th><th style="text-align:right;padding:8px;">Total</th></tr></thead>
-        <tbody>${petitRows}</tbody>
-        <tfoot><tr style="background:#222;color:#fff;"><td colspan="3" style="text-align:right;padding:8px;font-weight:700;">TOTAL PETIT CHANTIER</td><td style="text-align:right;padding:8px;font-weight:700;color:#ff6b35;">${fmt(petitTotal)} FCFA</td></tr></tfoot>
-      </table>` : ''}
+    } catch(e) { reference = 'ACP-' + Date.now().toString().slice(-8); }
+
+    const entrepriseNom = (window.ENT && ENT.nom) ? escHtml(ENT.nom) : 'ALU CUT PRO';
+    const entrepriseTel = (window.ENT && ENT.tel) ? escHtml(ENT.tel) : '';
+    const logoHtml = (window.ENT && ENT.logo)
+      ? '<img src="' + ENT.logo + '" alt="Logo entreprise" class="brand-logo">'
+      : '<div class="brand-placeholder">ACP</div>';
+    const dateDuJour = date;
+    const clientBlock = '<div class="meta-label">FACTURÉ À</div><div class="meta-value">' + client + '</div>';
+    const telEntreprise = entrepriseTel ? '<div class="contact-line">☎ ' + entrepriseTel + '</div>' : '';
+    const piedContacts = '<div class="footer-contact">' + telEntreprise
+      + '<div class="contact-line">Devis réalisé avec ALU CUT PRO</div></div>';
+
+    return `
+    <div class="acp-invoice" style="--brand:${palette.primary};--brand-dark:${palette.dark};--brand-soft:${palette.soft};--brand-text:${palette.text};">
+      <style>
+        .acp-invoice{position:relative;width:100%;max-width:760px;min-height:980px;margin:0 auto;padding:0 0 0;background:#fff;color:#20242a;font-family:Arial,Helvetica,sans-serif;overflow:hidden;border:1px solid #e8e4da;box-shadow:0 3px 18px rgba(0,0,0,.07)}
+        .acp-invoice *{box-sizing:border-box}
+        .acp-invoice .top-wave{height:190px;position:relative;background:var(--brand-dark);overflow:hidden}
+        .acp-invoice .top-wave svg{position:absolute;left:0;bottom:-1px;width:100%;height:100%;display:block}
+        .acp-invoice .top-wave .gold-line{fill:var(--brand)}
+        .acp-invoice .top-wave .white-wave{fill:#fff}
+        .acp-invoice .brand-area{position:absolute;right:34px;top:24px;width:210px;text-align:center;color:#fff;z-index:2}
+        .acp-invoice .brand-logo{display:block;max-width:118px;max-height:76px;object-fit:contain;margin:0 auto 7px;background:rgba(255,255,255,.94);padding:5px;border-radius:5px}
+        .acp-invoice .brand-placeholder{width:58px;height:58px;margin:0 auto 8px;border:2px solid var(--brand);border-radius:50%;display:grid;place-items:center;color:var(--brand);font-weight:800;font-size:18px}
+        .acp-invoice .company-name{font-weight:800;font-size:17px;letter-spacing:.8px;text-transform:uppercase}
+        .acp-invoice .company-tag{font-size:9px;letter-spacing:1.6px;opacity:.82;margin-top:4px}
+        .acp-invoice .invoice-body{position:relative;padding:0 42px 28px;margin-top:-3px}
+        .acp-invoice .invoice-title{font-size:36px;line-height:1.05;font-weight:800;color:var(--brand);letter-spacing:.5px;margin:2px 0 8px;text-transform:uppercase}
+        .acp-invoice .subtitle{font-size:10px;font-weight:700;color:#69717a;letter-spacing:1.4px;text-transform:uppercase;margin-bottom:24px}
+        .acp-invoice .meta-grid{display:flex;justify-content:space-between;gap:22px;margin-bottom:22px;align-items:flex-start}
+        .acp-invoice .meta-label{font-size:10px;font-weight:800;letter-spacing:1px;color:var(--brand-dark);margin-bottom:7px}
+        .acp-invoice .meta-value{font-size:13px;font-weight:600;color:#343a40;line-height:1.5;overflow-wrap:anywhere}
+        .acp-invoice .meta-right{text-align:right;min-width:145px}
+        .acp-invoice .ref-number{font-size:12px;font-weight:800;color:#303840}
+        .acp-invoice .meta-small{font-size:11px;color:#68717a;margin-top:5px}
+        .acp-invoice table{width:100%;border-collapse:collapse;font-size:11px;margin:0 0 17px}
+        .acp-invoice thead th{background:var(--brand);color:#fff;text-align:left;padding:11px 9px;font-size:10px;letter-spacing:.5px;text-transform:uppercase}
+        .acp-invoice thead th:nth-child(2){text-align:center}
+        .acp-invoice thead th:nth-child(3),.acp-invoice thead th:nth-child(4){text-align:right}
+        .acp-invoice tbody td{padding:9px 9px;border-bottom:1px solid #d9d9d9;vertical-align:top;color:#30363d}
+        .acp-invoice tbody tr:nth-child(even) td{background:#fcfcfb}
+        .acp-invoice tbody tr td:first-child{font-weight:600}
+        .acp-invoice tfoot td{background:var(--brand-dark);color:#fff;padding:12px 9px;font-weight:800;font-size:12px}
+        .acp-invoice tfoot td:last-child{color:#fff;text-align:right;font-size:14px}
+        .acp-invoice .terms{margin:18px 0 0 auto;max-width:390px;text-align:right}
+        .acp-invoice .terms-title{font-size:18px;font-weight:800;color:var(--brand);text-transform:uppercase;margin-bottom:7px}
+        .acp-invoice .terms-text{font-size:9px;line-height:1.55;color:#69717a}
+        .acp-invoice .footer-wave{height:145px;position:relative;background:var(--brand-dark);margin-top:30px;color:#fff}
+        .acp-invoice .footer-wave svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+        .acp-invoice .footer-wave .gold-line{fill:var(--brand)}
+        .acp-invoice .footer-wave .white-wave{fill:#fff}
+        .acp-invoice .footer-contact{position:absolute;left:42px;bottom:22px;z-index:2;color:#fff;font-size:10px;line-height:1.8}
+        .acp-invoice .contact-line{white-space:normal}
+        .acp-invoice .footer-note{position:absolute;right:30px;bottom:25px;z-index:2;text-align:right;font-size:9px;color:#fff;opacity:.85}
+        .acp-invoice .section-row td{background:var(--brand-soft)!important;color:var(--brand-dark)!important;font-weight:800!important}
+        @media print{.acp-invoice{box-shadow:none;border:0;max-width:none}.acp-invoice .top-wave,.acp-invoice .footer-wave,.acp-invoice thead,.acp-invoice tfoot{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+      </style>
+      <div class="top-wave">
+        <svg viewBox="0 0 760 190" preserveAspectRatio="none" aria-hidden="true">
+          <path class="gold-line" d="M0 65 C145 -5 250 42 365 98 C505 165 640 175 760 128 L760 190 L0 190 Z"/>
+          <path class="white-wave" d="M0 72 C145 7 250 49 365 106 C505 173 640 183 760 136 L760 190 L0 190 Z"/>
+        </svg>
+        <div class="brand-area">${logoHtml}<div class="company-name">${entrepriseNom}</div><div class="company-tag">FENÊTRES · PORTES · VITRAGES</div></div>
+      </div>
+      <div class="invoice-body">
+        ${watermark}
+        <div class="invoice-title">DEVIS PROFESSIONNEL</div>
+        <div class="subtitle">FENÊTRES · PORTES · VITRAGES · ALUMINIUM</div>
+        <div class="meta-grid">
+          <div>${clientBlock}<div class="meta-small">Objet : ${objet}</div></div>
+          <div class="meta-right"><div class="meta-label">RÉFÉRENCE DU DEVIS</div><div class="ref-number">${reference}</div><div class="meta-small">Date : ${dateDuJour}</div></div>
+        </div>
+        <table>
+          <thead><tr><th style="width:48%">Désignation</th><th style="width:10%">Qté</th><th style="width:20%">Prix unit.</th><th style="width:22%">Total</th></tr></thead>
+          <tbody>${prixRows}</tbody>
+          <tfoot><tr><td colspan="3" style="text-align:right">TOTAL GÉNÉRAL</td><td>${grandTotal.toLocaleString('fr-FR')} FCFA</td></tr></tfoot>
+        </table>
+        ${isPetit ? `
+        <h3 style="font-size:12px;text-transform:uppercase;color:var(--brand-dark);border-bottom:1px solid var(--brand);padding-bottom:5px;margin:18px 0 8px;">Ajustement petit chantier</h3>
+        <table><thead><tr><th>Désignation</th><th>Qté</th><th>Prix unit.</th><th>Total</th></tr></thead><tbody>${petitRows}</tbody>
+          <tfoot><tr><td colspan="3" style="text-align:right">TOTAL PETIT CHANTIER</td><td>${fmt(petitTotal)} FCFA</td></tr></tfoot></table>` : ''}
+        <div class="terms"><div class="terms-title">Conditions & informations</div><div class="terms-text">Ce devis est établi sur la base des dimensions et quantités communiquées. Toute modification des mesures ou des matériaux peut entraîner une révision du montant. Merci de votre confiance.</div></div>
+      </div>
+      <div class="footer-wave">
+        <svg viewBox="0 0 760 145" preserveAspectRatio="none" aria-hidden="true">
+          <path class="gold-line" d="M0 0 C145 20 230 95 370 112 C520 132 645 130 760 80 L760 145 L0 145 Z"/>
+          <path class="white-wave" d="M0 0 C145 28 230 103 370 120 C520 140 645 138 760 88 L760 145 L0 145 Z"/>
+        </svg>
+        ${piedContacts}<div class="footer-note">ALU CUT PRO<br>Le savoir-faire professionnel</div>
+      </div>
     </div>`;
+
   }
 
   function genererPDF() {
