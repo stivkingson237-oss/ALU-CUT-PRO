@@ -5221,7 +5221,7 @@
     SECTIONS_PRIX.filter(section => section.id !== 'prixAutres').forEach(section => {
       if (SKIP_SECTIONS_PDF[section.id]) return;
       const sectionName = {prixList:'Matériels — Fenêtres', prixPorte:'Matériels — Portes', prixPorteAccessoires:'Accessoires — Portes', prixAccessoires:'Accessoires'}[section.id] || '';
-      prixRows += `<tr><td colspan="4" style="background:'+palette.soft+';color:'+palette.dark+';font-weight:700;padding:6px 8px;">${sectionName}</td></tr>`;
+      prixRows += `<tr><td colspan="4" style="background:${palette.soft};color:${palette.dark};font-weight:700;padding:6px 8px;">${sectionName}</td></tr>`;
       section.items.forEach(item => {
         let qty = '';
         if (!item.noQty && !item.autoPercent) {
@@ -5241,7 +5241,7 @@
       });
     });
     if (Array.isArray(window._customProducts) && window._customProducts.length) {
-      prixRows += '<tr><td colspan="4" style="background:'+palette.soft+';color:'+palette.dark+';font-weight:700;padding:6px 8px;">Produits supplémentaires</td></tr>';
+      prixRows += '<tr><td colspan="4" style="background:' + palette.soft + ';color:' + palette.dark + ';font-weight:700;padding:6px 8px;">Produits supplémentaires</td></tr>';
       window._customProducts.forEach(p => {
         const name=(p.name||'Produit sans nom');
         const type=p.type==='accessoire'?'Accessoire':'Profilé';
@@ -5254,7 +5254,7 @@
     // Toujours placer Transport et Main d'œuvre tout en bas, après les produits supplémentaires.
     const autresSection = SECTIONS_PRIX.find(section => section.id === 'prixAutres');
     if (autresSection && !SKIP_SECTIONS_PDF[autresSection.id]) {
-      prixRows += '<tr><td colspan="4" style="background:'+palette.soft+';color:'+palette.dark+';font-weight:700;padding:6px 8px;">Autres</td></tr>';
+      prixRows += '<tr><td colspan="4" style="background:' + palette.soft + ';color:' + palette.dark + ';font-weight:700;padding:6px 8px;">Autres</td></tr>';
       autresSection.items.forEach(item => {
         const prix = item.autoPercent ? mainOeuvreVal : (prixState[item.key + '_prix'] || 0);
         const qty = '';
@@ -5285,7 +5285,7 @@
     isPetit = profilsPetit.some(p => p.dim > 0 && calcBars(p.dim / BAR_LEN) <= 0.5);
 
     if (isPetit) {
-      petitRows += `<tr><td colspan="4" style="background:'+palette.soft+';color:'+palette.dark+';font-weight:700;padding:6px 8px;">Profils</td></tr>`;
+      petitRows += `<tr><td colspan="4" style="background:${palette.soft};color:${palette.dark};font-weight:700;padding:6px 8px;">Profils</td></tr>`;
       profilsPetit.forEach(p => {
         if (!p.dim) return;
         const pb = prixState[p.key] || 0;
@@ -5302,7 +5302,7 @@
         { name:'Joint vitrage (ml)', qty:cbm['METRES_JOINT']||0, key:'joinsVitrage_prix' },
         { name:'Chevirs', qty:cbm['CHEVIRS']||0, key:'chevir_prix' },
       ];
-      petitRows += `<tr><td colspan="4" style="background:'+palette.soft+';color:'+palette.dark+';font-weight:700;padding:6px 8px;">Accessoires</td></tr>`;
+      petitRows += `<tr><td colspan="4" style="background:${palette.soft};color:${palette.dark};font-weight:700;padding:6px 8px;">Accessoires</td></tr>`;
       acc.forEach(a => {
         if (!a.qty) return;
         const st = a.qty * (prixState[a.key]||0);
@@ -5312,7 +5312,7 @@
 
       const dr = document.getElementById('dimRows');
       if (dr) {
-        petitRows += `<tr><td colspan="4" style="background:'+palette.soft+';color:'+palette.dark+';font-weight:700;padding:6px 8px;">Vitres</td></tr>`;
+        petitRows += `<tr><td colspan="4" style="background:${palette.soft};color:${palette.dark};font-weight:700;padding:6px 8px;">Vitres</td></tr>`;
         Array.from(dr.children).forEach(row => {
           const w = parseFloat(row.querySelector('.frame-width').value)||0;
           const h = parseFloat(row.querySelector('.frame-height').value)||0;
