@@ -1,5 +1,5 @@
 // Alu Cut Pro — fonctionne hors ligne, se met à jour tout seul quand il y a du réseau
-const V = 'acp-v4';
+const V = 'acp-v5';
 const CORE = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 // Seuls ces domaines externes sont mis en cache (bibliothèques et polices)
 const EXT_OK = ['cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
