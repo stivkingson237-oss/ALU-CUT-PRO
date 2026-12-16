@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://alu-cut-pro-pay-alpha.vercel.app; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://alu-cut-pro-pay-alpha.vercel.app https://lmnclimprmgynfbfciih.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
@@ -997,8 +997,7 @@
   .viewer-doc .acp-invoice{width:100%!important;max-width:100%!important;margin:0 auto!important;box-shadow:none!important}
   .viewer-doc .acp-invoice table{width:100%!important;table-layout:fixed}
   .viewer-doc .acp-invoice th,.viewer-doc .acp-invoice td{overflow-wrap:anywhere}
-  .viewer-body img{width:100%;max-width:850px;height:auto;object-fit:contain;margin:0 auto;border-radius:5px;box-shadow:0 10px 34px rgba(0,0,0,.38)}
-  .viewer-actions{position:relative;z-index:3;flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:#24272d;border-top:1px solid #41454d}
+  .viewer-body img{width:100%;max-width:850px;height:auto;object-fit:contain;margin:0 auto;border-radius:5px;box-shadow:0 10px 34px rgba(0,0,0,.38)}  .viewer-actions{position:relative;z-index:3;flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:#24272d;border-top:1px solid #41454d}
   .viewer-actions button{min-height:50px;border:0;border-radius:11px;padding:12px 10px;background:var(--accent);color:#fff;font-family:inherit;font-size:.9rem;font-weight:800;cursor:pointer}
   .viewer-actions .viewer-secondary{background:#3a3e46;border:1px solid #555b65;color:#fff}
   @media(max-width:480px){.pdf-preview-frame{padding:7px;border-radius:10px}.pdf-preview-page{padding:7px;font-size:10px}.viewer-bar{padding:8px 9px;gap:6px}.viewer-bar button{padding:9px 10px;font-size:.8rem}.viewer-title{font-size:.68rem;letter-spacing:.04em}.viewer-body{padding:12px 7px 18px}.viewer-actions{padding-left:9px;padding-right:9px;gap:8px}.viewer-actions button{font-size:.8rem;padding:10px 6px}}
@@ -1997,8 +1996,7 @@
       }));
       if (!best) ors.forEach(([w, h, r]) => {
         if (w + kerf <= W + 1e-9 && usedH + h + kerf <= H + 1e-9) {
-          const sc = 1e6 + h;
-          if (!best || sc < best.sc) best = { sc, w, h, r, nw: true };
+          const sc = 1e6 + h;          if (!best || sc < best.sc) best = { sc, w, h, r, nw: true };
         }
       });
       if (!best) { notPlaced.push(p); return; }
@@ -2997,8 +2995,7 @@
       items: [
         { key: 'rail',           name: 'Rail',                     autoKey: 'Rail' },
         { key: 'dormant',        name: 'Dormant',                  autoKey: 'Dormant' },
-        { key: 'montantSeru',    name: 'Montant serrure',          autoKey: 'Montant Seru' },
-        { key: 'montantChicane', name: 'Montant chican',           autoKey: 'Montant Chicane' },
+        { key: 'montantSeru',    name: 'Montant serrure',          autoKey: 'Montant Seru' },        { key: 'montantChicane', name: 'Montant chican',           autoKey: 'Montant Chicane' },
         { key: 'traverses',      name: 'Traverses',                autoKey: 'Traverse' },
         { key: 'couvreJoint',    name: 'Couvre joint',             autoKey: 'Couvre joint' },
         { key: 'vitreFen',       name: 'Plateaux de vitre',  autoKey: 'PLATEAUX_VITRE' },
@@ -3997,8 +3994,7 @@
   window.addEventListener('beforeinstallprompt', e => {
     e.preventDefault(); _installEv = e;
     const b = document.getElementById('installBtn'); if (b) b.style.display = '';
-  });
-  async function installerApp() {
+  });  async function installerApp() {
     if (!_installEv) return;
     _installEv.prompt();
     try { await _installEv.userChoice; } catch (e) {}
@@ -4997,8 +4993,7 @@
     const n = document.getElementById('canalNote');
     if (n) n.textContent = saved
       ? "✅ Image enregistrée dans votre galerie. Choisissez l'application, puis joignez l'image."
-      : "Choisissez où envoyer l'image :";
-    const im = document.getElementById('canalPreview');
+      : "Choisissez où envoyer l'image :";    const im = document.getElementById('canalPreview');
     if (im) { im.src = window._devisDataUrl || _pdfCache.url || ''; }
     document.getElementById('canalOverlay').classList.add('open');
   }
@@ -5575,6 +5570,18 @@
     win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Devis professionnel</title><style>@page{size:A4 portrait;margin:0}html,body{margin:0;padding:0;background:#fff;font-family:Arial,Helvetica,sans-serif}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}@media screen{body{padding:18px;background:#eef0f3}.acp-invoice{margin:0 auto}}</style></head><body>' + content + '<scr' + 'ipt>window.onload=function(){setTimeout(function(){window.print();},250);}<\/scr' + 'ipt></body></html>');
     win.document.close();
   }
+</script>
+<script id="DJI_TRACKING">
+/* Contrôle DJI : visites, installation et provenance (app = alu) */
+(function(){var U='https://lmnclimprmgynfbfciih.supabase.co',K='sb_publishable_3BQOmpqllx5P-DyR6Uvz0g_RJOMgsss',APP='alu';
+try{var d=localStorage.getItem('dji_id');if(!d){d=(window.crypto&&crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36)+'xx');localStorage.setItem('dji_id',d)}
+var P=new URLSearchParams(location.search),r=(document.referrer||'').toLowerCase(),g=P.get('src')||P.get('utm_source')||(P.has('fbclid')?'facebook':'');
+if(!g&&r){g=/facebook|fb\.com/.test(r)?'facebook':/instagram/.test(r)?'instagram':/whatsapp|wa\.me/.test(r)?'whatsapp':/tiktok/.test(r)?'tiktok':/youtube|youtu\.be/.test(r)?'youtube':/google/.test(r)?'google':'autre'}
+var s=g||localStorage.getItem('dji_src')||'direct';localStorage.setItem('dji_src',s);
+function t(e){if(!navigator.onLine)return;fetch(U+'/rest/v1/rpc/dji_track',{method:'POST',headers:{'Content-Type':'application/json',apikey:K,Authorization:'Bearer '+K},body:JSON.stringify({p_app:APP,p_event:e,p_device:d,p_source:s}),keepalive:true}).catch(function(){})}
+t('visit');
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)t('install');
+addEventListener('appinstalled',function(){t('install')});}catch(e){}})();
 </script>
 </body>
 </html>
