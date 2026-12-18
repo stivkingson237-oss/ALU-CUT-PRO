@@ -5572,16 +5572,21 @@
   }
 </script>
 <script id="DJI_TRACKING">
-/* Contrôle DJI : visites, installation et provenance (app = alu) */
+/* Contrôle DJI : visites et installations PWA dédupliquées (app = alu) */
 (function(){var U='https://lmnclimprmgynfbfciih.supabase.co',K='sb_publishable_3BQOmpqllx5P-DyR6Uvz0g_RJOMgsss',APP='alu';
-try{var d=localStorage.getItem('dji_id');if(!d){d=(window.crypto&&crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36)+'xx');localStorage.setItem('dji_id',d)}
-var P=new URLSearchParams(location.search),r=(document.referrer||'').toLowerCase(),g=P.get('src')||P.get('utm_source')||(P.has('fbclid')?'facebook':'');
-if(!g&&r){g=/facebook|fb\.com/.test(r)?'facebook':/instagram/.test(r)?'instagram':/whatsapp|wa\.me/.test(r)?'whatsapp':/tiktok/.test(r)?'tiktok':/youtube|youtu\.be/.test(r)?'youtube':/google/.test(r)?'google':'autre'}
-var s=g||localStorage.getItem('dji_src')||'direct';localStorage.setItem('dji_src',s);
-function t(e){if(!navigator.onLine)return;fetch(U+'/rest/v1/rpc/dji_track',{method:'POST',headers:{'Content-Type':'application/json',apikey:K,Authorization:'Bearer '+K},body:JSON.stringify({p_app:APP,p_event:e,p_device:d,p_source:s}),keepalive:true}).catch(function(){})}
-t('visit');
-if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)t('install');
-addEventListener('appinstalled',function(){t('install')});}catch(e){}})();
+try{
+ var d=localStorage.getItem('dji_id');
+ if(!d){d=(window.crypto&&crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36)+'xx');localStorage.setItem('dji_id',d)}
+ var P=new URLSearchParams(location.search),r=(document.referrer||'').toLowerCase(),g=P.get('src')||P.get('utm_source')||(P.has('fbclid')?'facebook':'');
+ if(!g&&r){g=/facebook|fb\\.com/.test(r)?'facebook':/instagram/.test(r)?'instagram':/whatsapp|wa\\.me/.test(r)?'whatsapp':/tiktok/.test(r)?'tiktok':/youtube|youtu\\.be/.test(r)?'youtube':/google/.test(r)?'google':'autre'}
+ var s=g||localStorage.getItem('dji_src')||'direct';localStorage.setItem('dji_src',s);
+ var ua=navigator.userAgent||'',plat=/Android/i.test(ua)?'android':/iPhone|iPad|iPod/i.test(ua)?'ios':/Windows|Macintosh|Linux/i.test(ua)?'desktop':'web';
+ function t(e){if(!navigator.onLine)return;fetch(U+'/rest/v1/rpc/dji_track',{method:'POST',headers:{'Content-Type':'application/json',apikey:K,Authorization:'Bearer '+K},body:JSON.stringify({p_app:APP,p_event:e,p_device:d,p_source:s,p_platform:plat}),keepalive:true}).catch(function(){})}
+ t('visit');
+ function markInstalled(){if(localStorage.getItem('dji_install_sent')==='1')return;localStorage.setItem('dji_install_sent','1');t('install')}
+ if((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone)markInstalled();
+ addEventListener('appinstalled',markInstalled);
+}catch(e){}})();
 </script>
 </body>
 </html>
