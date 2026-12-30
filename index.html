@@ -5572,21 +5572,50 @@
   }
 </script>
 <script id="DJI_TRACKING">
-/* Contrôle DJI : visites et installations PWA dédupliquées (app = alu) */
-(function(){var U='https://lmnclimprmgynfbfciih.supabase.co',K='sb_publishable_3BQOmpqllx5P-DyR6Uvz0g_RJOMgsss',APP='alu';
-try{
- var d=localStorage.getItem('dji_id');
- if(!d){d=(window.crypto&&crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36)+'xx');localStorage.setItem('dji_id',d)}
- var P=new URLSearchParams(location.search),r=(document.referrer||'').toLowerCase(),g=P.get('src')||P.get('utm_source')||(P.has('fbclid')?'facebook':'');
- if(!g&&r){g=/facebook|fb\\.com/.test(r)?'facebook':/instagram/.test(r)?'instagram':/whatsapp|wa\\.me/.test(r)?'whatsapp':/tiktok/.test(r)?'tiktok':/youtube|youtu\\.be/.test(r)?'youtube':/google/.test(r)?'google':'autre'}
- var s=g||localStorage.getItem('dji_src')||'direct';localStorage.setItem('dji_src',s);
- var ua=navigator.userAgent||'',plat=/Android/i.test(ua)?'android':/iPhone|iPad|iPod/i.test(ua)?'ios':/Windows|Macintosh|Linux/i.test(ua)?'desktop':'web';
- function t(e){if(!navigator.onLine)return;fetch(U+'/rest/v1/rpc/dji_track',{method:'POST',headers:{'Content-Type':'application/json',apikey:K,Authorization:'Bearer '+K},body:JSON.stringify({p_app:APP,p_event:e,p_device:d,p_source:s,p_platform:plat}),keepalive:true}).catch(function(){})}
- t('visit');
- function markInstalled(){if(localStorage.getItem('dji_install_sent')==='1')return;localStorage.setItem('dji_install_sent','1');t('install')}
- if((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone)markInstalled();
- addEventListener('appinstalled',markInstalled);
-}catch(e){}})();
+/* Contrôle DJI — ALU CUT PRO : identifiant d'appareil pseudonyme et événements PWA */
+(function(){
+ "use strict";
+ var endpoint="https://lmnclimprmgynfbfciih.supabase.co/functions/v1/report-public-visitor-event";
+ var sessionId,deviceId,sessionKey="alu_dji_session",deviceKey="alu_dji_device";
+ try{
+  sessionId=localStorage.getItem(sessionKey);
+  if(!sessionId||!/^[a-zA-Z0-9_-]{12,100}$/.test(sessionId)){
+   sessionId="alu_"+(window.crypto&&crypto.randomUUID?crypto.randomUUID().replace(/-/g,""):Math.random().toString(36).slice(2)+Date.now().toString(36));
+   localStorage.setItem(sessionKey,sessionId);
+  }
+  deviceId=localStorage.getItem(deviceKey);
+  if(!deviceId||!/^[a-zA-Z0-9_-]{16,120}$/.test(deviceId)){
+   deviceId="alu_dev_"+(window.crypto&&crypto.randomUUID?crypto.randomUUID().replace(/-/g,""):Math.random().toString(36).slice(2)+Date.now().toString(36));
+   localStorage.setItem(deviceKey,deviceId);
+  }
+  var params=new URLSearchParams(location.search),ref=document.referrer||"";
+  var source=params.get("utm_source")||params.get("src")||(params.has("fbclid")?"facebook":ref);
+  if(!source)source=localStorage.getItem("alu_dji_source")||"Direct";
+  if(params.get("utm_source")||params.get("src")||params.has("fbclid")||ref)localStorage.setItem("alu_dji_source",source);
+  var metadata={
+   visitor_device_id:deviceId,page:location.pathname.slice(0,100),source:String(source).slice(0,80),
+   campaign:(params.get("utm_campaign")||"").slice(0,120)||null,
+   medium:(params.get("utm_medium")||"").slice(0,80)||null,
+   referrer:ref.slice(0,300)||null,landing_page:location.pathname.slice(0,160)
+  };
+  function send(type,extra){
+   if(!navigator.onLine)return;
+   fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({event_type:type,session_id:sessionId,metadata:Object.assign({},metadata,extra||{})}),
+    keepalive:true}).catch(function(){});
+  }
+  send("page_view",{action:"page_load"});
+  var installKey="alu_dji_install_sent";
+  function markInstalled(){
+   if(localStorage.getItem(installKey)==="1")return;
+   localStorage.setItem(installKey,"1");send("install",{action:"pwa_installed"});
+  }
+  if((window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true)markInstalled();
+  window.addEventListener("appinstalled",markInstalled);
+  window.setInterval(function(){if(document.visibilityState==="visible")send("app_heartbeat",{action:"active_session"});},5*60*1000);
+  document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")send("app_heartbeat",{action:"session_resumed"});});
+ }catch(e){console.warn("DJI_TRACKING_UNAVAILABLE",e);}
+})();
 </script>
 </body>
 </html>
